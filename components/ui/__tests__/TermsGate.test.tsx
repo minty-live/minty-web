@@ -114,10 +114,12 @@ describe("TermsGate", () => {
     expect(within(doc).getByRole("heading", { name: "1. Who we are" })).toBeInTheDocument();
     expect(within(doc).getByText("Olive & Vine runs Minty.")).toBeInTheDocument();
 
-    // This app's own pages, never Flask's - the address stays on the hub.
+    // This app's own pages, never Flask's - the address stays on the hub. The Terms link opens
+    // the version being agreed to (it may differ from the live `/terms`); the Privacy Policy is
+    // not recorded, so its link opens the live one, on the marketing site.
     for (const [name, path] of [
-      ["Terms & Conditions", "/terms"],
-      ["Privacy Policy", "/privacy"],
+      ["Terms & Conditions", "/terms/beta-1"],
+      ["Privacy Policy", "https://www.dailyminty.com/privacy"],
     ]) {
       const link = panel.getByRole("link", { name });
       expect(link).toHaveAttribute("href", path);
@@ -271,7 +273,7 @@ describe("TermsGate", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1); // no document fetched when none is owed
   });
 
-  it.each(["/landing", "/maintenance", "/terms", "/privacy", "/terms/beta-1"])(
+  it.each(["/landing", "/maintenance", "/terms", "/privacy", "/cookies", "/terms/beta-1"])(
     "asks nothing on %s",
     async (path) => {
       nav.pathname = path;

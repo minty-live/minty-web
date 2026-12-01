@@ -129,6 +129,23 @@ export function LoginScreen({ arrival }: { arrival: Arrival }) {
       );
   }, [invited, arrival.invite]);
 
+  // Which Terms version is being agreed to, known before the panel opens, so the "Terms of Use"
+  // link opens that version - not `/terms`, which may already show a newer one that accounts-api
+  // does not ask for yet (lib/legal/registry.server.ts). A failure here is only logged: opening
+  // the panel asks again and shows the error then.
+  useEffect(() => {
+    if (!termsOwed || terms) return;
+    let live = true;
+    signUpTerms()
+      .then((doc) => {
+        if (live) setTerms(doc);
+      })
+      .catch((err) => console.error("[sign-in] the Terms could not be loaded yet", err));
+    return () => {
+      live = false;
+    };
+  }, [termsOwed, terms]);
+
   useEffect(() => {
     if (!arrival.xeroSignup || arrival.mode !== "login") return;
     xeroSignupDetails(arrival.xeroSignup)
@@ -336,7 +353,7 @@ export function LoginScreen({ arrival }: { arrival: Arrival }) {
               I agree to the{" "}
               <a
                 className={AUTH_LINK}
-                href={LEGAL_PATHS.terms}
+                href={terms ? LEGAL_PATHS.termsVersion(terms.version) : LEGAL_PATHS.terms}
                 target="_blank"
                 rel="noopener noreferrer"
               >

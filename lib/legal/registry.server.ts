@@ -49,13 +49,20 @@ const DOCUMENTS_DIR = path.join(process.cwd(), "lib", "legal", "documents");
  * for a Terms revamp, so change it only for meaningful revisions. A typo fix gets a new file and
  * leaves this alone.
  *
- * Flask has the same two settings and they must move together: Flask's decides which version a
- * consent row may name, this one decides which version `/terms` shows and which the Terms panel
- * believes is live. A skew is caught loudly (TermsGate logs and fails open) rather than
- * silently recording an agreement to wording nobody read.
+ * accounts-api has the same two settings (`hub/registry.py`): ITS version is the one a person is
+ * asked to agree to, and the only one a consent row may name; the gate panel and sign-up fetch
+ * that version BY NAME (`/api/legal/terms/<version>`), never `current`. This setting decides
+ * which version `/terms` and `/privacy` show.
+ *
+ * Since 2026-12-01 the two DIFFER ON PURPOSE (the owner's T&C rework, phase 1): `/terms` and
+ * `/privacy` show the 28 Nov 2026 documents, while accounts-api still asks for, and records,
+ * Terms beta-1 until the acceptance phase switches it. The panel and sign-up link to the version
+ * being agreed to (`LEGAL_PATHS.termsVersion`), so nobody agrees to one text after opening another.
  */
-export const CURRENT_TERMS_VERSION = process.env.CURRENT_TERMS_VERSION?.trim() || "beta-1";
-export const CURRENT_PRIVACY_VERSION = process.env.CURRENT_PRIVACY_VERSION?.trim() || "beta-1";
+export const CURRENT_TERMS_VERSION = process.env.CURRENT_TERMS_VERSION?.trim() || "2026-11-28";
+export const CURRENT_PRIVACY_VERSION = process.env.CURRENT_PRIVACY_VERSION?.trim() || "2026-11-28";
+/** The Cookie Policy shown at `/cookies`. Never agreed to, so accounts-api has no copy of it. */
+export const CURRENT_COOKIES_VERSION = process.env.CURRENT_COOKIES_VERSION?.trim() || "2026-11-28";
 
 /**
  * Whether an unpinned (draft) document shows its "this wording is not final" banner: in development
@@ -74,6 +81,9 @@ export const SHOW_DRAFT_BANNER = (process.env.APP_ENV ?? "").trim().toLowerCase(
 const EFFECTIVE_DATES: Record<string, string | null> = {
   "terms/beta-1": "18 September 2026",
   "privacy/beta-1": null,
+  "terms/2026-11-28": "28 November 2026",
+  "privacy/2026-11-28": "28 November 2026",
+  "cookies/2026-11-28": "28 November 2026",
 };
 
 /**
@@ -84,6 +94,12 @@ const EFFECTIVE_DATES: Record<string, string | null> = {
 const PINNED_HASHES: Record<string, string | null> = {
   "terms/beta-1": "c90a335ed1b5b8cf5d8f5dc6702117418878594053ef3c0720b7816182c7c438",
   "privacy/beta-1": null,
+  // The 28 Nov 2026 documents (Daily Minty Limited), converted from the owner's Word files on
+  // 2026-12-01 with every character checked against them. Nobody has agreed to these yet: until
+  // a consent row names one, a correction may still replace the file and this pin together.
+  "terms/2026-11-28": "9becec320755cc43acec99244f2497f19fd9e7bea57234592cf4e71e7e8bac30",
+  "privacy/2026-11-28": "7cbb14ef7bc71e70aad7fd45af40cde50298939a1b0be8b5835cdf5c3fbad034",
+  "cookies/2026-11-28": "c9c9df5c9afb0a48c11973ae782d999727c524440757ee1e70cf3d626d6f1b09",
 };
 
 const key = (kind: string, version: string) => `${kind}/${version}`;
@@ -98,7 +114,9 @@ export function fingerprint(text: string): string {
 }
 
 export function currentVersion(kind: DocumentKind): string {
-  return kind === TERMS ? CURRENT_TERMS_VERSION : CURRENT_PRIVACY_VERSION;
+  if (kind === TERMS) return CURRENT_TERMS_VERSION;
+  if (kind === PRIVACY) return CURRENT_PRIVACY_VERSION;
+  return CURRENT_COOKIES_VERSION;
 }
 
 type Loaded = { text: string; body: LegalDocumentBody };
@@ -189,7 +207,7 @@ export function verifyPinnedHashes(): string[] {
       problems.push(`${k}: edited in place - expected ${expected}, read ${loaded.body.sha256}`);
     }
   }
-  for (const kind of [TERMS, PRIVACY] as const) {
+  for (const kind of DOCUMENT_KINDS) {
     if (!getCurrent(kind)) {
       problems.push(`${kind}: the live version (${currentVersion(kind)}) has no .md file`);
     }

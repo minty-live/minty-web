@@ -20,8 +20,8 @@ export const HUB_HOME = HUB_PATHS.entities;
 /**
  * The pages that stand without a person: the landing (where a token arrives), sign-in
  * (`/login` and `/signup`, features/auth - phase 2), the maintenance page, and the legal
- * documents (`/terms`, `/privacy` and their archived versions - this app's own since 2026-10-12,
- * lib/legal/). proxy.ts lets them through without the cookie, and the Terms gate
+ * documents (`/terms`, `/privacy`, `/cookies` and their archived versions - this app's own since
+ * 2026-10-12, the Cookie Policy since 2026-12-01; lib/legal/). proxy.ts lets them through without the cookie, and the Terms gate
  * (`components/ui/TermsGate.tsx`) asks nothing on them - on the legal pages because there is
  * nobody to ask yet, and because it must never cover the very document it is asking someone to
  * read.
@@ -33,6 +33,7 @@ export const OPEN_PATHS = [
   "/maintenance",
   "/terms",
   "/privacy",
+  "/cookies",
 ] as const;
 
 export function isOpenPath(pathname: string): boolean {

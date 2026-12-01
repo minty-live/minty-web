@@ -15,9 +15,10 @@
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { PRIVACY, TERMS } from "@/lib/legal/document";
+import { COOKIES, PRIVACY, TERMS } from "@/lib/legal/document";
 import {
   allVersions,
+  currentVersion,
   fingerprint,
   getCurrent,
   getDocument,
@@ -29,6 +30,13 @@ import {
 /** Flask's `MANIFEST[(TERMS, "beta-1")]["sha256"]`. Pinned 2026-09-18. */
 const TERMS_BETA_1_SHA256 = "c90a335ed1b5b8cf5d8f5dc6702117418878594053ef3c0720b7816182c7c438";
 
+/** The 28 Nov 2026 documents (Daily Minty Limited), pinned 2026-12-01. */
+const PINNED_2026_11_28 = {
+  [TERMS]: "9becec320755cc43acec99244f2497f19fd9e7bea57234592cf4e71e7e8bac30",
+  [PRIVACY]: "7cbb14ef7bc71e70aad7fd45af40cde50298939a1b0be8b5835cdf5c3fbad034",
+  [COOKIES]: "c9c9df5c9afb0a48c11973ae782d999727c524440757ee1e70cf3d626d6f1b09",
+} as const;
+
 describe("the registry", () => {
   it("has a file behind the version the app advertises (terms)", () => {
     // Without this `/terms` 404s and the gate panel has nothing to show - the lock-out the
@@ -38,6 +46,27 @@ describe("the registry", () => {
 
   it("has a file behind the version the app advertises (privacy)", () => {
     expect(getCurrent(PRIVACY)).not.toBeNull();
+  });
+
+  it("has a file behind the version the app advertises (cookies)", () => {
+    expect(getCurrent(COOKIES)).not.toBeNull();
+  });
+
+  it("shows the 28 Nov 2026 documents as current (T&C rework, phase 1)", () => {
+    for (const kind of [TERMS, PRIVACY, COOKIES] as const) {
+      expect(currentVersion(kind)).toBe("2026-11-28");
+      const document = getCurrent(kind)!;
+      expect(document.is_current).toBe(true);
+      expect(document.effective_date).toBe("28 November 2026");
+      expect(document.sha256).toBe(PINNED_2026_11_28[kind]);
+      expect(document.is_pinned).toBe(true);
+      // Operated by Daily Minty Limited - never the old operator or address.
+      const source = getSource(kind, "2026-11-28")!;
+      expect(source).toContain("Daily Minty Limited");
+      expect(source).not.toMatch(/Olive|K11|728 King/i);
+    }
+    // beta-1 stays readable, archived: accounts-api still asks people to agree to it.
+    expect(getDocument(TERMS, "beta-1")!.is_current).toBe(false);
   });
 
   it("fingerprints to 64 hex characters - the width of terms_consent.document_hash", () => {
@@ -108,18 +137,25 @@ describe("the registry", () => {
     expect(source).toContain("hello@dailyminty.com");
   });
 
-  it("renders every section and bullet of the Terms", () => {
-    // Guards the docx -> markdown conversion, and now the Python -> TypeScript renderer port:
-    // the source has 23 numbered sections and 106 bullets, and a conversion that silently drops
-    // clauses is the failure mode worth catching.
-    const html = getCurrent(TERMS)!.html;
-    expect((html.match(/<h2>/g) ?? []).length).toBe(23);
-    expect((html.match(/<li>/g) ?? []).length).toBe(106);
+  it.each([
+    // Guards the docx -> markdown conversion, and the renderer: a conversion that silently drops
+    // clauses is the failure mode worth catching. beta-1 has 23 numbered sections and 106
+    // bullets; the 28 Nov documents' counts equal their Word files' last clause number and list
+    // paragraphs (checked at conversion, 2026-12-01).
+    [TERMS, "beta-1", 23, 106],
+    [TERMS, "2026-11-28", 29, 88],
+    [PRIVACY, "2026-11-28", 21, 159],
+    [COOKIES, "2026-11-28", 9, 39],
+  ] as const)("renders every section and bullet of %s %s", (kind, version, sections, bullets) => {
+    const html = getDocument(kind, version)!.html;
+    expect((html.match(/<h2>/g) ?? []).length).toBe(sections);
+    expect((html.match(/<li>/g) ?? []).length).toBe(bullets);
   });
 
   it("lists every version of a kind", () => {
-    expect(allVersions(TERMS)).toEqual(["beta-1"]);
-    expect(allVersions(PRIVACY)).toEqual(["beta-1"]);
+    expect(allVersions(TERMS)).toEqual(["2026-11-28", "beta-1"]);
+    expect(allVersions(PRIVACY)).toEqual(["2026-11-28", "beta-1"]);
+    expect(allVersions(COOKIES)).toEqual(["2026-11-28"]);
   });
 
   it("marks an unknown version as missing rather than inventing one", () => {

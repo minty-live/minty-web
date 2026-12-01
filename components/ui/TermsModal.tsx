@@ -236,7 +236,13 @@ export function TermsModal({
               />
               <span>
                 I have read and agree to the{" "}
-                <a href={LEGAL_PATHS.terms} target="_blank" rel="noopener noreferrer">
+                {/* The version being agreed to, which may differ from the live `/terms` while
+                    accounts-api still asks for an older one (lib/legal/registry.server.ts). */}
+                <a
+                  href={LEGAL_PATHS.termsVersion(doc.version)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
                   Terms &amp; Conditions
                 </a>{" "}
                 and{" "}

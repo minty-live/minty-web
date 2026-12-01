@@ -1,8 +1,9 @@
 /**
  * What a legal document IS, for everything that shows one.
  *
- * This app owns the Terms of Use and the Privacy Policy since 2026-10-12: the `.md` files under
- * `documents/`, the renderer beside them, the public pages at `/terms` and `/privacy`, and the
+ * This app owns the Terms and Conditions, the Privacy Policy (since 2026-10-12) and the Cookie
+ * Policy (since 2026-12-01): the `.md` files under `documents/`, the renderer beside them, the
+ * public pages at `/terms`, `/privacy` and `/cookies`, and the
  * fingerprint printed at the foot of each. Flask keeps the record (`terms_consent`) and still
  * NAMES the live version - the split is "Flask names the version, this app supplies the text",
  * so a deploy skew can never leave the two disagreeing about which wording a person agreed to.
@@ -13,7 +14,9 @@
 
 export const TERMS = "terms";
 export const PRIVACY = "privacy";
-export const DOCUMENT_KINDS = [TERMS, PRIVACY] as const;
+/** The Cookie Policy (2026-12-01): a page to read, never agreed to - no consent row names it. */
+export const COOKIES = "cookies";
+export const DOCUMENT_KINDS = [TERMS, PRIVACY, COOKIES] as const;
 
 export type DocumentKind = (typeof DOCUMENT_KINDS)[number];
 

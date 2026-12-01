@@ -40,9 +40,17 @@ type LiveTerms = {
   show_draft_notice: boolean;
 };
 
-/** The live document, as this app serves it - the panel's text and the hash Flask would record. */
+/**
+ * The version accounts-api asks people to agree to (its `CURRENT_TERMS_VERSION`), stubbed here.
+ * Since 2026-12-01 it is NOT this app's `current`: `/terms` shows the 28 Nov 2026 Terms while
+ * accounts-api still asks for beta-1 until the acceptance phase (lib/legal/registry.server.ts).
+ */
+const ASKED_VERSION = "beta-1";
+
+/** The document being agreed to, as this app serves it - the panel's text and the hash Flask
+ *  would record. Fetched BY NAME, as the gate fetches it. */
 async function liveTerms(page: Page): Promise<LiveTerms> {
-  const answer = await page.request.get(`${BASE_URL}/api/legal/terms/current`);
+  const answer = await page.request.get(`${BASE_URL}/api/legal/terms/${ASKED_VERSION}`);
   expect(answer.ok()).toBeTruthy();
   return (await answer.json()) as LiveTerms;
 }
@@ -146,14 +154,15 @@ test.describe("the Terms gate", () => {
     await expect(
       dialog.getByText("Last updated: 18 September 2026", { exact: true }),
     ).toBeVisible();
-    // and its links are this app's pages - the address stays on the hub, never Flask
+    // and its links are this app's pages - the address stays on the hub, never Flask. The Terms
+    // link opens the version being agreed to, not the live `/terms`.
     await expect(dialog.getByRole("link", { name: "Terms & Conditions" })).toHaveAttribute(
       "href",
-      "/terms",
+      `/terms/${ASKED_VERSION}`,
     );
     await expect(dialog.getByRole("link", { name: "Privacy Policy" })).toHaveAttribute(
       "href",
-      "/privacy",
+      "https://www.dailyminty.com/privacy",
     );
     // the list is behind it, out of reach: hidden from the accessibility tree, and inert
     await expect(page.getByRole("list", { name: "Your companies" })).toHaveCount(0);
@@ -302,11 +311,12 @@ test.describe("the two repos agree about the Terms", () => {
     const document = (await held.json()) as { version: string; sha256: string };
     expect(document.version).toBe(version);
 
-    // ...and `current` must resolve to the same thing, or `/terms` shows one version while the
-    // gate asks for another.
+    // `current` may name a NEWER version than the one Minty asks for: since 2026-12-01 `/terms`
+    // shows the 28 Nov 2026 Terms while accounts-api still asks for beta-1 (the owner's T&C
+    // rework, phase 1). The gate and sign-up fetch the asked version by name and link to it, so
+    // nobody agrees to one wording after opening another. `current` must still exist.
     const current = await request.get(`${BASE_URL}/api/legal/terms/current`);
     expect(current.ok()).toBeTruthy();
-    expect((await current.json()).version).toBe(version);
 
     // The fingerprint Minty would RECORD must be the fingerprint of what this app would SHOW.
     // Asked through the bearer route, which is where that number reaches a browser.

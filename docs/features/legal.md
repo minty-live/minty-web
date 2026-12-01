@@ -1,4 +1,4 @@
-# The legal documents — Terms of Use and Privacy Policy
+# The legal documents — Terms and Conditions, Privacy Policy, Cookie Policy
 
 **This app owns them since 2026-10-12.** The `.md` files, the renderer, the public pages and the
 fingerprints all live here; Minty (Flask) keeps the consent **record** and still names the live
@@ -14,16 +14,19 @@ had drawn since 2026-09-29. All of that is gone from Flask.
 ## Where everything is
 
 ```
-lib/legal/documents/terms/beta-1.md      the Terms of Use - the master copy
-lib/legal/documents/privacy/beta-1.md    the Privacy Policy - still a placeholder (unpinned)
+lib/legal/documents/terms/beta-1.md      the beta Terms of Use (Olive and Vine; pinned, archived)
+lib/legal/documents/terms/2026-11-28.md  the Terms and Conditions (Daily Minty Limited) - live
+lib/legal/documents/privacy/beta-1.md    the old Privacy placeholder (unpinned, archived)
+lib/legal/documents/privacy/2026-11-28.md the Privacy Policy - live
+lib/legal/documents/cookies/2026-11-28.md the Cookie Policy - live; read only, never agreed to
 lib/legal/registry.server.ts             versions, effective dates, pinned fingerprints. SERVER ONLY
 lib/legal/render.ts                      the four-construct Markdown -> HTML renderer (escapes first)
 lib/legal/document.ts                    the types - client-safe
 lib/legal/paths.ts                       LEGAL_PATHS - every link to a document
 lib/legal/client.ts                      reading one from a client component
 app/api/legal/[kind]/[version]/route.ts  the document as JSON, STATIC (built from the .md)
-app/terms, app/terms/[version]           the pages, and app/privacy likewise
-components/ui/LegalDocumentPage.tsx      what those four pages render
+app/terms, app/terms/[version]           the pages, and app/privacy and app/cookies likewise
+components/ui/LegalDocumentPage.tsx      what those six pages render
 ```
 
 ## The rules
@@ -36,7 +39,11 @@ components/ui/LegalDocumentPage.tsx      what those four pages render
   That is part of the fingerprint's definition, so a Windows checkout still produces the pinned
   hash. `.prettierignore` excludes `lib/legal/documents` — a reformat would change the hash.
 - **Pinning asserts the wording is final.** `terms/beta-1` has been pinned since 2026-09-18 to
-  `c90a335e…`; `privacy/beta-1` is deliberately unpinned and shows the draft notice.
+  `c90a335e…`; `privacy/beta-1` is deliberately unpinned and shows the draft notice. The 28 Nov
+  2026 Terms, Privacy and Cookie Policies (Daily Minty Limited) were converted from the owner's
+  Word files on 2026-12-01, every character checked against them, and pinned the same day.
+  Nobody has agreed to them yet, so until a consent row names one, a correction may still replace
+  the file and its pin together.
 - **The renderer escapes before applying markup**, and understands only `# `, `## `, `- ` and
   `**bold**`. That is the whole reason `TermsModal` and `LegalDocumentPage` may use
   `dangerouslySetInnerHTML`. Do not reorder the two steps and do not reach for a Markdown
@@ -48,7 +55,8 @@ components/ui/LegalDocumentPage.tsx      what those four pages render
 
 ## The pages
 
-`/terms`, `/terms/<version>`, `/privacy`, `/privacy/<version>` — server components, in
+`/terms`, `/terms/<version>`, `/privacy`, `/privacy/<version>`, `/cookies`,
+`/cookies/<version>` — server components, in
 `OPEN_PATHS` (`lib/hubPaths.ts`), so someone held at the Terms gate and someone who has not
 signed up can both read them, and the gate never covers the document it is asking about. Each
 page shows the version and effective date, **"Superseded"** on an archived version, the draft
@@ -58,6 +66,21 @@ row's `document_hash`, so that line is load-bearing.
 
 Every link to them is **relative**: opening the Terms from the gate panel or the sign-up tick box
 stays on `my.dailyminty.com`. Flask's `/legal/terms` and `/legal/privacy` are deleted and 404.
+**Since 2026-12-01 the live documents are read on the marketing site** - `www.dailyminty.com/terms`,
+`/privacy`, `/cookies` (minty-www) - which reads this app's text from `/api/legal/<kind>/current`, so
+there is still one copy. This app's `/terms`, `/privacy` and `/cookies` are permanent (308) redirects
+there, and `LEGAL_PATHS.terms`/`privacy`/`cookies` are those www addresses
+(`PUBLIC_LEGAL_SITE`). The archived versions (`/terms/<version>`, `/privacy/<version>`,
+`/cookies/<version>`) and the JSON route stay here: a consent row names a version this app holds. The
+old live sign-in page links to the www pages too.
+
+**What `/terms` shows and what people agree to differ on purpose (2026-12-01, the owner's T&C
+rework, phase 1).** This app's `CURRENT_*_VERSION` defaults are `2026-11-28`, so `/terms`,
+`/privacy` and `/cookies` show the new documents. accounts-api's `CURRENT_TERMS_VERSION` is
+still `beta-1`, so the gate and sign-up still ask for, and record, beta-1 until the acceptance
+phase switches it. Both read the asked version **by name**, and their "Terms" link opens that
+version (`LEGAL_PATHS.termsVersion`), never `/terms`. The Privacy Policy is not recorded, so its
+link opens the live one.
 
 ## Who reads a document, and how
 
@@ -97,6 +120,7 @@ bullets), `render.test.ts` (escaping, the four constructs, Python-identical outp
 `serverOnly.test.ts`, `components/ui/__tests__/LegalDocumentPage.test.tsx` (the four parts of a
 page, including Superseded and Draft, which no URL can reach while `beta-1` is the only version),
 `components/ui/__tests__/TermsGate.test.tsx` (the two reads, the hash pre-check, failing open on a
-mismatch). In the browser `e2e/09_terms.spec.ts` shows the **real** document in the panel and
+mismatch, the Terms link opening the version being agreed to). The registry test also pins the
+28 Nov documents (sections and bullets per document, no old operator name). In the browser `e2e/09_terms.spec.ts` shows the **real** document in the panel and
 asserts the real fingerprint is posted back; `features/auth/e2e/10_login.spec.ts` covers sign-up's
 panel.
