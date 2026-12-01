@@ -236,8 +236,8 @@ export function TermsModal({
               />
               <span>
                 I have read and agree to the{" "}
-                {/* The version being agreed to, which may differ from the live `/terms` while
-                    accounts-api still asks for an older one (lib/legal/registry.server.ts). */}
+                {/* The version being agreed to, on this app (my.dailyminty.com) - never the
+                    marketing site's live pages (lib/legal/paths.ts). */}
                 <a
                   href={LEGAL_PATHS.termsVersion(doc.version)}
                   target="_blank"
@@ -246,7 +246,11 @@ export function TermsModal({
                   Terms &amp; Conditions
                 </a>{" "}
                 and{" "}
-                <a href={LEGAL_PATHS.privacy} target="_blank" rel="noopener noreferrer">
+                <a
+                  href={LEGAL_PATHS.privacyVersion(doc.version)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
                   Privacy Policy
                 </a>
                 .

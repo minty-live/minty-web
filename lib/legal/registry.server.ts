@@ -54,10 +54,11 @@ const DOCUMENTS_DIR = path.join(process.cwd(), "lib", "legal", "documents");
  * that version BY NAME (`/api/legal/terms/<version>`), never `current`. This setting decides
  * which version `/terms` and `/privacy` show.
  *
- * Since 2026-12-01 the two DIFFER ON PURPOSE (the owner's T&C rework, phase 1): `/terms` and
- * `/privacy` show the 28 Nov 2026 documents, while accounts-api still asks for, and records,
- * Terms beta-1 until the acceptance phase switches it. The panel and sign-up link to the version
- * being agreed to (`LEGAL_PATHS.termsVersion`), so nobody agrees to one text after opening another.
+ * Since 2026-12-01 both name the 28 Nov 2026 documents (the user's call: this app is still in
+ * development and its data is reloaded from live at cutover, so re-asking beta-1's agreers costs
+ * nothing). The panel and sign-up still link the version being agreed to, on this app
+ * (`LEGAL_PATHS.termsVersion`/`privacyVersion`), so a later skew cannot show one text and record
+ * another.
  */
 export const CURRENT_TERMS_VERSION = process.env.CURRENT_TERMS_VERSION?.trim() || "2026-11-28";
 export const CURRENT_PRIVACY_VERSION = process.env.CURRENT_PRIVACY_VERSION?.trim() || "2026-11-28";

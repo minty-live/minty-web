@@ -8,7 +8,7 @@
 //
 // The DOCUMENT is not stubbed: since 2026-10-12 it is this app's own, served by
 // app/api/legal/[kind]/[version] out of lib/legal/documents/, so the panel shows the real Terms -
-// 23 sections, long enough to scroll at any size - and the hash posted back is the real
+// 29 sections, long enough to scroll at any size - and the hash posted back is the real
 // fingerprint. The stub reads it from the app first, so the two always agree, which is the
 // condition the gate checks before it draws anything.
 import { expect, test, type Page } from "@playwright/test";
@@ -41,11 +41,10 @@ type LiveTerms = {
 };
 
 /**
- * The version accounts-api asks people to agree to (its `CURRENT_TERMS_VERSION`), stubbed here.
- * Since 2026-12-01 it is NOT this app's `current`: `/terms` shows the 28 Nov 2026 Terms while
- * accounts-api still asks for beta-1 until the acceptance phase (lib/legal/registry.server.ts).
+ * The version accounts-api asks people to agree to (its `CURRENT_TERMS_VERSION`), stubbed here:
+ * the 28 Nov 2026 Terms since 2026-12-01, the same as this app's `current`.
  */
-const ASKED_VERSION = "beta-1";
+const ASKED_VERSION = "2026-11-28";
 
 /** The document being agreed to, as this app serves it - the panel's text and the hash Flask
  *  would record. Fetched BY NAME, as the gate fetches it. */
@@ -111,7 +110,7 @@ async function stubFlask(page: Page, acceptStatus = 200): Promise<unknown[]> {
     const body =
       acceptStatus === 409
         ? { error: "version_changed", terms_version: "beta-2" }
-        : { ok: true, terms_version: "beta-1" };
+        : { ok: true, terms_version: ASKED_VERSION };
     return route.fulfill({
       status: acceptStatus,
       contentType: "application/json",
@@ -151,18 +150,16 @@ test.describe("the Terms gate", () => {
     );
     // Case-exact: the real document carries its own "Last Updated:" line, so a loose match finds
     // two - the panel's date line and the Terms' own header.
-    await expect(
-      dialog.getByText("Last updated: 18 September 2026", { exact: true }),
-    ).toBeVisible();
-    // and its links are this app's pages - the address stays on the hub, never Flask. The Terms
-    // link opens the version being agreed to, not the live `/terms`.
+    await expect(dialog.getByText("Last updated: 28 November 2026", { exact: true })).toBeVisible();
+    // and its links are this app's pages - the address stays on the hub, never Flask or the
+    // marketing site. Both open the version being agreed to.
     await expect(dialog.getByRole("link", { name: "Terms & Conditions" })).toHaveAttribute(
       "href",
       `/terms/${ASKED_VERSION}`,
     );
     await expect(dialog.getByRole("link", { name: "Privacy Policy" })).toHaveAttribute(
       "href",
-      "https://www.dailyminty.com/privacy",
+      `/privacy/${ASKED_VERSION}`,
     );
     // the list is behind it, out of reach: hidden from the accessibility tree, and inert
     await expect(page.getByRole("list", { name: "Your companies" })).toHaveCount(0);
@@ -311,12 +308,11 @@ test.describe("the two repos agree about the Terms", () => {
     const document = (await held.json()) as { version: string; sha256: string };
     expect(document.version).toBe(version);
 
-    // `current` may name a NEWER version than the one Minty asks for: since 2026-12-01 `/terms`
-    // shows the 28 Nov 2026 Terms while accounts-api still asks for beta-1 (the owner's T&C
-    // rework, phase 1). The gate and sign-up fetch the asked version by name and link to it, so
-    // nobody agrees to one wording after opening another. `current` must still exist.
+    // ...and since 2026-12-01 it is also the one `/terms` shows: both name 2026-11-28. The gate
+    // and sign-up still fetch the asked version by name and link to it.
     const current = await request.get(`${BASE_URL}/api/legal/terms/current`);
     expect(current.ok()).toBeTruthy();
+    expect(((await current.json()) as { version: string }).version).toBe(version);
 
     // The fingerprint Minty would RECORD must be the fingerprint of what this app would SHOW.
     // Asked through the bearer route, which is where that number reaches a browser.

@@ -282,8 +282,8 @@ describe("LoginScreen", () => {
     const send = screen.getByRole("button", { name: LOGIN_COPY.sendSignup });
     expect(send).toBeDisabled(); // the Terms are owed
 
-    // The link opens the version being agreed to (the one accounts-api names), known before the
-    // panel opens - not the live `/terms`, which may already show a newer one.
+    // Both links open the version being agreed to (the one accounts-api names), known before the
+    // panel opens, on this app (my.dailyminty.com) - never the marketing site's live pages.
     await waitFor(() =>
       expect(screen.getByRole("link", { name: "Terms of Use" })).toHaveAttribute(
         "href",
@@ -292,7 +292,7 @@ describe("LoginScreen", () => {
     );
     expect(screen.getByRole("link", { name: "Privacy Policy" })).toHaveAttribute(
       "href",
-      "https://www.dailyminty.com/privacy",
+      "/privacy/beta-1",
     );
 
     const box = screen.getByRole("checkbox");

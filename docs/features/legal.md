@@ -74,13 +74,16 @@ there, and `LEGAL_PATHS.terms`/`privacy`/`cookies` are those www addresses
 `/cookies/<version>`) and the JSON route stay here: a consent row names a version this app holds. The
 old live sign-in page links to the www pages too.
 
-**What `/terms` shows and what people agree to differ on purpose (2026-12-01, the owner's T&C
-rework, phase 1).** This app's `CURRENT_*_VERSION` defaults are `2026-11-28`, so `/terms`,
-`/privacy` and `/cookies` show the new documents. accounts-api's `CURRENT_TERMS_VERSION` is
-still `beta-1`, so the gate and sign-up still ask for, and record, beta-1 until the acceptance
-phase switches it. Both read the asked version **by name**, and their "Terms" link opens that
-version (`LEGAL_PATHS.termsVersion`), never `/terms`. The Privacy Policy is not recorded, so its
-link opens the live one.
+**Everyone is asked for the 28 Nov 2026 documents (2026-12-01).** This app's and accounts-api's
+`CURRENT_*_VERSION` defaults are both `2026-11-28`, so `/terms`, `/privacy` and `/cookies` show
+them and the gate and sign-up ask for, and record, Terms 2026-11-28; whoever agreed to beta-1 is
+asked again, as an update (the user's call: this app is still in development and the data is
+reloaded from live at cutover). Both read the asked version **by name**, and **their links stay
+on this app** (the user, 2026-12-01): Terms opens `/terms/<asked>` (`LEGAL_PATHS.termsVersion`)
+and Privacy `/privacy/<asked>` (`LEGAL_PATHS.privacyVersion` - the Privacy Policy of the same
+name; the registry test holds every Terms version to a Privacy twin), never the www pages. On
+sign-up the two are plain words until the asked version has loaded. "The version you agreed to"
+opens `/terms/beta-1`.
 
 ## Who reads a document, and how
 
@@ -118,9 +121,10 @@ two tables must be changed together.** What catches a divergence, earliest first
 `lib/legal/__tests__/registry.test.ts` (fingerprints, normalisation, the pin, 23 sections and 106
 bullets), `render.test.ts` (escaping, the four constructs, Python-identical output),
 `serverOnly.test.ts`, `components/ui/__tests__/LegalDocumentPage.test.tsx` (the four parts of a
-page, including Superseded and Draft, which no URL can reach while `beta-1` is the only version),
+page, including Superseded and Draft - `/terms/beta-1` and `/privacy/beta-1` show them since 2026-12-01),
 `components/ui/__tests__/TermsGate.test.tsx` (the two reads, the hash pre-check, failing open on a
-mismatch, the Terms link opening the version being agreed to). The registry test also pins the
-28 Nov documents (sections and bullets per document, no old operator name). In the browser `e2e/09_terms.spec.ts` shows the **real** document in the panel and
+mismatch, both links opening the version being agreed to). The registry test also pins the
+28 Nov documents (sections and bullets per document, no old operator name) and holds every Terms
+version to a Privacy twin. In the browser `e2e/09_terms.spec.ts` shows the **real** document in the panel and
 asserts the real fingerprint is posted back; `features/auth/e2e/10_login.spec.ts` covers sign-up's
 panel.

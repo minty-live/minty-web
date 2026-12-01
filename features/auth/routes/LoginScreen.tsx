@@ -130,8 +130,8 @@ export function LoginScreen({ arrival }: { arrival: Arrival }) {
   }, [invited, arrival.invite]);
 
   // Which Terms version is being agreed to, known before the panel opens, so the "Terms of Use"
-  // link opens that version - not `/terms`, which may already show a newer one that accounts-api
-  // does not ask for yet (lib/legal/registry.server.ts). A failure here is only logged: opening
+  // and "Privacy Policy" links open that version on this app - not `/terms`, which redirects to
+  // the marketing site and may one day show a newer one. A failure here is only logged: opening
   // the panel asks again and shows the error then.
   useEffect(() => {
     if (!termsOwed || terms) return;
@@ -351,23 +351,33 @@ export function LoginScreen({ arrival }: { arrival: Arrival }) {
             />
             <span>
               I agree to the{" "}
-              <a
-                className={AUTH_LINK}
-                href={terms ? LEGAL_PATHS.termsVersion(terms.version) : LEGAL_PATHS.terms}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                Terms of Use
-              </a>{" "}
+              {/* Both open the version being agreed to, on this app (my.dailyminty.com); until
+                  it has loaded (eagerly, above) they are plain words, never a www page. */}
+              {terms ? (
+                <a
+                  className={AUTH_LINK}
+                  href={LEGAL_PATHS.termsVersion(terms.version)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Terms of Use
+                </a>
+              ) : (
+                "Terms of Use"
+              )}{" "}
               and{" "}
-              <a
-                className={AUTH_LINK}
-                href={LEGAL_PATHS.privacy}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                Privacy Policy
-              </a>
+              {terms ? (
+                <a
+                  className={AUTH_LINK}
+                  href={LEGAL_PATHS.privacyVersion(terms.version)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Privacy Policy
+                </a>
+              ) : (
+                "Privacy Policy"
+              )}
               .
             </span>
           </label>

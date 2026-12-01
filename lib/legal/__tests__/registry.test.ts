@@ -158,6 +158,14 @@ describe("the registry", () => {
     expect(allVersions(COOKIES)).toEqual(["2026-11-28"]);
   });
 
+  it("publishes the Terms and the Privacy Policy in pairs, so the Privacy link can follow the Terms", () => {
+    // The panel and sign-up link the Privacy Policy of the same name as the Terms being agreed to
+    // (`LEGAL_PATHS.privacyVersion`); a Terms version with no Privacy twin would link a 404.
+    for (const version of allVersions(TERMS)) {
+      expect(getDocument(PRIVACY, version)).not.toBeNull();
+    }
+  });
+
   it("marks an unknown version as missing rather than inventing one", () => {
     expect(getDocument(TERMS, "beta-99")).toBeNull();
   });
