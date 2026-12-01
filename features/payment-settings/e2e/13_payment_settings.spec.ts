@@ -210,9 +210,9 @@ async function arrive(
 /** Arrive with another page of this app behind the tab, so Back has somewhere to go. */
 async function arriveFromAnotherPage(page: Page): Promise<Run> {
   const run = await arrive(page);
-  // An archived Terms version: still this app's page (the live /terms redirects to the marketing
-  // site since 2026-12-01).
-  await page.goto("/terms/beta-1");
+  // Another of this app's pages that opens without a company (the legal pages left this app
+  // on 2026-12-01).
+  await page.goto("/maintenance");
   await page.goto(PAGE);
   await expect(tick(page, "200")).toBeChecked();
   return run;

@@ -151,15 +151,15 @@ test.describe("the Terms gate", () => {
     // Case-exact: the real document carries its own "Last Updated:" line, so a loose match finds
     // two - the panel's date line and the Terms' own header.
     await expect(dialog.getByText("Last updated: 28 November 2026", { exact: true })).toBeVisible();
-    // and its links are this app's pages - the address stays on the hub, never Flask or the
-    // marketing site. Both open the version being agreed to.
+    // and its links open the Legal centre on www.dailyminty.com, never a page of this app
+    // (the user, 2026-12-01).
     await expect(dialog.getByRole("link", { name: "Terms & Conditions" })).toHaveAttribute(
       "href",
-      `/terms/${ASKED_VERSION}`,
+      "https://www.dailyminty.com/legal/terms",
     );
     await expect(dialog.getByRole("link", { name: "Privacy Policy" })).toHaveAttribute(
       "href",
-      `/privacy/${ASKED_VERSION}`,
+      "https://www.dailyminty.com/legal/privacy",
     );
     // the list is behind it, out of reach: hidden from the accessibility tree, and inert
     await expect(page.getByRole("list", { name: "Your companies" })).toHaveCount(0);

@@ -13,7 +13,8 @@
  *   - A published version is NEVER edited. A change of any kind - even a typo - is a new file
  *     (`beta-2.md`), never an edit of this one, or every `terms_consent` row pointing at it looks
  *     tampered with. Old versions are never deleted: a person's consent names the version they
- *     read, and `/terms/<version>` must still be able to show it.
+ *     read, and its file (and `/api/legal/<kind>/<version>`) must still hold those words. No
+ *     page shows an old version (2026-12-01): only the latest is shown, in the Legal centre.
  *   - The NORMALISED text is what gets hashed and shown: CRLF -> LF, stripped, one trailing
  *     newline. That is part of the fingerprint's definition, so a checkout with different line
  *     endings still produces the pinned hash.
@@ -52,13 +53,13 @@ const DOCUMENTS_DIR = path.join(process.cwd(), "lib", "legal", "documents");
  * accounts-api has the same two settings (`hub/registry.py`): ITS version is the one a person is
  * asked to agree to, and the only one a consent row may name; the gate panel and sign-up fetch
  * that version BY NAME (`/api/legal/terms/<version>`), never `current`. This setting decides
- * which version `/terms` and `/privacy` show.
+ * which version `/api/legal/<kind>/current` names - what the Legal centre on www.dailyminty.com
+ * shows.
  *
  * Since 2026-12-01 both name the 28 Nov 2026 documents (the user's call: this app is still in
  * development and its data is reloaded from live at cutover, so re-asking beta-1's agreers costs
- * nothing). The panel and sign-up still link the version being agreed to, on this app
- * (`LEGAL_PATHS.termsVersion`/`privacyVersion`), so a later skew cannot show one text and record
- * another.
+ * nothing). Every legal link opens the Legal centre (lib/legal/paths.ts); the panel shows and
+ * records the asked version's own text, so keep the two settings in step when a version changes.
  */
 export const CURRENT_TERMS_VERSION = process.env.CURRENT_TERMS_VERSION?.trim() || "2026-11-28";
 export const CURRENT_PRIVACY_VERSION = process.env.CURRENT_PRIVACY_VERSION?.trim() || "2026-11-28";

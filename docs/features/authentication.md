@@ -76,7 +76,7 @@ Flask mint the payer's token, back through `/landing`. This app still mints noth
 
 ## The gate (`proxy.ts`)
 
-**The cookie.** Every page but `/landing` and `/maintenance` (`OPEN_PATHS`, `lib/hubPaths.ts`)
+**The cookie.** Every page but `/landing`, `/login`, `/signup`, `/maintenance` and the old legal addresses `/terms`, `/privacy`, `/cookies` (which only 404, page not found, to everyone; `OPEN_PATHS`, `lib/hubPaths.ts`)
 needs `minty_token`. Without it: `307` to `ACCOUNTS_API_URL/handoff/minty-web?next=<page>` —
 Flask's login-gated route (Minty's `/handoff/minty-web`, landed 2026-09-21) that mints the same token and comes back to
 `/landing`. Silent while the Minty session (accounts-api; signed out after 60 minutes without

@@ -114,11 +114,11 @@ describe("TermsGate", () => {
     expect(within(doc).getByRole("heading", { name: "1. Who we are" })).toBeInTheDocument();
     expect(within(doc).getByText("Olive & Vine runs Minty.")).toBeInTheDocument();
 
-    // This app's own pages, never Flask's or the marketing site's - the address stays on the hub.
-    // Both open the version being agreed to: the Privacy Policy of the same name as the Terms.
+    // Every legal link opens the Legal centre on www.dailyminty.com, never a page of this app
+    // (the user, 2026-12-01).
     for (const [name, path] of [
-      ["Terms & Conditions", "/terms/beta-1"],
-      ["Privacy Policy", "/privacy/beta-1"],
+      ["Terms & Conditions", "https://www.dailyminty.com/legal/terms"],
+      ["Privacy Policy", "https://www.dailyminty.com/legal/privacy"],
     ]) {
       const link = panel.getByRole("link", { name });
       expect(link).toHaveAttribute("href", path);
@@ -253,11 +253,17 @@ describe("TermsGate", () => {
     expect(getAuth()).toBeNull();
   });
 
-  it("an update names the version agreed before, and links to this app's copy of it", async () => {
+  it("an update says the Terms changed, and shows only the latest version", async () => {
     const { panel } = await owed({ ...OWED, is_update: true, previous_version: "beta-0" });
     expect(panel.getByText(TERMS_COPY.updateLead)).toBeInTheDocument();
-    expect(panel.getByText("beta-0")).toBeInTheDocument();
-    expect(panel.getByRole("link", { name: "here" })).toHaveAttribute("href", "/terms/beta-0");
+    // No "you agreed to version X" note, and no way to open an older version (2026-12-01).
+    expect(panel.queryByText(/beta-0/)).toBeNull();
+    expect(panel.queryByText(/previously agreed/)).toBeNull();
+    expect(panel.queryByRole("link", { name: "here" })).toBeNull();
+    // The only links are the Legal centre's.
+    for (const link of panel.getAllByRole("link")) {
+      expect(link.getAttribute("href")).toMatch(/^https:\/\/www\.dailyminty\.com\/legal\//);
+    }
   });
 
   it("nothing owed: the page as it is, one call, and this token is not asked again", async () => {
@@ -272,7 +278,7 @@ describe("TermsGate", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1); // no document fetched when none is owed
   });
 
-  it.each(["/landing", "/maintenance", "/terms", "/privacy", "/cookies", "/terms/beta-1"])(
+  it.each(["/landing", "/maintenance", "/terms", "/privacy/2026-11-28", "/cookies"])(
     "asks nothing on %s",
     async (path) => {
       nav.pathname = path;

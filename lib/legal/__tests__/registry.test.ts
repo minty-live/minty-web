@@ -158,9 +158,9 @@ describe("the registry", () => {
     expect(allVersions(COOKIES)).toEqual(["2026-11-28"]);
   });
 
-  it("publishes the Terms and the Privacy Policy in pairs, so the Privacy link can follow the Terms", () => {
-    // The panel and sign-up link the Privacy Policy of the same name as the Terms being agreed to
-    // (`LEGAL_PATHS.privacyVersion`); a Terms version with no Privacy twin would link a 404.
+  it("publishes the Terms and the Privacy Policy in pairs", () => {
+    // Each Terms version has a Privacy Policy of the same name: they are published, and asked
+    // for, together.
     for (const version of allVersions(TERMS)) {
       expect(getDocument(PRIVACY, version)).not.toBeNull();
     }

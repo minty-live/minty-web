@@ -76,7 +76,6 @@
 }
 
 /* ---- Notices ---- */
-.note,
 .draft {
   border-radius: 10px;
   padding: 14px 16px;
@@ -84,20 +83,10 @@
   font-size: 14px;
   line-height: 1.55;
 }
-.note {
-  background: var(--color-status-info-bg);
-  border: 1px solid var(--color-status-info-bg);
-  color: var(--color-status-info-ink);
-}
 .draft {
   background: var(--color-status-warning-bg);
   border: 1px solid var(--color-status-warning-bg);
   color: var(--color-status-warning-ink);
-}
-.note a {
-  color: var(--color-text-link);
-  font-weight: 600;
-  text-decoration: underline;
 }
 
 /* ---- The document ---- */

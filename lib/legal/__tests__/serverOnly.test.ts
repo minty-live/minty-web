@@ -52,12 +52,4 @@ describe("the legal registry stays on the server", () => {
     });
     expect(offenders.map((f) => relative(ROOT, f))).toEqual([]);
   });
-
-  it("is imported by no file under components/ui that a client component could pull in", () => {
-    // LegalDocumentPage is a server component by omission: it renders the document the pages
-    // read. If it ever gains "use client", the test above catches it - this one states the rule.
-    const page = readFileSync(join(ROOT, "components/ui/LegalDocumentPage.tsx"), "utf8");
-    expect(page).not.toMatch(/^\s*["']use client["']/m);
-    expect(page).not.toMatch(/from\s*["'][^"']*lib\/legal\/registry\.server["']/);
-  });
 });

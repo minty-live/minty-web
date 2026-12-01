@@ -2,8 +2,8 @@
  * The legal Markdown renderer - a port of Minty's `tests/test_legal_documents.py` renderer cases
  * (2026-10-12).
  *
- * The escaping test is the load-bearing one: `components/ui/TermsModal.tsx` and
- * `components/ui/LegalDocumentPage.tsx` both inject this output with
+ * The escaping test is the load-bearing one: `components/ui/TermsModal.tsx` here and the Legal
+ * centre on www.dailyminty.com (minty-www) both inject this output with
  * `dangerouslySetInnerHTML`, and the only reason that is safe is that the source is escaped
  * BEFORE any markup is applied. A document is quoted verbatim in a dispute, so it must never be
  * able to inject markup into the page that displays it - including a future revision written by

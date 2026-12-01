@@ -91,7 +91,6 @@ export function TermsGate({ children }: { children: ReactNode }) {
           key={owed.document.version}
           document={owed.document}
           is_update={owed.status.is_update}
-          previous_version={owed.status.previous_version}
           onAccepted={() => setOwed(null)}
           onChanged={() => setReading((n) => n + 1)}
         />

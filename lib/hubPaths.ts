@@ -19,12 +19,13 @@ export const HUB_HOME = HUB_PATHS.entities;
 
 /**
  * The pages that stand without a person: the landing (where a token arrives), sign-in
- * (`/login` and `/signup`, features/auth - phase 2), the maintenance page, and the legal
- * documents (`/terms`, `/privacy`, `/cookies` and their archived versions - this app's own since
- * 2026-10-12, the Cookie Policy since 2026-12-01; lib/legal/). proxy.ts lets them through without the cookie, and the Terms gate
- * (`components/ui/TermsGate.tsx`) asks nothing on them - on the legal pages because there is
- * nobody to ask yet, and because it must never cover the very document it is asking someone to
- * read.
+ * (`/login` and `/signup`, features/auth - phase 2) and the maintenance page. proxy.ts lets them
+ * through without the cookie, and the Terms gate (`components/ui/TermsGate.tsx`) asks nothing on
+ * them, because there is nobody to ask yet. The legal documents are not this app's pages since
+ * 2026-12-01: they are read only in the Legal centre on www.dailyminty.com (lib/legal/paths.ts).
+ * `/terms`, `/privacy` and `/cookies` (and anything under them) stay open only so they answer a
+ * plain "page not found" to everyone, instead of sending a signed-out visitor to sign-in first:
+ * no redirects (the user, 2026-12-01).
  */
 export const OPEN_PATHS = [
   "/landing",

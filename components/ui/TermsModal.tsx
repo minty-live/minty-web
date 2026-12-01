@@ -54,9 +54,8 @@ const FOCUSABLE =
 export type TermsModalProps = {
   /** The document on screen - this app's own (`lib/legal/registry.server.ts`). */
   document: LegalDocumentBody;
-  /** They agreed to an older version: say so, and link to the one they agreed to. */
+  /** They agreed to an older version: the lead says the Terms changed (only the latest is shown). */
   is_update?: boolean;
-  previous_version?: string | null;
   /** Recorded: the gate lifts and the person stays on the page they are on. */
   onAccepted: () => void;
   /** 409 - the Terms changed while this sat open: read them again and ask again. */
@@ -70,7 +69,6 @@ export type TermsModalProps = {
 export function TermsModal({
   document: doc,
   is_update = false,
-  previous_version = null,
   onAccepted,
   onChanged,
   agree = acceptTerms,
@@ -177,26 +175,11 @@ export function TermsModal({
               {TERMS_COPY.title}
             </h1>
 
+            {/* Only the latest version is ever shown (2026-12-01): no "you agreed to version X"
+                note and no link to an older version - the Legal centre on www.dailyminty.com
+                shows the current documents only (lib/legal/paths.ts). */}
             {is_update ? (
-              <>
-                <p className={styles.lead}>{TERMS_COPY.updateLead}</p>
-                <div className={styles.note}>
-                  You previously agreed to version <strong>{previous_version}</strong>. You can read
-                  the version you agreed to before{" "}
-                  {previous_version ? (
-                    <a
-                      href={LEGAL_PATHS.termsVersion(previous_version)}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      here
-                    </a>
-                  ) : (
-                    "here"
-                  )}
-                  .
-                </div>
-              </>
+              <p className={styles.lead}>{TERMS_COPY.updateLead}</p>
             ) : (
               <p className={styles.lead}>{TERMS_COPY.lead}</p>
             )}
@@ -236,21 +219,12 @@ export function TermsModal({
               />
               <span>
                 I have read and agree to the{" "}
-                {/* The version being agreed to, on this app (my.dailyminty.com) - never the
-                    marketing site's live pages (lib/legal/paths.ts). */}
-                <a
-                  href={LEGAL_PATHS.termsVersion(doc.version)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
+                {/* The Legal centre on www.dailyminty.com (lib/legal/paths.ts). */}
+                <a href={LEGAL_PATHS.terms} target="_blank" rel="noopener noreferrer">
                   Terms &amp; Conditions
                 </a>{" "}
                 and{" "}
-                <a
-                  href={LEGAL_PATHS.privacyVersion(doc.version)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
+                <a href={LEGAL_PATHS.privacy} target="_blank" rel="noopener noreferrer">
                   Privacy Policy
                 </a>
                 .
