@@ -14,7 +14,8 @@ import { HUB_HOME } from "@/lib/hubPaths";
  * entity_name=…` (gap 4, 2026-11-09: a code, never the token). The shared hook swaps the code for
  * the token, stores it (lib/auth.ts) and forwards to `next`. Reached with neither - a bookmark, a
  * stale tab - it goes to accounts-api's re-handoff for `next`, which comes back here with one. A
- * code that cannot be swapped (used, run out) says so, and Continue takes that same way back.
+ * used or run-out code takes that way back by itself, once a minute (@minty/shared v0.43);
+ * otherwise a code that cannot be swapped says so, and Continue takes that same way back.
  */
 const accountsApiUrl = () => env.ACCOUNTS_API_URL;
 const backThroughHandoff = (landing: LandingParams) =>
