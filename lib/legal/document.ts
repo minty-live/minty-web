@@ -16,7 +16,15 @@ export const TERMS = "terms";
 export const PRIVACY = "privacy";
 /** The Cookie Policy (2026-12-01): a page to read, never agreed to - no consent row names it. */
 export const COOKIES = "cookies";
-export const DOCUMENT_KINDS = [TERMS, PRIVACY, COOKIES] as const;
+/**
+ * The Beta Transition Terms (2026-12-02, T&C rework slice 5): what a beta account (one loaded
+ * from the live system at the cutover) accepts, with the Terms and the Privacy Policy, at its first
+ * sign-in on Daily Minty. Held here, and in the JSON route, before anyone is asked for them; the
+ * Legal centre lists them only once the owner says to publish (minty-www's `enabled` flag). The
+ * kind is spelled as the Legal centre's address, `/legal/beta-transition`.
+ */
+export const BETA_TRANSITION = "beta-transition";
+export const DOCUMENT_KINDS = [TERMS, PRIVACY, COOKIES, BETA_TRANSITION] as const;
 
 export type DocumentKind = (typeof DOCUMENT_KINDS)[number];
 

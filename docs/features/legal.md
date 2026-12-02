@@ -19,6 +19,7 @@ lib/legal/documents/terms/2026-11-28.md  the Terms and Conditions (Daily Minty L
 lib/legal/documents/privacy/beta-1.md    the old Privacy placeholder (unpinned, archived)
 lib/legal/documents/privacy/2026-11-28.md the Privacy Policy - live
 lib/legal/documents/cookies/2026-11-28.md the Cookie Policy - live; read only, never agreed to
+lib/legal/documents/beta-transition/2026-11-28.md the Beta Transition Terms - held, nobody asked yet
 lib/legal/registry.server.ts             versions, effective dates, pinned fingerprints. SERVER ONLY
 lib/legal/render.ts                      the four-construct Markdown -> HTML renderer (escapes first)
 lib/legal/document.ts                    the types - client-safe
@@ -109,12 +110,25 @@ two tables must be changed together.** What catches a divergence, earliest first
 
 ## Tests
 
+**The Beta Transition Terms (2026-12-02, T&C rework slice 5).** What a beta account - one loaded
+from the live system at the cutover - accepts with the Terms and the Privacy Policy at its first
+sign-in on Daily Minty. Converted from the owner's "Beta conversion term (28 Nov 2026)" Word file,
+every line checked against it, and pinned (`29c84922…`). The Word file's "Effective date: [INSERT
+EFFECTIVE DATE]" line is left out and the registry records no date: the effective date and the
+deadline are settings (the plan's g.5), never written into the text. The kind is spelled
+`beta-transition`, as the Legal centre's address; `/api/legal/beta-transition/current` names
+`CURRENT_BETA_TRANSITION_VERSION` (default `2026-11-28`). Nobody is asked for it yet - accounts-api
+learns that in slice 3, and its manifest gains the same pin then - and the Legal centre lists it
+only once the owner says to publish (minty-www's `enabled` flag).
+
 `lib/legal/__tests__/registry.test.ts` (fingerprints, normalisation, the pin, 23 sections and 106
 bullets), `render.test.ts` (escaping, the four constructs, Python-identical output),
-`serverOnly.test.ts`,
+`serverOnly.test.ts`, `app/api/legal/[kind]/[version]/route.test.ts` (the JSON route serves every
+kind by name and as `current`, and 404s anything else),
 `components/ui/__tests__/TermsGate.test.tsx` (the two reads, the hash pre-check, failing closed on a
 mismatch, both links opening the Legal centre, no previous-version note). The registry test also pins the
-28 Nov documents (sections and bullets per document, no old operator name) and holds every Terms
+28 Nov documents (sections and bullets per document, no old operator name; the Beta Transition
+Terms' 8 sections and 26 bullets, no date written in) and holds every Terms
 version to a Privacy twin. In the browser `e2e/09_terms.spec.ts` shows the **real** document in the panel and
 asserts the real fingerprint is posted back; `features/auth/e2e/10_login.spec.ts` covers sign-up's
 panel.

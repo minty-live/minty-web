@@ -34,6 +34,8 @@ import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 import {
+  BETA_TRANSITION,
+  COOKIES,
   DOCUMENT_KINDS,
   PRIVACY,
   TERMS,
@@ -65,6 +67,13 @@ export const CURRENT_TERMS_VERSION = process.env.CURRENT_TERMS_VERSION?.trim() |
 export const CURRENT_PRIVACY_VERSION = process.env.CURRENT_PRIVACY_VERSION?.trim() || "2026-11-28";
 /** The Cookie Policy shown at `/cookies`. Never agreed to, so accounts-api has no copy of it. */
 export const CURRENT_COOKIES_VERSION = process.env.CURRENT_COOKIES_VERSION?.trim() || "2026-11-28";
+/**
+ * The Beta Transition Terms that `/api/legal/beta-transition/current` names (2026-12-02). Nobody is
+ * asked for them yet: accounts-api learns to ask a beta account for them in slice 3 of the T&C
+ * rework, and from then its setting and this one are kept in step like the Terms'.
+ */
+export const CURRENT_BETA_TRANSITION_VERSION =
+  process.env.CURRENT_BETA_TRANSITION_VERSION?.trim() || "2026-11-28";
 
 /**
  * Whether an unpinned (draft) document shows its "this wording is not final" banner: in development
@@ -86,6 +95,9 @@ const EFFECTIVE_DATES: Record<string, string | null> = {
   "terms/2026-11-28": "28 November 2026",
   "privacy/2026-11-28": "28 November 2026",
   "cookies/2026-11-28": "28 November 2026",
+  // No date written in: the Word file's "[INSERT EFFECTIVE DATE]" line is left out of the text,
+  // because the effective date and the deadline are settings (the plan's g.5).
+  "beta-transition/2026-11-28": null,
 };
 
 /**
@@ -102,6 +114,10 @@ const PINNED_HASHES: Record<string, string | null> = {
   "terms/2026-11-28": "9becec320755cc43acec99244f2497f19fd9e7bea57234592cf4e71e7e8bac30",
   "privacy/2026-11-28": "7cbb14ef7bc71e70aad7fd45af40cde50298939a1b0be8b5835cdf5c3fbad034",
   "cookies/2026-11-28": "c9c9df5c9afb0a48c11973ae782d999727c524440757ee1e70cf3d626d6f1b09",
+  // Converted from the owner's "Beta conversion term (28 Nov 2026)" Word file on 2026-12-02, every
+  // line checked against it (only the effective-date placeholder left out). Nobody has agreed to
+  // it yet: until a consent row names it, a correction may still replace the file and this pin.
+  "beta-transition/2026-11-28": "29c84922fc9a87d1c2b0427d550e27c02483ec25399b8a486984fa2705e648fe",
 };
 
 const key = (kind: string, version: string) => `${kind}/${version}`;
@@ -115,10 +131,15 @@ export function fingerprint(text: string): string {
   return createHash("sha256").update(text, "utf8").digest("hex");
 }
 
+const CURRENT_VERSIONS: Record<DocumentKind, string> = {
+  [TERMS]: CURRENT_TERMS_VERSION,
+  [PRIVACY]: CURRENT_PRIVACY_VERSION,
+  [COOKIES]: CURRENT_COOKIES_VERSION,
+  [BETA_TRANSITION]: CURRENT_BETA_TRANSITION_VERSION,
+};
+
 export function currentVersion(kind: DocumentKind): string {
-  if (kind === TERMS) return CURRENT_TERMS_VERSION;
-  if (kind === PRIVACY) return CURRENT_PRIVACY_VERSION;
-  return CURRENT_COOKIES_VERSION;
+  return CURRENT_VERSIONS[kind];
 }
 
 type Loaded = { text: string; body: LegalDocumentBody };

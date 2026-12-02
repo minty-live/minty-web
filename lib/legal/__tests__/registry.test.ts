@@ -15,7 +15,7 @@
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { COOKIES, PRIVACY, TERMS } from "@/lib/legal/document";
+import { BETA_TRANSITION, COOKIES, PRIVACY, TERMS } from "@/lib/legal/document";
 import {
   allVersions,
   currentVersion,
@@ -36,6 +36,11 @@ const PINNED_2026_11_28 = {
   [PRIVACY]: "7cbb14ef7bc71e70aad7fd45af40cde50298939a1b0be8b5835cdf5c3fbad034",
   [COOKIES]: "c9c9df5c9afb0a48c11973ae782d999727c524440757ee1e70cf3d626d6f1b09",
 } as const;
+
+/** The Beta Transition Terms of 28 Nov 2026, converted from the owner's Word file and pinned
+ *  2026-12-02 (T&C rework slice 5). Nobody is asked for them yet. */
+const BETA_TRANSITION_2026_11_28 =
+  "29c84922fc9a87d1c2b0427d550e27c02483ec25399b8a486984fa2705e648fe";
 
 describe("the registry", () => {
   it("has a file behind the version the app advertises (terms)", () => {
@@ -67,6 +72,23 @@ describe("the registry", () => {
     }
     // beta-1 stays readable, archived: accounts-api still asks people to agree to it.
     expect(getDocument(TERMS, "beta-1")!.is_current).toBe(false);
+  });
+
+  it("holds the Beta Transition Terms of 28 Nov 2026, pinned, with no date written in", () => {
+    expect(currentVersion(BETA_TRANSITION)).toBe("2026-11-28");
+    const document = getCurrent(BETA_TRANSITION)!;
+    expect(document.kind).toBe(BETA_TRANSITION);
+    expect(document.sha256).toBe(BETA_TRANSITION_2026_11_28);
+    expect(document.is_pinned).toBe(true);
+    expect(document.show_draft_notice).toBe(false);
+    // The effective date is a setting, never written into the text (the plan's g.5): the Word
+    // file's "[INSERT EFFECTIVE DATE]" line is left out, and the registry records no date.
+    expect(document.effective_date).toBeNull();
+    const source = getSource(BETA_TRANSITION, "2026-11-28")!;
+    expect(source).not.toMatch(/\[INSERT|Effective date/i);
+    expect(source).toContain("Daily Minty Limited");
+    expect(source).toContain("hello@dailyminty.com");
+    expect(source).not.toMatch(/Olive|K11|728 King/i);
   });
 
   it("fingerprints to 64 hex characters - the width of terms_consent.document_hash", () => {
@@ -146,6 +168,7 @@ describe("the registry", () => {
     [TERMS, "2026-11-28", 29, 88],
     [PRIVACY, "2026-11-28", 21, 159],
     [COOKIES, "2026-11-28", 9, 39],
+    [BETA_TRANSITION, "2026-11-28", 8, 26],
   ] as const)("renders every section and bullet of %s %s", (kind, version, sections, bullets) => {
     const html = getDocument(kind, version)!.html;
     expect((html.match(/<h2>/g) ?? []).length).toBe(sections);
@@ -156,6 +179,7 @@ describe("the registry", () => {
     expect(allVersions(TERMS)).toEqual(["2026-11-28", "beta-1"]);
     expect(allVersions(PRIVACY)).toEqual(["2026-11-28", "beta-1"]);
     expect(allVersions(COOKIES)).toEqual(["2026-11-28"]);
+    expect(allVersions(BETA_TRANSITION)).toEqual(["2026-11-28"]);
   });
 
   it("publishes the Terms and the Privacy Policy in pairs", () => {
