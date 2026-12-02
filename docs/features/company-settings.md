@@ -374,11 +374,11 @@ never from a role. Viewing is cashier and up; changing is accountant and up.
   used or not. Which contact rows have which buttons (`ContactsCard`: `mayEditContact`,
   `mayArchiveContact`; Archive needs the delete right, Restore the add right):
 
-  | Contact | Live on Xero | Matching open | Xero off / never had Xero |
-  |---|---|---|---|
-  | Made in Minty (unlinked) | Edit, Archive | Edit, Archive | Edit, Archive |
-  | Linked to Xero | Archive (in Xero too); no Edit | none | Edit, Archive |
-  | Archived list | Restore (a linked one in Xero too) | Restore, unlinked only | Restore |
+  | Contact                  | Live on Xero                       | Matching open          | Xero off / never had Xero |
+  | ------------------------ | ---------------------------------- | ---------------------- | ------------------------- |
+  | Made in Minty (unlinked) | Edit, Archive                      | Edit, Archive          | Edit, Archive             |
+  | Linked to Xero           | Archive (in Xero too); no Edit     | none                   | Edit, Archive             |
+  | Archived list            | Restore (a linked one in Xero too) | Restore, unlinked only | Restore                   |
 
   Archive opens `ArchiveContactDialog` (`ConfirmDialog`): "Archive <name>?" - "It stays on its expenses
   and bills and leaves the pickers. Restore it any time.", plus "It's archived in Xero too." for a linked
@@ -387,6 +387,7 @@ never from a role. Viewing is cashier and up; changing is accountant and up.
   API's sentence, **Merge contacts** (the merge mode, it ticked) and Close. A refusal - Xero's own, say an
   outstanding balance - is its toast and the row stays. While live the card says "Contacts linked to Xero
   are renamed in Xero, and Minty follows. Archiving one here archives it in Xero too."
+
 - **An account's delete asks first**: "Delete <name>?" - "This can't be undone." A row linked to Xero
   (deleted only with Xero off) adds "Xero still has it, so it comes back when you reconnect. Archive it in
   Xero to keep it out." (`deleteNote`).
