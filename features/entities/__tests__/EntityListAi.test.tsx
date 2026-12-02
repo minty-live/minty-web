@@ -31,6 +31,8 @@ const aiRow = (id: string, over: Partial<AiCompanyRow> = {}): AiCompanyRow => ({
   name: id,
   percent_left: 100,
   blocked: false,
+  hkd_used: null,
+  hkd_given: null,
   tokens_used: 0,
   tokens_given: 20000,
   has_grant: false,
@@ -47,12 +49,16 @@ const COMPANY: AiCompany = {
     resumes_at: null,
     reads_left: null,
     reads_limit: null,
+    hkd_left: null,
   },
-  default_grant: { tokens: 20000, reads: null, days: null },
+  cycle_hkd: "20.00",
+  hkd_per_usd: "7.8455",
   grants: [
     {
       id: "g1",
       source: "default",
+      hkd_total: null,
+      hkd_used: "0",
       tokens_total: 20000,
       tokens_used: 21000,
       reads_total: null,
@@ -73,6 +79,7 @@ const COMPANY: AiCompany = {
       model: "gemini-3.8-flash",
       attempts: "gemini-3.8-flash:ok",
       tokens: 5200,
+      cost_hkd: "0.010400",
     },
   ],
   reads_more: false,
@@ -89,6 +96,7 @@ const OLDER = {
       model: null,
       attempts: "gemini-3.8-flash:timeout",
       tokens: 0,
+      cost_hkd: null,
     },
   ],
   more: false,
@@ -128,6 +136,32 @@ const GIVEN: AiCompany = {
   ],
   message: `Grant given to ${FIVE.name}.`,
 };
+
+/** After "Give credits" (the user, 2026-12-02): HKD 50 of credits, no end date. */
+const CREDITED: AiCompany = {
+  ...COMPANY,
+  allowance: { ...COMPANY.allowance, percent_left: 100, blocked: false, hkd_left: "50.00" },
+  grants: [
+    {
+      ...COMPANY.grants[0],
+      id: "g3",
+      source: "credit",
+      hkd_total: "50.00",
+      hkd_used: "0",
+      tokens_total: null,
+      tokens_used: 0,
+      reads_used: 0,
+      open: true,
+      granted_by: "boss@test.com",
+      created_at: "2026-12-02T09:00:00Z",
+    },
+    COMPANY.grants[0],
+  ],
+  message: `Credits given to ${FIVE.name}.`,
+};
+
+/** Money is "HKD 20.00" with a non-breaking space; Testing Library reads the DOM's as a space. */
+const NB = " ";
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
@@ -275,8 +309,8 @@ describe("AI allowances on Select Company", () => {
     expect(rowOf("Gold Moon Company").getByText("Archived")).toBeInTheDocument();
   });
 
-  it("names the AI trial and a billing period's grant, and says what a company gets by itself", async () => {
-    // the user, 2026-11-27: AI is its own product - a 30-day trial, then one grant per billing period
+  it("names the subscription's allowance, credits and an old AI trial, with what is left in HKD", async () => {
+    // the user, 2026-12-02: HKD 20 with the subscription; credits by support; the 27 Nov AI trials stay
     const open = {
       ...COMPANY.grants[0],
       open: true,
@@ -285,11 +319,24 @@ describe("AI allowances on Select Company", () => {
     };
     serve(SUPERUSER, undefined, {
       ...COMPANY,
-      allowance: { ...COMPANY.allowance, percent_left: 99, blocked: false },
-      default_grant: { tokens: 280000, reads: null, days: 30 },
-      cycle_tokens: 280000,
+      allowance: { ...COMPANY.allowance, percent_left: 99, blocked: false, hkd_left: "24.750000" },
       grants: [
-        { ...open, id: "g-cycle", source: "cycle", tokens_total: 168000 },
+        {
+          ...open,
+          id: "g-cycle",
+          source: "cycle",
+          hkd_total: "20.00",
+          hkd_used: "0.250000",
+          tokens_total: null,
+        },
+        {
+          ...open,
+          id: "g-credit",
+          source: "credit",
+          hkd_total: "5.00",
+          expires_at: null,
+          tokens_total: null,
+        },
         { ...open, id: "g-trial", source: "trial", tokens_total: 280000 },
       ],
     });
@@ -300,17 +347,16 @@ describe("AI allowances on Select Company", () => {
     );
 
     const grants = within(await dialog().findByRole("list", { name: "Grants" }));
-    expect(grants.getByText("Billing period")).toBeInTheDocument();
+    expect(grants.getByText("Subscription allowance")).toBeInTheDocument();
+    expect(grants.getByText(`HKD${NB}0.25 of HKD${NB}20.00 used`)).toBeInTheDocument();
+    expect(grants.getByText("Credits")).toBeInTheDocument();
+    expect(grants.getByText(`HKD${NB}0.00 of HKD${NB}5.00 used`)).toBeInTheDocument();
     expect(grants.getByText("AI trial")).toBeInTheDocument();
+    expect(dialog().getByText(`HKD${NB}24.75 of its AI allowance left (99%).`)).toBeInTheDocument();
   });
 
-  it("a company with no grant yet is told its trial and its billing periods' grants", async () => {
-    serve(SUPERUSER, undefined, {
-      ...COMPANY,
-      default_grant: { tokens: 280000, reads: null, days: 30 },
-      cycle_tokens: 280000,
-      grants: [],
-    });
+  it("a company with no grant yet is told the HKD that comes with its subscription", async () => {
+    serve(SUPERUSER, undefined, { ...COMPANY, grants: [] });
     show();
     await aiMode();
     await userEvent.click(
@@ -319,7 +365,7 @@ describe("AI allowances on Select Company", () => {
 
     expect(
       await dialog().findByText(
-        "None yet. It gets a 30-day AI trial of 280,000 tokens, then 280,000 tokens each billing period while it pays.",
+        `None yet. It gets HKD${NB}20.00 with its subscription: for its module trial, then each billing period.`,
       ),
     ).toBeInTheDocument();
   });
@@ -333,13 +379,11 @@ describe("AI allowances on Select Company", () => {
     );
 
     expect(
-      await dialog().findByText(
-        "Used up: its read buttons are off until it is given another grant.",
-      ),
+      await dialog().findByText("Used up: it can't read until it is given credits or a grant."),
     ).toBeInTheDocument();
     // only open grants are listed; a used-up one waits behind Show past grants (owner, 2026-11-20)
     expect(
-      dialog().getByText("No open grants. Give it a grant to let it read."),
+      dialog().getByText("No open grants. Give it credits or a grant to let it read."),
     ).toBeInTheDocument();
     expect(dialog().queryByRole("list", { name: "Past grants" })).toBeNull();
     // Show past grants takes over the dialog; Back returns to the company
@@ -348,7 +392,7 @@ describe("AI allowances on Select Company", () => {
     expect(grants.getByText("Default grant")).toBeInTheDocument();
     expect(grants.getByText("21,000 of 20,000 tokens used")).toBeInTheDocument();
     expect(dialog().getByRole("heading", { name: "Past grants" })).toHaveFocus();
-    expect(dialog().queryByRole("button", { name: "Give grant" })).toBeNull(); // the form is gone
+    expect(dialog().queryByRole("button", { name: /^Give (grant|credits)$/ })).toBeNull(); // the form is gone
     expect(dialog().queryByRole("list", { name: "Last reads" })).toBeNull();
     await userEvent.click(dialog().getByRole("button", { name: "Back" }));
     expect(dialog().queryByRole("list", { name: "Past grants" })).toBeNull();
@@ -368,7 +412,7 @@ describe("AI allowances on Select Company", () => {
     const more = await dialog().findByRole("button", { name: "Show more reads" });
     await userEvent.click(more);
     expect(dialog().getByRole("heading", { name: "All reads" })).toHaveFocus();
-    expect(dialog().queryByRole("button", { name: "Give grant" })).toBeNull(); // the form is gone
+    expect(dialog().queryByRole("button", { name: /^Give (grant|credits)$/ })).toBeNull(); // the form is gone
     await userEvent.click(dialog().getByRole("button", { name: "Load older reads" }));
 
     const older = await dialog().findByText("17 Nov 2026 · Petty Cash · Failed · 0 tokens");
@@ -429,14 +473,64 @@ describe("AI allowances on Select Company", () => {
     expect(back.getAllByRole("listitem")).toHaveLength(3);
   });
 
-  it("checks each field as it is typed, and only a submit says the grant gives nothing", async () => {
+  it("opens on credits: the amount is checked as it is typed, and only a submit says it is empty", async () => {
     const asked = serve(SUPERUSER);
     show();
     await aiMode();
     await userEvent.click(
       rowOf(FIVE.name).getByRole("button", { name: `Manage the AI allowance of ${FIVE.name}` }),
     );
-    const tokens = await dialog().findByRole("textbox", { name: "Tokens" });
+    const credits = await dialog().findByRole("textbox", { name: /^Credits \(HKD\)/ });
+    expect(dialog().getByRole("radio", { name: "Credits (HKD)" })).toBeChecked();
+    expect(credits).toHaveAttribute("aria-required", "true");
+    expect(credits).toHaveAttribute("inputmode", "decimal");
+    expect(dialog().queryByRole("textbox", { name: "Tokens" })).toBeNull();
+
+    await userEvent.type(credits, "1.005");
+    expect(credits).toHaveAccessibleDescription(
+      "Enter the credits in HKD from 0.01 to 100,000.00, to the cent.",
+    );
+    await userEvent.clear(credits);
+    expect(credits).not.toHaveAccessibleDescription();
+    await userEvent.click(dialog().getByRole("button", { name: "Give credits" }));
+    expect(credits).toHaveAccessibleDescription(
+      "The credits are still empty. Add an amount in HKD to continue.",
+    );
+    expect(credits).toHaveFocus();
+    expect(asked.posts).toHaveLength(0);
+  });
+
+  it("gives credits: HKD alone, no end date, shown on the dialog and the row at once", async () => {
+    const asked = serve(SUPERUSER, () => json(CREDITED, 201));
+    show();
+    await aiMode();
+    await userEvent.click(
+      rowOf(FIVE.name).getByRole("button", { name: `Manage the AI allowance of ${FIVE.name}` }),
+    );
+    await userEvent.type(await dialog().findByRole("textbox", { name: /^Credits \(HKD\)/ }), "50");
+    await userEvent.click(dialog().getByRole("button", { name: "Give credits" }));
+
+    expect(await screen.findByText(`Credits given to ${FIVE.name}.`)).toBeInTheDocument();
+    expect(asked.posts).toEqual([{ hkd: "50", note: "" }]);
+    expect(
+      dialog().getByText(`HKD${NB}50.00 of its AI allowance left (100%).`),
+    ).toBeInTheDocument();
+    await userEvent.click(dialog().getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(rowOf(FIVE.name).queryByText("Used up")).toBeNull());
+    expect(
+      rowOf(FIVE.name).getByText(`100% left · HKD${NB}0.00 of HKD${NB}50.00 used`),
+    ).toBeInTheDocument();
+  });
+
+  it("tokens or reads: each field is checked as it is typed, and only a submit says the grant gives nothing", async () => {
+    const asked = serve(SUPERUSER);
+    show();
+    await aiMode();
+    await userEvent.click(
+      rowOf(FIVE.name).getByRole("button", { name: `Manage the AI allowance of ${FIVE.name}` }),
+    );
+    await userEvent.click(await dialog().findByRole("radio", { name: "Tokens or reads" }));
+    const tokens = dialog().getByRole("textbox", { name: "Tokens" });
 
     await userEvent.type(tokens, "lots");
     expect(tokens).toHaveAccessibleDescription(
@@ -459,7 +553,8 @@ describe("AI allowances on Select Company", () => {
     await userEvent.click(
       rowOf(FIVE.name).getByRole("button", { name: `Manage the AI allowance of ${FIVE.name}` }),
     );
-    await userEvent.type(await dialog().findByRole("textbox", { name: "Tokens" }), "50,000");
+    await userEvent.click(await dialog().findByRole("radio", { name: "Tokens or reads" }));
+    await userEvent.type(dialog().getByRole("textbox", { name: "Tokens" }), "50,000");
     await userEvent.type(dialog().getByRole("textbox", { name: "Note (optional)" }), "pilot");
     await userEvent.click(dialog().getByRole("button", { name: "Give grant" }));
 
@@ -488,7 +583,8 @@ describe("AI allowances on Select Company", () => {
     await userEvent.click(
       rowOf(FIVE.name).getByRole("button", { name: `Manage the AI allowance of ${FIVE.name}` }),
     );
-    await userEvent.type(await dialog().findByRole("textbox", { name: "Tokens" }), "5000");
+    await userEvent.click(await dialog().findByRole("radio", { name: "Tokens or reads" }));
+    await userEvent.type(dialog().getByRole("textbox", { name: "Tokens" }), "5000");
     await userEvent.click(dialog().getByRole("button", { name: "Give grant" }));
 
     expect(await dialog().findByText(/Enter the days as a whole number/)).toBeInTheDocument();
@@ -518,7 +614,7 @@ describe("ending a grant (owner, 2026-11-20)", () => {
     await userEvent.click(grants.getByRole("button", { name: "End this grant" }));
     expect(await screen.findByText("End this grant?")).toBeInTheDocument();
     expect(
-      screen.getByText("Its unused tokens and reads can't be used anymore. This can't be undone."),
+      screen.getByText("What is left of it can't be used anymore. This can't be undone."),
     ).toBeInTheDocument();
     // the visible button (the backdrop carries the same name for a screen reader)
     await userEvent.click(screen.getByText("Go back", { selector: "button" }));
@@ -535,7 +631,7 @@ describe("ending a grant (owner, 2026-11-20)", () => {
     await userEvent.click(await screen.findByRole("button", { name: "End grant" }));
 
     expect(
-      await dialog().findByText("No open grants. Give it a grant to let it read."),
+      await dialog().findByText("No open grants. Give it credits or a grant to let it read."),
     ).toBeInTheDocument();
     expect(asked.ends).toEqual([`/api/me/ai/companies/${FIVE.id}/grants/g1/end`]);
     await userEvent.click(dialog().getByRole("button", { name: "Show past grants (1)" }));

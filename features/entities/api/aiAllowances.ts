@@ -3,8 +3,11 @@
  * drawn as the entity list's "AI allowances" mode (like "Archive companies"; owner, 2026-11-19).
  * Superusers only - anyone else is refused (403). Each company reads receipts
  * and invoices against its own AI grants (minty-db's `ai_grant`); here support sees what is left and
- * gives a company a grant. The models, the default grant and the extra caps stay on
- * minty-petty-cash-api's `manage.py ai_policy`.
+ * gives a company HKD credits or a grant of tokens or reads. The allowance is in HKD and comes with
+ * the subscription (the user, 2026-12-02): HKD 20 for the module trial, then each billing period.
+ * The models, that size and the extra caps stay on minty-petty-cash-api's `manage.py ai_policy`.
+ *
+ * HKD amounts come as exact decimal text ("20.00", "0.050015"); the page formats them.
  */
 
 import { mintyFetch } from "@/lib/apiClient";
@@ -16,10 +19,13 @@ export type AiCompanyRow = {
   percent_left: number | null;
   /** Nothing left (or an extra cap reached): its read buttons are disabled. */
   blocked: boolean;
+  /** HKD used / given over the HKD grants that still have room; null when none is in HKD. */
+  hkd_used: string | null;
+  hkd_given: string | null;
   /** Tokens used / given over the grants that still have room; null when none has a token cap. */
   tokens_used: number | null;
   tokens_given: number | null;
-  /** False: never given anything - the figures count any grant due (its AI trial, this billing period's). */
+  /** False: never given anything - the figures count any grant due (its trial's or this period's HKD). */
   has_grant: boolean;
   /** Reads a model answered, all time. */
   reads: number;
@@ -36,10 +42,15 @@ export type AiCompanyList = {
 export type AiGrant = {
   id: string;
   /**
-   * `trial` = the company's 30-day AI trial; `cycle` = one billing period's grant (the user,
-   * 2026-11-27); `manual` = given by support; `default` = the one-time grant before 27 Nov 2026.
+   * `cycle` = the HKD that comes with the subscription, for its module trial or one billing period
+   * (the user, 2026-12-02); `credit` = HKD credits given by support; `manual` = tokens or reads
+   * given by support; `trial` = the 30-day AI trial of 27 Nov - 2 Dec 2026; `default` = the
+   * one-time grant before 27 Nov 2026.
    */
-  source: "trial" | "cycle" | "manual" | "default";
+  source: "cycle" | "credit" | "manual" | "trial" | "default";
+  /** HKD given and charged (reads' cost); null total = not an HKD grant. */
+  hkd_total: string | null;
+  hkd_used: string;
   tokens_total: number | null;
   tokens_used: number;
   reads_total: number | null;
@@ -63,6 +74,8 @@ export type AiRead = {
   model: string | null;
   attempts: string | null;
   tokens: number;
+  /** What the read cost, in HKD; null when unknown. */
+  cost_hkd: string | null;
 };
 
 export type AiCompany = {
@@ -73,11 +86,13 @@ export type AiCompany = {
     resumes_at: string | null;
     reads_left: number | null;
     reads_limit: number | null;
+    /** HKD its open HKD grants still hold; null when none is in HKD. */
+    hkd_left: string | null;
   };
-  /** The AI trial's size. */
-  default_grant: { tokens: number | null; reads: number | null; days: number | null } | null;
-  /** Each billing period's tokens after the trial; null = none. Absent from an older API. */
-  cycle_tokens?: number | null;
+  /** The HKD its module trial and each billing period bring; null = none. */
+  cycle_hkd: string | null;
+  /** HKD per USD: a read's cost to the HKD it is charged. */
+  hkd_per_usd: string;
   grants: AiGrant[];
   /** The 20 newest; `reads_more` when older ones are left ("Show more reads"). */
   reads: AiRead[];
@@ -86,7 +101,24 @@ export type AiCompany = {
   message?: string;
 };
 
-export type GrantInput = { tokens: string; reads: string; days: string; note: string };
+/** What support gives: HKD credits (no end date), or tokens and/or reads (the user, 2026-12-02). */
+export type GrantKind = "credits" | "grant";
+
+export type GrantInput = {
+  kind: GrantKind;
+  hkd: string;
+  tokens: string;
+  reads: string;
+  days: string;
+  note: string;
+};
+
+/** The body for `input`'s kind only: credits never carry tokens, reads or an end date. */
+export function grantBody(input: GrantInput): Record<string, string> {
+  return input.kind === "credits"
+    ? { hkd: input.hkd, note: input.note }
+    : { tokens: input.tokens, reads: input.reads, days: input.days, note: input.note };
+}
 
 /** The allowance of exactly the companies the list shows (`?ids=`, at most 500). */
 export function fetchAiCompanies(ids: string[], signal?: AbortSignal): Promise<AiCompanyList> {
@@ -120,10 +152,10 @@ export function endAiGrant(id: string, grantId: string): Promise<AiCompany> {
   );
 }
 
-/** Give the company a grant; the API answers the company again, with `message`. */
+/** Give the company credits or a grant; the API answers the company again, with `message`. */
 export function giveAiGrant(id: string, input: GrantInput): Promise<AiCompany> {
   return mintyFetch<AiCompany>(`/api/me/ai/companies/${encodeURIComponent(id)}/grants`, {
     method: "POST",
-    json: input,
+    json: grantBody(input),
   });
 }

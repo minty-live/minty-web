@@ -25,12 +25,16 @@ const COMPANY = {
     resumes_at: null,
     reads_left: null,
     reads_limit: null,
+    hkd_left: null,
   },
-  default_grant: { tokens: 20000, reads: null, days: null },
+  cycle_hkd: "20.00",
+  hkd_per_usd: "7.8455",
   grants: [
     {
       id: "g1",
       source: "default",
+      hkd_total: null,
+      hkd_used: "0",
       tokens_total: 20000,
       tokens_used: 21000,
       reads_total: null,
@@ -51,6 +55,7 @@ const COMPANY = {
       model: "gemini-3.5-flash-lite",
       attempts: "gemini-3.5-flash-lite:ok",
       tokens: 5200,
+      cost_hkd: "0.008200",
     },
   ],
   reads_more: true,
@@ -122,6 +127,7 @@ async function stub(page: Page): Promise<unknown[]> {
               model: null,
               attempts: "gemini-3.5-flash-lite:timeout",
               tokens: 0,
+              cost_hkd: null,
             },
           ],
           more: false,
@@ -134,6 +140,8 @@ async function stub(page: Page): Promise<unknown[]> {
         name: id,
         percent_left: id === FIVE.id ? 0 : 100,
         blocked: id === FIVE.id,
+        hkd_used: null,
+        hkd_given: null,
         tokens_used: id === FIVE.id ? null : 0,
         tokens_given: id === FIVE.id ? null : 20000,
         has_grant: id === FIVE.id,
@@ -196,7 +204,7 @@ test.describe("AI allowances on Select Company", () => {
     await manage.click();
     const dialog = page.getByRole("dialog");
     await expect(
-      dialog.getByText("Used up: its read buttons are off until it is given another grant."),
+      dialog.getByText("Used up: it can't read until it is given credits or a grant."),
     ).toBeVisible();
     // owner, 2026-11-20: "Show more reads" (right of the Last reads title) takes over the dialog;
     // "Load older reads" asks for the next 20; Back returns. Close is a 44px icon.
@@ -217,6 +225,9 @@ test.describe("AI allowances on Select Company", () => {
     if (process.env.E2E_SHOTS)
       await page.screenshot({ path: `${process.env.E2E_SHOTS}/ai-all-reads-360.png` });
     await dialog.getByRole("button", { name: "Back" }).click();
+    // the user, 2026-12-02: the form opens on HKD credits; a grant of tokens is the other choice
+    await expect(dialog.getByRole("radio", { name: "Credits (HKD)" })).toBeChecked();
+    await dialog.getByRole("radio", { name: "Tokens or reads" }).check();
     const tokens = dialog.getByRole("textbox", { name: "Tokens" });
     await tokens.fill("lots");
     await expect(tokens).toHaveAccessibleDescription(
@@ -285,7 +296,9 @@ test.describe("AI allowances on Select Company", () => {
       await page.getByRole("button", { name: "End grant", exact: true }).click();
 
       // it leaves the open list; Show past grants takes over the dialog and says when and who
-      await expect(page.getByText("No open grants. Give it a grant to let it read.")).toBeVisible();
+      await expect(
+        page.getByText("No open grants. Give it credits or a grant to let it read."),
+      ).toBeVisible();
       await page.getByRole("button", { name: "Show past grants (1)" }).click();
       await expect(page.getByText("Ended 20 Nov 2026 by boss@dailyminty.com")).toBeVisible();
       await expect(page.getByRole("button", { name: "End this grant" })).toHaveCount(0);

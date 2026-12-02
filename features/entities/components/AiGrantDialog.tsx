@@ -7,7 +7,8 @@
  * app's form dialog (`ModalFrame`): full width on a phone, 640px from tablet. A given grant shows at
  * once here and, through `onChanged`, on the company's row. A running grant can be ended (owner,
  * 2026-11-20): "End grant" asks first in minty-web's `ConfirmDialog` (the question-modal rule), and
- * the company dialog stays still while it asks (its Escape and backdrop wait).
+ * the company dialog stays still while it asks (its Escape and backdrop wait). Support gives HKD
+ * credits (the default) or a grant of tokens or reads (the user, 2026-12-02).
  */
 
 import { ErrorSummary } from "@minty/shared/ui";
@@ -16,6 +17,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Icon } from "@/components/ui/Icon";
 import { ModalFrame } from "@/components/ui/ModalFrame";
+import { RequiredMark } from "@/components/ui/RequiredMark";
 import {
   SETTINGS_FIELD_ERROR,
   SETTINGS_LABEL,
@@ -37,8 +39,10 @@ import {
   type AiCompany,
   type AiGrant,
   type GrantInput,
+  type GrantKind,
 } from "@/features/entities/api/aiAllowances";
 import {
+  allowanceLine,
   automaticGrants,
   canEnd,
   count,
@@ -50,8 +54,11 @@ import {
   END_TITLE,
   endedLine,
   fieldProblems,
+  GIVE_LABEL,
   GRANT_ENDED,
   GRANT_NAME,
+  KIND_HINT,
+  KIND_LABEL,
   ALL_READS,
   BACK,
   LOAD_OLDER,
@@ -79,12 +86,14 @@ const READ_STATUS = { ok: "Read", failed: "Failed", pending: "Reading" } as cons
 const message = (e: unknown) => (e instanceof ApiError ? e.message : HOUSE_FALLBACK);
 
 const FIELD_ID: Record<GrantField, string> = {
+  hkd: "ai-grant-hkd",
   tokens: "ai-grant-tokens",
   reads: "ai-grant-reads",
   days: "ai-grant-days",
   note: "ai-grant-note",
 };
-const ORDER: GrantField[] = ["tokens", "reads", "days", "note"];
+const ORDER: GrantField[] = ["hkd", "tokens", "reads", "days", "note"];
+const KINDS: GrantKind[] = ["credits", "grant"];
 /** Last reads: the newest three; "Show more reads" takes over the dialog (owner, 2026-11-20). */
 const FIRST_READS = 3;
 
@@ -172,6 +181,12 @@ export function AiGrantDialog({
   const live = fieldProblems(input);
   const shown: Partial<Record<GrantField, string>> = { ...refused, ...live };
 
+  /** Credits or tokens/reads: what the other kind refused no longer applies. */
+  function choose(kind: GrantKind) {
+    setInput((before) => ({ ...before, kind }));
+    setRefused({});
+  }
+
   function change(field: GrantField, value: string) {
     setInput((before) => ({ ...before, [field]: value }));
     // a refused "give nothing" clears as soon as tokens or reads holds something
@@ -220,7 +235,8 @@ export function AiGrantDialog({
       setInput(EMPTY_GRANT);
       setRefused({});
       onChanged(answer);
-      showToast(answer.message ?? `Grant given to ${answer.company.name}.`, "success");
+      const given = input.kind === "credits" ? "Credits" : "Grant";
+      showToast(answer.message ?? `${given} given to ${answer.company.name}.`, "success");
     } catch (err) {
       const fields =
         err instanceof ApiError && err.status === 422
@@ -413,13 +429,7 @@ export function AiGrantDialog({
           </>
         ) : company ? (
           <>
-            <p className="mt-2 text-sm text-text-primary">
-              {company.allowance.blocked
-                ? company.allowance.resumes_at
-                  ? `Paused until ${day(company.allowance.resumes_at)} by a limit over every company.`
-                  : "Used up: its read buttons are off until it is given another grant."
-                : `${company.allowance.percent_left ?? 0}% of its AI allowance left.`}
-            </p>
+            <p className="mt-2 text-sm text-text-primary">{allowanceLine(company.allowance)}</p>
 
             {/* each section's view button sits at the right of its title row (owner, 2026-11-20) */}
             <div className="mt-5 flex flex-wrap items-center justify-between gap-2">
@@ -448,36 +458,73 @@ export function AiGrantDialog({
             )}
 
             <form noValidate onSubmit={(e) => void submit(e)} className="mt-6 flex flex-col gap-4">
-              <h3 className="text-sm font-semibold text-text-primary">Give a grant</h3>
-              <p className="-mt-3 text-sm text-text-secondary">
-                It adds to what the company has left. A receipt takes about 3,500–6,000 tokens.
-              </p>
+              <h3 className="text-sm font-semibold text-text-primary">Give credits or a grant</h3>
+              {/* what to give (the user, 2026-12-02): HKD credits, or tokens and reads */}
+              <fieldset className="-mt-1">
+                <legend className="sr-only">What to give</legend>
+                <div className="grid grid-cols-2 gap-2">
+                  {KINDS.map((kind) => (
+                    <label
+                      key={kind}
+                      className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-[12px] border px-3 py-2 text-sm font-medium text-text-primary ${
+                        input.kind === kind ? "border-border-selected" : "border-border-default"
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name="ai-grant-kind"
+                        value={kind}
+                        checked={input.kind === kind}
+                        onChange={() => choose(kind)}
+                        disabled={busy}
+                        className="size-5 flex-none cursor-pointer appearance-none rounded-full border-2 border-border-default bg-white checked:border-[6px] checked:border-border-selected focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus"
+                      />
+                      <span className="min-w-0">{KIND_LABEL[kind]}</span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+              <p className="-mt-2 text-sm text-text-secondary">{KIND_HINT[input.kind]}</p>
               {summary.length > 1 ? (
                 <ErrorSummary items={summary} attempt={attempt} look="classic" />
               ) : null}
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                <GrantNumber
-                  field="tokens"
-                  label="Tokens"
-                  value={input.tokens}
-                  problem={shown.tokens}
-                  onChange={change}
-                />
-                <GrantNumber
-                  field="reads"
-                  label="Reads (optional)"
-                  value={input.reads}
-                  problem={shown.reads}
-                  onChange={change}
-                />
-                <GrantNumber
-                  field="days"
-                  label="Ends after days (optional)"
-                  value={input.days}
-                  problem={shown.days}
-                  onChange={change}
-                />
-              </div>
+              {input.kind === "credits" ? (
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                  <GrantNumber
+                    field="hkd"
+                    label="Credits (HKD)"
+                    required
+                    inputMode="decimal"
+                    value={input.hkd}
+                    problem={shown.hkd}
+                    onChange={change}
+                  />
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                  <GrantNumber
+                    field="tokens"
+                    label="Tokens"
+                    value={input.tokens}
+                    problem={shown.tokens}
+                    onChange={change}
+                  />
+                  <GrantNumber
+                    field="reads"
+                    label="Reads (optional)"
+                    value={input.reads}
+                    problem={shown.reads}
+                    onChange={change}
+                  />
+                  <GrantNumber
+                    field="days"
+                    label="Ends after days (optional)"
+                    value={input.days}
+                    problem={shown.days}
+                    onChange={change}
+                  />
+                </div>
+              )}
               <div>
                 <label htmlFor={FIELD_ID.note} className={SETTINGS_LABEL}>
                   Note (optional)
@@ -504,7 +551,7 @@ export function AiGrantDialog({
               ) : null}
               <div className="flex flex-wrap justify-end gap-3">
                 <button type="submit" className={SETTINGS_PRIMARY} disabled={busy}>
-                  {busy ? "Giving…" : "Give grant"}
+                  {busy ? "Giving…" : GIVE_LABEL[input.kind]}
                 </button>
               </div>
             </form>
@@ -563,25 +610,36 @@ function GrantNumber({
   value,
   problem,
   onChange,
+  required = false,
+  inputMode = "numeric",
 }: {
   field: GrantField;
   label: string;
   value: string;
   problem: string | undefined;
   onChange: (field: GrantField, value: string) => void;
+  required?: boolean;
+  inputMode?: "numeric" | "decimal";
 }) {
   const id = FIELD_ID[field];
   return (
     <div>
       <label htmlFor={id} className={SETTINGS_LABEL}>
         {label}
+        {required ? (
+          <>
+            <RequiredMark />
+            <span className="sr-only"> (required)</span>
+          </>
+        ) : null}
       </label>
       <input
         id={id}
         type="text"
-        inputMode="numeric"
+        inputMode={inputMode}
         value={value}
         onChange={(e) => onChange(field, e.target.value)}
+        aria-required={required || undefined}
         aria-invalid={problem ? true : undefined}
         aria-describedby={problem ? `${id}-msg` : undefined}
         className={settingsInputClass(!!problem)}

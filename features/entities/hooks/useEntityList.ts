@@ -41,6 +41,7 @@ import {
   type AiCompany,
   type AiCompanyRow,
 } from "@/features/entities/api/aiAllowances";
+import { addHkd } from "@/features/entities/lib/aiGrant";
 import {
   archiveEntity,
   fetchEntities,
@@ -214,6 +215,7 @@ export function useEntityList({ flash = null, fixture = null }: UseEntityListArg
   /** A grant given in the dialog: the company's row shows it at once. */
   const aiChanged = useCallback((company: AiCompany) => {
     const open = company.grants.filter((g) => g.open && g.tokens_total !== null);
+    const openHkd = company.grants.filter((g) => g.open && g.hkd_total !== null);
     setAi((before) => {
       const row = before?.rows[company.company.id];
       if (!before || !row) return before;
@@ -226,6 +228,8 @@ export function useEntityList({ flash = null, fixture = null }: UseEntityListArg
             percent_left: company.allowance.percent_left,
             blocked: company.allowance.blocked,
             has_grant: company.grants.length > 0,
+            hkd_used: openHkd.length ? addHkd(openHkd.map((g) => g.hkd_used)) : null,
+            hkd_given: openHkd.length ? addHkd(openHkd.map((g) => g.hkd_total ?? "0")) : null,
             tokens_used: open.length ? open.reduce((n, g) => n + g.tokens_used, 0) : null,
             tokens_given: open.length ? open.reduce((n, g) => n + (g.tokens_total ?? 0), 0) : null,
           },
