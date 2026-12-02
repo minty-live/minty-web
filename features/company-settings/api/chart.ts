@@ -141,11 +141,7 @@ export const renameContact = (entityId: string, id: string, name: string) =>
     { method: "PATCH", json: { name }, query: on(entityId) },
   );
 
-export const deleteContact = (entityId: string, id: string) =>
-  mintyFetch<{ message: string }>(`/api/me/company/contacts/${encodeURIComponent(id)}`, {
-    method: "DELETE",
-    query: on(entityId),
-  });
+// no deleteContact: a contact is archived, never deleted (owner, 2026-12-02)
 
 /** Merge contacts (owner's decisions doc M1-M4; the user, 2026-11-25): every record of the ticked
  * contacts moves to `keep` - one of them, never a new contact - and the others leave every list; Xero

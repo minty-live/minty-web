@@ -1,6 +1,7 @@
 // General's chart of accounts and contacts (`/entity/<shortid>/<name>/settings/general`, owner
 // 2026-11-12; their own tab first, merged into General the same day) over a STUBBED accounts-api: on a phone, add an account (the next free code filled in), rename a
-// contact, delete one after its confirm - each the API's at once - and Minty's own rows locked.
+// contact, archive one after its confirm (a contact is never deleted - owner, 2026-12-02) - each the
+// API's at once - and Minty's own rows locked.
 // Nothing wider than the screen at 360 / 768 / 1440, with a dialog open too.
 
 import { expect, test, type Page, type Route } from "@playwright/test";
@@ -142,9 +143,9 @@ async function arrive(page: Page, live = false): Promise<Sent[]> {
       );
       return route.fulfill({ json: { contact: {}, message: `${body.name} saved.` } });
     }
-    if (req.method() === "DELETE" && path === "/contacts/c-kee") {
+    if (req.method() === "POST" && path === "/contacts/c-kee/archive") {
       state.contacts = state.contacts.filter((c) => c.id !== "c-kee");
-      return route.fulfill({ json: { message: "Kee Wah Bakery deleted." } });
+      return route.fulfill({ json: { message: "Kee Wah Bakery archived." } });
     }
     return route.fulfill({ status: 404, json: { error: "not_found" } });
   });
@@ -181,7 +182,7 @@ test.describe("accounts and contacts", () => {
     await requireApp();
   });
 
-  test("on a phone: add an account, rename then delete a contact; Minty's copies marked", async ({
+  test("on a phone: add an account, rename then archive a contact; Minty's copies marked", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 360, height: 780 });
@@ -225,11 +226,13 @@ test.describe("accounts and contacts", () => {
     await rename.getByLabel(/Name/).press("Enter");
     await expect(toast(page, "Kee Wah Bakery saved.")).toBeVisible();
 
-    await people.getByRole("button", { name: "Delete Kee Wah Bakery" }).click();
-    const confirm = page.getByRole("dialog", { name: "Delete Kee Wah Bakery?" });
-    await expect(confirm).toContainText("This can't be undone.");
-    await confirm.getByRole("button", { name: "Delete" }).click();
-    await expect(toast(page, "Kee Wah Bakery deleted.")).toBeVisible();
+    await expect(people.getByRole("button", { name: /^Delete / })).toHaveCount(0);
+    await people.getByRole("button", { name: "Archive Kee Wah Bakery" }).click();
+    const confirm = page.getByRole("dialog", { name: /Archive Kee Wah Bakery\?/ });
+    await expect(confirm).toContainText("Restore it any time.");
+    expect(await overflow(page)).toBeLessThanOrEqual(0);
+    await confirm.getByRole("button", { name: "Archive" }).click();
+    await expect(toast(page, "Kee Wah Bakery archived.")).toBeVisible();
     await expect(people.getByText("Kee Wah Bakery")).toHaveCount(0);
 
     expect(sent).toEqual([
@@ -239,7 +242,7 @@ test.describe("accounts and contacts", () => {
         body: { code: "478", name: "Fuel", type: "expense", description: "" },
       },
       { method: "PATCH", path: "/contacts/c-kee", body: { name: "Kee Wah Bakery" } },
-      { method: "DELETE", path: "/contacts/c-kee", body: null },
+      { method: "POST", path: "/contacts/c-kee/archive", body: {} },
     ]);
   });
 });
@@ -301,7 +304,8 @@ for (const width of [360, 768, 1440]) {
     // contacts are saved in Minty first, live or not (the user, 2026-11-23)
     await expect(people.getByRole("button", { name: /Add a contact/ })).toBeVisible();
     await expect(people.getByRole("button", { name: "Edit Kee Wah" })).toBeVisible();
-    await expect(people.getByRole("button", { name: "Delete Kee Wah" })).toBeVisible();
+    await expect(people.getByRole("button", { name: "Archive Kee Wah" })).toBeVisible();
+    await expect(people.getByRole("button", { name: /^Delete / })).toHaveCount(0);
     await expect(people.getByRole("button", { name: /Merge contacts/ })).toBeVisible();
     expect(await overflow(page)).toBeLessThanOrEqual(0);
     await page.screenshot({ path: `test-results/13_chart_live_${width}.png`, fullPage: true });

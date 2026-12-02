@@ -367,27 +367,45 @@ never from a role. Viewing is cashier and up; changing is accountant and up.
 - **Add and Edit open inline** at the top of their card, above the search and the list - no dialog
   (owner, 2026-11-12, as Petty Cash Settings' Add New Method); the card's Add button hides while
   the form is open; Cancel or Escape closes it.
-- **Deleted, then added again** (the same account code, name and type, or the same contact name):
-  the deleted one comes back with "<name> is back.", never a second one. Nothing is restored in Xero.
-- **Delete asks first**: "Delete <name>?" - "This can't be undone." A row linked to Xero (deleted only
-  with Xero off) adds "Xero still has it, so it comes back when you reconnect. Archive it in Xero to keep it
-  out." (`deleteNote`).
-- **A used account or contact isn't deleted: Archive instead** (the user, 2026-11-27; the read's `used`,
+- **Deleted or archived, then added again** (the same account code, name and type, or the same contact
+  name): that one comes back with "<name> is back.", never a second one. Adding never writes to Xero.
+- **Contacts are archived, never deleted** (owner, 2026-12-02: like Xero). A contact row has **Archive**
+  (Material Symbols `archive`, neutral hover; `aria-label` "Archive <name>") where an account has the bin,
+  used or not. Which contact rows have which buttons (`ContactsCard`: `mayEditContact`,
+  `mayArchiveContact`; Archive needs the delete right, Restore the add right):
+
+  | Contact | Live on Xero | Matching open | Xero off / never had Xero |
+  |---|---|---|---|
+  | Made in Minty (unlinked) | Edit, Archive | Edit, Archive | Edit, Archive |
+  | Linked to Xero | Archive (in Xero too); no Edit | none | Edit, Archive |
+  | Archived list | Restore (a linked one in Xero too) | Restore, unlinked only | Restore |
+
+  Archive opens `ArchiveContactDialog` (`ConfirmDialog`): "Archive <name>?" - "It stays on its expenses
+  and bills and leaves the pickers. Restore it any time.", plus "It's archived in Xero too." for a linked
+  contact while live; **Archive** sends `POST .../contacts/<id>/archive`, Go back nothing. One daily
+  closing uses (the read's `used_note` with `can_archive` false) opens "<name> can't be archived" with the
+  API's sentence, **Merge contacts** (the merge mode, it ticked) and Close. A refusal - Xero's own, say an
+  outstanding balance - is its toast and the row stays. While live the card says "Contacts linked to Xero
+  are renamed in Xero, and Minty follows. Archiving one here archives it in Xero too."
+- **An account's delete asks first**: "Delete <name>?" - "This can't be undone." A row linked to Xero
+  (deleted only with Xero off) adds "Xero still has it, so it comes back when you reconnect. Archive it in
+  Xero to keep it out." (`deleteNote`).
+- **A used account isn't deleted: Archive instead** (the user, 2026-11-27; the read's `used`,
   `used_note`, `can_archive`): its bin opens `ConfirmDialog` "Archive <name> instead?" with the API's
   sentence ("<name> is used by 12 expenses and 3 bills. Archive it instead.") and "Archived, it's left out
   of the lists for new expenses and bills, and stays on the old ones. You can restore it at any time." -
-  **Archive** sends `POST .../<id>/archive`; a used contact also offers "Merge it into another contact
-  instead". One daily closing uses opens "<name> can't be deleted" with "<name> is used in Petty Cash
-  Settings. Choose another account there first." and only Close. A delete the list thought unused but the
-  API refuses with `can_archive` opens the same Archive question with the API's sentence.
+  **Archive** sends `POST .../<id>/archive`. One daily closing uses opens "<name> can't be deleted" with
+  "<name> is used in Petty Cash Settings. Choose another account there first." and only Close. A delete
+  the list thought unused but the API refuses with `can_archive` opens the same Archive question with the
+  API's sentence.
 - **Archived rows** (the reads' `archived_accounts` / `archived_contacts`): folded under each list as
   "Archived accounts (N)" / "Archived contacts (N)", each with **Restore** (`POST .../<id>/restore`; the
-  add right; not while live, nor a linked row while a matching is open).
+  add right; an account not while live; contacts as the table above).
 - **A row linked to Xero while Xero is off** (disconnected; the reads' `xero_live` false and
   `matching_open` false; the user, 2026-11-27): its badge reads "Linked to Xero" rather than "In Xero", it
-  has Edit and Delete like Minty's own, and the card says "Xero is disconnected, so you can change accounts
+  has Edit and Delete (a contact: Edit and Archive) like Minty's own, and the card says "Xero is disconnected, so you can change accounts
   (contacts) linked to Xero here. When you reconnect, you match them with Xero again." While a matching is
-  open (`matching_open`) linked rows have no Edit or Delete and the card says "Accounts (Contacts) linked
+  open (`matching_open`) linked rows have no Edit, Delete or Archive and the card says "Accounts (Contacts) linked
   to Xero can't be changed while the Xero matching is open. Finish or close it under Integration."
 - **Minty Code + Xero Code** (the user, 2026-11-24): a row's title is its Minty code and name; once
   linked, "Xero code <code>" sits beside its badges (the read's `xero_code`). Xero never overwrites the

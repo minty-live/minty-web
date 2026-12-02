@@ -5,8 +5,9 @@
  * 2026-11-12: its own tab first, merged into General the same day). Accounts are added, edited and
  * deleted here only while Xero is off (the user, 2026-11-23); contacts live or not - a contact added
  * while live is made in Xero too (C5). With Xero off a row linked to Xero is the company's to change
- * (the user, 2026-11-27). A used row isn't deleted: the bin asks to archive it instead, and archived
- * rows are listed apart with Restore (the user, 2026-11-27). Contacts merge
+ * (the user, 2026-11-27). A used account isn't deleted: the bin asks to archive it instead, and archived
+ * rows are listed apart with Restore (the user, 2026-11-27). A contact is never deleted, only archived,
+ * used or not (owner, 2026-12-02: like Xero; in Xero too while live). Contacts merge
  * the Xero way on their card (the user, 2026-11-25); accounts are never merged (2026-11-24).
  * Both lists are read at once; each change is the API's, its sentence shown as a toast, then both
  * are read again. General's view-only line covers it: the same roles change both.
@@ -26,7 +27,6 @@ import {
   archiveAccount,
   archiveContact,
   deleteAccount,
-  deleteContact,
   editAccount,
   mergeContacts,
   readAccounts,
@@ -42,6 +42,7 @@ import {
 import {
   AccountForm,
   AccountsCard,
+  ArchiveContactDialog,
   ContactForm,
   ContactsCard,
   DeleteDialog,
@@ -62,7 +63,7 @@ type Open =
   | { kind: "account"; editing: Account | null }
   | { kind: "contact"; editing: Contact | null }
   | { kind: "delete-account"; row: Account }
-  | { kind: "delete-contact"; row: Contact }
+  | { kind: "archive-contact"; row: Contact }
   | { kind: "merge-confirm"; merge: MergeState }
   | null;
 
@@ -100,14 +101,10 @@ export function ChartSection({ entityId, entityName }: { entityId: string; entit
     };
   }, [entityId, attempt]);
 
-  /** Delete; a row the list thought unused but the API refuses as used, with Archive on offer, asks
-   * to archive it instead with the API's sentence (the user, 2026-11-27). */
+  /** An account's delete; one the list thought unused but the API refuses as used, with Archive on
+   * offer, asks to archive it instead with the API's sentence (the user, 2026-11-27). */
   const remove = useCallback(
-    async (
-      kind: "account" | "contact",
-      row: Account | Contact,
-      send: () => Promise<{ message: string }>,
-    ) => {
+    async (row: Account, send: () => Promise<{ message: string }>) => {
       setBusy(true);
       try {
         const { message } = await send();
@@ -118,12 +115,10 @@ export function ChartSection({ entityId, entityName }: { entityId: string; entit
         const body =
           err instanceof ApiError ? (err.body as { can_archive?: unknown } | null) : null;
         if (body?.can_archive === true) {
-          const used = { ...row, used: true, used_note: sentence(err), can_archive: true };
-          setOpen(
-            kind === "account"
-              ? { kind: "delete-account", row: used as Account }
-              : { kind: "delete-contact", row: used as Contact },
-          );
+          setOpen({
+            kind: "delete-account",
+            row: { ...row, used: true, used_note: sentence(err), can_archive: true },
+          });
         } else {
           showToast(sentence(err), "error");
         }
@@ -217,7 +212,7 @@ export function ChartSection({ entityId, entityName }: { entityId: string; entit
             }
             onAdd={() => setOpen({ kind: "contact", editing: null })}
             onEdit={(row) => setOpen({ kind: "contact", editing: row })}
-            onDelete={(row) => setOpen({ kind: "delete-contact", row })}
+            onArchive={(row) => setOpen({ kind: "archive-contact", row })}
             onRestore={(row) => void change(() => restoreContact(entityId, row.id))}
             merge={merge}
             onMergeChange={setMerge}
@@ -229,26 +224,22 @@ export function ChartSection({ entityId, entityName }: { entityId: string; entit
               busy={busy}
               entityName={entityName}
               onClose={() => setOpen(null)}
-              onConfirm={() =>
-                void remove("account", open.row, () => deleteAccount(entityId, open.row.id))
-              }
+              onConfirm={() => void remove(open.row, () => deleteAccount(entityId, open.row.id))}
               onArchive={() => void change(() => archiveAccount(entityId, open.row.id))}
             />
           ) : null}
-          {open?.kind === "delete-contact" ? (
-            <DeleteDialog
+          {open?.kind === "archive-contact" ? (
+            <ArchiveContactDialog
               row={open.row}
+              live={load.contacts.xero_live}
               busy={busy}
               entityName={entityName}
               onClose={() => setOpen(null)}
-              onConfirm={() =>
-                void remove("contact", open.row, () => deleteContact(entityId, open.row.id))
-              }
-              onArchive={() => void change(() => archiveContact(entityId, open.row.id))}
+              onConfirm={() => void change(() => archiveContact(entityId, open.row.id))}
               onMerge={
                 load.contacts.permissions.delete && open.row.own
                   ? () => {
-                      // D3: the merge mode, this contact ticked
+                      // the merge mode, this contact ticked
                       setMerge({ ticked: [open.row.id], keep: "" });
                       setOpen(null);
                     }

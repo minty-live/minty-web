@@ -156,9 +156,11 @@ describe("the two lists", () => {
     expect(chart.getByRole("button", { name: /Add an account/ })).toBeInTheDocument();
     expect(chart.getByText("Comes with Minty")).toBeInTheDocument();
 
+    // a contact is archived, never deleted (owner, 2026-12-02)
     const people = card("Contacts");
     expect(people.getByRole("button", { name: "Edit Kee Wah" })).toBeInTheDocument();
-    expect(people.getByRole("button", { name: "Delete Walk-in Customer" })).toBeInTheDocument();
+    expect(people.getByRole("button", { name: "Archive Walk-in Customer" })).toBeInTheDocument();
+    expect(people.queryByRole("button", { name: /^Delete / })).toBeNull();
     // contacts merge the Xero way, from the card (the user, 2026-11-25): no Merge on a row
     expect(people.getByRole("button", { name: /Merge contacts/ })).toBeInTheDocument();
     expect(people.queryByRole("button", { name: "Merge Kee Wah" })).toBeNull();
@@ -189,11 +191,12 @@ describe("the two lists", () => {
     ).toBeInTheDocument();
     expect(chart.queryByText(/linked to Xero are changed/)).toBeNull();
 
-    // contacts are still added here (in Xero too, C5): Minty's own keep Edit and Delete
+    // contacts are still added here (in Xero too, C5): Minty's own keep Edit and Archive
     const people = card("Contacts");
     for (const row of ["Kee Wah", "Walk-in Customer"]) {
       expect(people.getByRole("button", { name: `Edit ${row}` })).toBeInTheDocument();
-      expect(people.getByRole("button", { name: `Delete ${row}` })).toBeInTheDocument();
+      expect(people.getByRole("button", { name: `Archive ${row}` })).toBeInTheDocument();
+      expect(people.queryByRole("button", { name: `Delete ${row}` })).toBeNull();
     }
     expect(people.getByRole("button", { name: /Add a contact/ })).toBeInTheDocument();
     expect(people.queryByText(/connected to Xero/)).toBeNull();
@@ -238,7 +241,7 @@ describe("the two lists", () => {
     const people = card("Contacts");
     expect(people.getByText("Linked to Xero")).toBeInTheDocument();
     expect(people.getByRole("button", { name: "Edit ABC Supplies" })).toBeInTheDocument();
-    expect(people.getByRole("button", { name: "Delete ABC Supplies" })).toBeInTheDocument();
+    expect(people.getByRole("button", { name: "Archive ABC Supplies" })).toBeInTheDocument();
     expect(
       people.getByText(
         "Xero is disconnected, so you can change contacts linked to Xero here. When you reconnect, you match them with Xero again.",
@@ -277,7 +280,9 @@ describe("the two lists", () => {
 
     const people = card("Contacts");
     expect(people.queryByRole("button", { name: "Edit ABC Supplies" })).toBeNull();
+    expect(people.queryByRole("button", { name: "Archive ABC Supplies" })).toBeNull();
     expect(people.getByRole("button", { name: "Edit Kee Wah" })).toBeInTheDocument();
+    expect(people.getByRole("button", { name: "Archive Kee Wah" })).toBeInTheDocument();
   });
 
   it("a company with nothing linked to Xero sees no Xero note", async () => {
@@ -595,7 +600,7 @@ describe("merging contacts and Xero (owner's decisions doc M1-M4, A3, 2026-11-19
     expect(map.getAttribute("href")).toMatch(/\/settings\/integration\/match\?account=a-rent$/);
   });
 
-  it("live on Xero, a contact linked to Xero is changed in Xero only: no Edit or Delete; Minty's own keep both (the user, 2026-11-19, 2026-11-23)", async () => {
+  it("live on Xero, a contact linked to Xero is renamed in Xero only, and archived here and in Xero (the user, 2026-11-19; owner, 2026-12-02)", async () => {
     const linked = {
       id: "c-abc",
       name: "ABC Supplies",
@@ -615,10 +620,13 @@ describe("merging contacts and Xero (owner's decisions doc M1-M4, A3, 2026-11-19
     const people = card("Contacts");
     expect(await people.findByText("ABC Supplies")).toBeInTheDocument();
     expect(people.queryByRole("button", { name: "Edit ABC Supplies" })).toBeNull();
-    expect(people.queryByRole("button", { name: "Delete ABC Supplies" })).toBeNull();
+    expect(people.getByRole("button", { name: "Archive ABC Supplies" })).toBeInTheDocument();
+    expect(people.queryByRole("button", { name: /^Delete / })).toBeNull();
     expect(people.getByRole("button", { name: /Merge contacts/ })).toBeInTheDocument();
     expect(
-      people.getByText("Contacts linked to Xero are changed in Xero, and Minty follows."),
+      people.getByText(
+        "Contacts linked to Xero are renamed in Xero, and Minty follows. Archiving one here archives it in Xero too.",
+      ),
     ).toBeInTheDocument();
     expect(people.getByRole("button", { name: "Edit Kee Wah" })).toBeInTheDocument();
   });
@@ -761,22 +769,123 @@ describe("merging contacts and Xero (owner's decisions doc M1-M4, A3, 2026-11-19
     );
   });
 
-  it("a used contact can't be deleted; Merge instead opens the merge with it ticked", async () => {
+  it("a contact daily closing uses can't be archived: the dialog says why, and Merge contacts opens the merge with it ticked", async () => {
+    const read = THREE();
+    read.contacts = read.contacts.map((c) =>
+      c.id === "c-kee2"
+        ? {
+            ...c,
+            used_note:
+              "Kee Wah Bakery is used in Petty Cash Settings. Choose another contact there first.",
+            can_archive: false,
+          }
+        : c,
+    );
     api({
       "GET /api/me/company/accounts": () => json(accounts()),
-      "GET /api/me/company/contacts": () => json(THREE()),
+      "GET /api/me/company/contacts": () => json(read),
     });
     show();
     await loaded();
     const user = userEvent.setup();
     await user.click(
-      await card("Contacts").findByRole("button", { name: "Delete Kee Wah Bakery" }),
+      await card("Contacts").findByRole("button", { name: "Archive Kee Wah Bakery" }),
     );
-    const dialog = screen.getByRole("dialog", { name: "Kee Wah Bakery can't be deleted" });
-    await user.click(within(dialog).getByRole("button", { name: "Merge instead" }));
+    const dialog = screen.getByRole("dialog", { name: /Kee Wah Bakery can't be archived/ });
+    expect(dialog).toHaveTextContent(
+      "Kee Wah Bakery is used in Petty Cash Settings. Choose another contact there first.",
+    );
+    expect(within(dialog).queryByRole("button", { name: "Archive" })).toBeNull();
+    await user.click(within(dialog).getByRole("button", { name: "Merge contacts" }));
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(card("Contacts").getByRole("checkbox", { name: /^Kee Wah Bakery/ })).toBeChecked();
-    expect(screen.getByText("1 contact ticked")).toBeInTheDocument();
+    expect(sent).toEqual([]);
+  });
+});
+
+describe("archiving a contact (owner, 2026-12-02: contacts are archived, never deleted)", () => {
+  const ABC = {
+    id: "c-abc",
+    name: "ABC Supplies",
+    own: true,
+    source: "xero",
+    in_xero: true,
+    xero_id: "x-abc",
+    used: true,
+  };
+
+  it("asks first, used or not, then archives it - Go back sends nothing", async () => {
+    api({
+      "GET /api/me/company/accounts": () => json(accounts()),
+      "GET /api/me/company/contacts": () => json(contacts()),
+      "POST /api/me/company/contacts/c-kee/archive": () => json({ message: "Kee Wah archived." }),
+    });
+    show();
+    await loaded();
+    const user = userEvent.setup();
+    await user.click(await card("Contacts").findByRole("button", { name: "Archive Kee Wah" }));
+    const dialog = screen.getByRole("dialog", { name: /Archive Kee Wah\?/ });
+    expect(dialog).toHaveTextContent(
+      "It stays on its expenses and bills and leaves the pickers. Restore it any time.",
+    );
+    expect(dialog).not.toHaveTextContent("Xero");
+    await user.click(within(dialog).getByRole("button", { name: "Go back" }));
+    expect(sent).toEqual([]);
+    await user.click(card("Contacts").getByRole("button", { name: "Archive Kee Wah" }));
+    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Archive" }));
+    expect(await screen.findByText("Kee Wah archived.")).toBeInTheDocument();
+    expect(sent).toEqual([
+      { method: "POST", path: "/api/me/company/contacts/c-kee/archive", body: {} },
+    ]);
+  });
+
+  it("live on Xero, a linked contact's dialog says it is archived in Xero too; Xero's refusal is shown and the row stays", async () => {
+    const said = "This contact has outstanding transactions and cannot be archived.";
+    api({
+      "GET /api/me/company/accounts": () => json(accounts()),
+      "GET /api/me/company/contacts": () =>
+        json(contacts({ xero_live: true, contacts: [...contacts().contacts, ABC] })),
+      "POST /api/me/company/contacts/c-abc/archive": () => json({ error: said }, 409),
+    });
+    show();
+    await loaded();
+    const user = userEvent.setup();
+    await user.click(await card("Contacts").findByRole("button", { name: "Archive ABC Supplies" }));
+    const dialog = screen.getByRole("dialog", { name: /Archive ABC Supplies\?/ });
+    expect(dialog).toHaveTextContent("It's archived in Xero too.");
+    await user.click(within(dialog).getByRole("button", { name: "Archive" }));
+    expect(await screen.findByText(said)).toBeInTheDocument();
+    expect(card("Contacts").getByText("ABC Supplies")).toBeInTheDocument();
+  });
+
+  it("Restore follows Archive: a linked contact while live (in Xero too) and with Xero off, not while a matching is open", async () => {
+    const own = { ...contacts().contacts[0], id: "c-old", name: "Old Supplier" };
+    for (const [over, linkedRestore] of [
+      [{ xero_live: true }, true],
+      [{}, true],
+      [{ matching_open: true }, false],
+    ] as const) {
+      sent.length = 0;
+      api({
+        "GET /api/me/company/accounts": () => json(accounts()),
+        "GET /api/me/company/contacts": () =>
+          json(contacts({ ...over, archived_contacts: [ABC, own] })),
+      });
+      const { unmount } = render(
+        <ToastProvider>
+          <ChartSection entityId={COMPANY.id} entityName={COMPANY.name} />
+        </ToastProvider>,
+      );
+      await loaded();
+      const user = userEvent.setup();
+      const people = card("Contacts");
+      await user.click(people.getByRole("button", { name: "Archived contacts (2)" }));
+      expect(people.getByRole("button", { name: "Restore Old Supplier" })).toBeInTheDocument();
+      expect(people.queryAllByRole("button", { name: "Restore ABC Supplies" })).toHaveLength(
+        linkedRestore ? 1 : 0,
+      );
+      unmount();
+    }
   });
 });
 

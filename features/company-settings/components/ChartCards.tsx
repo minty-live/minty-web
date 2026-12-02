@@ -2,14 +2,16 @@
 
 /**
  * General's chart of accounts and contacts cards (owner, 2026-11-12; their own tab first): the company's chart of accounts and
- * its contacts, every row with **Edit** and **Delete** - each is the company's own copy, those from
+ * its contacts, every row with **Edit** and **Delete** (a contact: **Archive** - contacts are archived,
+ * never deleted, as in Xero; owner, 2026-12-02) - each is the company's own copy, those from
  * Minty's starter chart marked "Comes with Minty" (owner, 2026-11-12). Add (the
  * card's top-right button) and Edit open a form inline at the top of the card, above the list - no
  * dialog, as Petty Cash Settings' Add New Method (owner, 2026-11-12) - checked as typed
  * (`lib/rules.ts`); Delete asks first, saying what happens to records and to Xero. Every change is
  * the API's at once. While the company is live on Xero (`xero_live`) the chart has no Add, Edit or
  * Delete at all - Xero's to change, and the API refuses them (the user, 2026-11-23); contacts are still
- * added here (in Xero too while live), and a contact linked to Xero is changed in Xero only. With Xero
+ * added here (in Xero too while live), and a contact linked to Xero is renamed in Xero only - archived
+ * here, which archives it in Xero too (owner, 2026-12-02). With Xero
  * off the company is Minty-only (the user, 2026-11-27): rows linked to Xero have Edit and Delete too,
  * matched with Xero again at reconnect - except while a matching is open (`matching_open`). Contacts
  * merge the Xero way (the user, 2026-11-25): **Merge contacts** turns the list into tick boxes and a panel
@@ -109,7 +111,7 @@ function FromXeroNote({ what, side }: { what: "Accounts" | "Contacts"; side: Xer
       {side === "live"
         ? what === "Accounts"
           ? "Your company is connected to Xero, so accounts are added and changed in Xero, and Minty follows."
-          : "Contacts linked to Xero are changed in Xero, and Minty follows."
+          : "Contacts linked to Xero are renamed in Xero, and Minty follows. Archiving one here archives it in Xero too."
         : side === "matching"
           ? `${what} linked to Xero can't be changed while the Xero matching is open. Finish or close it under Integration.`
           : `Xero is disconnected, so you can change ${rows} linked to Xero here. When you reconnect, you match them with Xero again.`}
@@ -128,7 +130,8 @@ function Badge({ children }: { children: ReactNode }) {
   );
 }
 
-/** A list row: the name and its line, then Edit and Delete where the company owns it. */
+/** A list row: the name and its line, then Edit and Delete (a contact: Archive) where the company
+ * owns it. */
 function Row({
   title,
   detail,
@@ -136,9 +139,11 @@ function Row({
   note,
   canEdit,
   canDelete,
+  canArchive = false,
   busy,
   onEdit,
   onDelete,
+  onArchive,
 }: {
   title: string;
   detail?: string;
@@ -147,9 +152,12 @@ function Row({
   note?: ReactNode;
   canEdit: boolean;
   canDelete: boolean;
+  /** A contact's in place of Delete (owner, 2026-12-02). */
+  canArchive?: boolean;
   busy: boolean;
   onEdit: () => void;
   onDelete: () => void;
+  onArchive?: () => void;
 }) {
   return (
     <li className="flex min-h-14 min-w-0 items-center gap-2 border-b border-set-line px-3 py-2 last:border-b-0">
@@ -185,6 +193,18 @@ function Row({
           className={`${ROW_BUTTON} enabled:hover:bg-set-warn-bg enabled:hover:text-set-danger-line`}
         >
           <Icon name="delete" />
+        </button>
+      ) : null}
+      {canArchive && onArchive ? (
+        <button
+          type="button"
+          disabled={busy}
+          onClick={onArchive}
+          aria-label={`Archive ${title}`}
+          title="Archive"
+          className={`${ROW_BUTTON} enabled:hover:bg-set-pill enabled:hover:text-set-ink`}
+        >
+          <Icon name="archive" />
         </button>
       ) : null}
     </li>
@@ -864,7 +884,7 @@ export function ContactsCard({
   merge,
   onAdd,
   onEdit,
-  onDelete,
+  onArchive,
   onRestore,
   onMergeChange,
   onMerge,
@@ -877,7 +897,8 @@ export function ContactsCard({
   merge: MergeState | null;
   onAdd: () => void;
   onEdit: (contact: Contact) => void;
-  onDelete: (contact: Contact) => void;
+  /** Archive asked for: the dialog first (owner, 2026-12-02 - a contact is never deleted). */
+  onArchive: (contact: Contact) => void;
   /** Restore a contact the company archived (the user, 2026-11-27). */
   onRestore?: (contact: Contact) => void;
   onMergeChange: (merge: MergeState | null) => void;
@@ -890,8 +911,11 @@ export function ContactsCard({
   const q = query.trim().toLowerCase();
   const shown = read.contacts.filter((c) => !q || c.name.toLowerCase().includes(q));
   const mergeable = read.contacts.filter((c) => c.own);
-  // a contact linked to Xero is changed in Xero while live (2026-11-19), here with Xero off (2026-11-27)
-  const mayChangeContact = (c: Contact) => c.own && (xeroSide(read) === "off" || !c.in_xero);
+  // a contact linked to Xero is renamed in Xero while live (2026-11-19), here with Xero off (2026-11-27)
+  const mayEditContact = (c: Contact) => c.own && (xeroSide(read) === "off" || !c.in_xero);
+  // archived (and restored) here whatever Xero's state - in Xero too while live - except a linked one
+  // while a matching is open (owner, 2026-12-02)
+  const mayArchiveContact = (c: Contact) => c.own && (xeroSide(read) !== "matching" || !c.in_xero);
   const ticked = merge ? read.contacts.filter((c) => merge.ticked.includes(c.id)) : [];
   const kept = ticked.find((c) => c.id === merge?.keep);
   const blocked = merge ? mergeBlocked(read, merge) : null;
@@ -988,12 +1012,14 @@ export function ContactsCard({
                     {c.source === "template" ? <Badge>Comes with Minty</Badge> : null}
                   </>
                 }
-                // linked to Xero: changed in Xero only (the user, 2026-11-19)
-                canEdit={may.edit && mayChangeContact(c)}
-                canDelete={may.delete && mayChangeContact(c)}
+                // linked to Xero: renamed in Xero only (the user, 2026-11-19); never deleted (2026-12-02)
+                canEdit={may.edit && mayEditContact(c)}
+                canDelete={false}
+                canArchive={may.delete && mayArchiveContact(c)}
                 busy={busy}
                 onEdit={() => onEdit(c)}
-                onDelete={() => onDelete(c)}
+                onDelete={() => undefined}
+                onArchive={() => onArchive(c)}
               />
             ))}
           </ul>
@@ -1071,7 +1097,7 @@ export function ContactsCard({
           label="Archived contacts"
           rows={read.archived_contacts ?? []}
           title={(c) => c.name}
-          canRestore={(c) => may.add && mayChangeContact(c)}
+          canRestore={(c) => may.add && mayArchiveContact(c)}
           busy={busy}
           onRestore={onRestore}
         />
@@ -1174,9 +1200,10 @@ export function ContactForm({
 export const ARCHIVE_NOTE =
   "Archived, it's left out of the lists for new expenses and bills, and stays on the old ones. You can restore it at any time.";
 
-/** Delete asks first, saying what happens to the records and to Xero. A used row isn't deleted:
- * the bin asks to archive it instead, saying what uses it (the user, 2026-11-27) - unless daily
- * closing uses it, which only says so. */
+/** An account's delete asks first, saying what happens to the records and to Xero. A used account
+ * isn't deleted: the bin asks to archive it instead, saying what uses it (the user, 2026-11-27) -
+ * unless daily closing uses it, which only says so. Contacts are never deleted
+ * (``ArchiveContactDialog``). */
 export function DeleteDialog({
   row,
   busy,
@@ -1184,7 +1211,6 @@ export function DeleteDialog({
   onClose,
   onConfirm,
   onArchive,
-  onMerge,
 }: {
   row: {
     name: string;
@@ -1198,9 +1224,6 @@ export function DeleteDialog({
   onClose: () => void;
   onConfirm: () => void;
   onArchive?: () => void;
-  /** D3 (owner's decisions doc, 2026-11-19): a used contact can't be deleted, but can be merged.
-   * Accounts are never merged (the user, 2026-11-24). */
-  onMerge?: () => void;
 }) {
   if (row.used && row.can_archive && onArchive) {
     return (
@@ -1215,16 +1238,6 @@ export function DeleteDialog({
       >
         <p className="mt-6 text-[15px] leading-snug [overflow-wrap:anywhere]">{row.used_note}</p>
         <p className="mt-3 text-[15px] leading-snug">{ARCHIVE_NOTE}</p>
-        {onMerge ? (
-          <button
-            type="button"
-            disabled={busy}
-            onClick={onMerge}
-            className="mt-3 inline-flex min-h-11 items-center text-[15px] font-semibold text-text-link underline underline-offset-2"
-          >
-            Merge it into another contact instead
-          </button>
-        ) : null}
       </ConfirmDialog>
     );
   }
@@ -1239,11 +1252,6 @@ export function DeleteDialog({
             <button type="button" className={SETTINGS_OUTLINE} onClick={onClose}>
               Close
             </button>
-            {onMerge ? (
-              <button type="button" className={SETTINGS_PRIMARY} onClick={onMerge}>
-                Merge instead
-              </button>
-            ) : null}
           </>
         }
       >
@@ -1274,5 +1282,67 @@ export function DeleteDialog({
     >
       <p className="[overflow-wrap:anywhere]">{deleteNote(row)}</p>
     </SettingsDialog>
+  );
+}
+
+/** What archiving a contact does (owner, 2026-12-02). */
+export const ARCHIVE_CONTACT_NOTE =
+  "It stays on its expenses and bills and leaves the pickers. Restore it any time.";
+
+/** A contact is archived, never deleted (owner, 2026-12-02: like Xero), used or not; Archive asks
+ * first. One linked to Xero while live is archived in Xero too. One daily closing uses can't be
+ * archived: the dialog says so, with Merge contacts beside Close. */
+export function ArchiveContactDialog({
+  row,
+  live,
+  busy,
+  entityName,
+  onClose,
+  onConfirm,
+  onMerge,
+}: {
+  row: Contact;
+  /** The company is live on Xero: a linked contact is archived there too. */
+  live: boolean;
+  busy: boolean;
+  entityName?: string;
+  onClose: () => void;
+  onConfirm: () => void;
+  onMerge?: () => void;
+}) {
+  // the API's sentence for one daily closing uses: no archive offered (can_archive false)
+  if (row.used_note && !row.can_archive) {
+    return (
+      <ConfirmDialog
+        title={`${row.name} can't be archived`}
+        image="surprised"
+        entityName={entityName}
+        busy={busy}
+        confirmLabel={onMerge ? "Merge contacts" : "Close"}
+        backLabel="Close"
+        hideBack={!onMerge}
+        onConfirm={onMerge ?? onClose}
+        onBack={onClose}
+      >
+        <p className="mt-6 text-[15px] leading-snug [overflow-wrap:anywhere]">{row.used_note}</p>
+      </ConfirmDialog>
+    );
+  }
+  return (
+    <ConfirmDialog
+      title={`Archive ${row.name}?`}
+      image="surprised"
+      entityName={entityName}
+      busy={busy}
+      confirmLabel="Archive"
+      confirmTone="orange"
+      onConfirm={onConfirm}
+      onBack={onClose}
+    >
+      <p className="mt-6 text-[15px] leading-snug">{ARCHIVE_CONTACT_NOTE}</p>
+      {live && row.in_xero ? (
+        <p className="mt-3 text-[15px] leading-snug">It&apos;s archived in Xero too.</p>
+      ) : null}
+    </ConfirmDialog>
   );
 }
