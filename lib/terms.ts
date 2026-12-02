@@ -19,6 +19,7 @@
 
 import { mintyFetch } from "@/lib/apiClient";
 import { getAuth } from "@/lib/auth";
+import { onTermsRefused } from "@/lib/termsRefused";
 
 export type TermsDocument = {
   version: string;
@@ -40,6 +41,11 @@ export type OwedTerms = {
 export type TermsStatus = { owed: false } | OwedTerms;
 
 let settledFor: string | null = null;
+
+// A call refused for the Terms (2026-12-02): this token is no longer known to owe nothing.
+onTermsRefused(() => {
+  settledFor = null;
+});
 
 const currentToken = () => getAuth()?.token ?? "";
 

@@ -86,9 +86,9 @@ centre's current version.
 
 **The two must agree.** Before drawing anything, the gate compares Flask's version and
 fingerprint with the document it just read. A mismatch, or a version this app does not hold,
-means the two services are deployed out of step: it logs loudly and **fails open** — showing
-nobody a document Flask would misrecord, and locking nobody out. Flask's own gate still blocks
-every Flask page meanwhile.
+means the two services are deployed out of step: it logs loudly and **fails closed** (since
+2026-12-02) — showing nobody a document that would be misrecorded, and nothing behind it: "We
+can't check your terms just now", with Try again and Sign out.
 
 Accepting posts `{accepted: true, terms_version, document_hash}`. The hash is a **canary**, never
 what Flask stores: Flask compares it to its own manifest and refuses a mismatch (409
@@ -104,7 +104,7 @@ two tables must be changed together.** What catches a divergence, earliest first
    holds `c90a335e…` as a frozen literal).
 2. Minty's `tests/test_legal_manifest.py` — the manifest's invariants there.
 3. The stack e2e job — the two **running** services compared.
-4. `TermsGate`'s pre-check — fails open, loudly.
+4. `TermsGate`'s pre-check — fails closed, loudly.
 5. `POST /api/me/terms/accept`'s 409 `document_mismatch` — should be unreachable.
 
 ## Tests
@@ -112,7 +112,7 @@ two tables must be changed together.** What catches a divergence, earliest first
 `lib/legal/__tests__/registry.test.ts` (fingerprints, normalisation, the pin, 23 sections and 106
 bullets), `render.test.ts` (escaping, the four constructs, Python-identical output),
 `serverOnly.test.ts`,
-`components/ui/__tests__/TermsGate.test.tsx` (the two reads, the hash pre-check, failing open on a
+`components/ui/__tests__/TermsGate.test.tsx` (the two reads, the hash pre-check, failing closed on a
 mismatch, both links opening the Legal centre, no previous-version note). The registry test also pins the
 28 Nov documents (sections and bullets per document, no old operator name) and holds every Terms
 version to a Privacy twin. In the browser `e2e/09_terms.spec.ts` shows the **real** document in the panel and

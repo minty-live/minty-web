@@ -127,8 +127,8 @@ account like a bad one.
 Every page but the open ones (`lib/hubPaths.ts::isOpenPath`) asks Flask, once per token,
 whether the person owes a Terms & Conditions acceptance: `GET /api/me/terms` (`lib/terms.ts`,
 Minty's `blueprints/legal/routes/hub.py`). Since 2026-09-29 Flask's `/entity` hands the browser
-here whether or not one is owed, so this is where most people meet the Terms. Owed, the page is
-`inert` behind `TermsModal` - a port of Flask's panel (`templates/legal/_terms_panel.html`,
+here whether or not one is owed, so this is where most people meet the Terms. Owed, `TermsModal`
+stands alone - the page behind is not drawn (2026-12-02) - a port of Flask's panel (`templates/legal/_terms_panel.html`,
 deleted with the documents on 2026-10-12, so this is the only Terms panel there is): the document
 scrolled inside its card, the tick box locked until the end is reached (4 px of tolerance; a
 document that does not scroll unlocks at once), _Accept & Continue_ and _Cancel_.
@@ -137,7 +137,7 @@ document that does not scroll unlocks at once), _Accept & Continue_ and _Cancel_
 its fingerprint is; this app then reads that version's text from its own registry
 (`GET /api/legal/terms/<version>`). The panel is drawn only when the two agree - a version this
 app does not hold, or a fingerprint that differs, means the two services are deployed out of step
-and the gate fails open rather than show a document Flask would misrecord.
+and the gate fails closed rather than show a document that would be misrecorded.
 
 - **A gate, not a dialog.** No close button, no click-outside, no Escape; focus stays inside.
   _Cancel_ is Log Out (`lib/logout.ts`) - someone who will not agree has nowhere else to go.
@@ -149,15 +149,18 @@ and the gate fails open rather than show a document Flask would misrecord.
   the person stays on the page they are on. A **409** (the Terms changed while it sat open)
   reads them again: a new version is a new reading, unticked and locked. Any other refusal is
   said in the panel, and Accept can be tried again.
-- **It fails open, as Flask's gate does.** A check that errors - Flask down, a 500, an answer it
-  cannot read - shows the page and logs `Terms check failed: showing the page WITHOUT the Terms
-gate` to the console. The gate is a backstop here: entering a company still passes Flask's own
-  gate, and the bearer APIs are not Terms-gated (Minty's gate only sees session requests).
-- **The page behind still loads** (inert, hidden from assistive technology): the company list is
-  readable behind the panel, entering one is not possible - the trade Flask's own modal made over
-  its list before the panel moved here.
-- **The legal pages are open paths** (`/terms`, `/privacy` and their versions), so the gate never
-  covers the very document it is asking someone to read.
+- **It fails closed (the T&C rework, 2026-12-02; it failed open before, as Flask's gate did).** A
+  check that errors - accounts-api down, a 500, an answer it cannot read, a version or fingerprint
+  mismatch - logs `Terms check failed: the page is NOT drawn` to the console and shows minty-web's
+  question modal: "We can't check your terms just now" with _Try again_ (asks again) and _Sign
+  out_ (`lib/logout.ts`); Escape and the backdrop do nothing.
+- **The page behind is not drawn** while the Terms are owed or unchecked: every API refuses a
+  person who owes them (403 `terms_acceptance_required`), so the page could only show refusals.
+- **A call refused for the Terms asks again** (`lib/apiClient.ts` -> `lib/termsRefused.ts`): a new
+  version gone live while the page sat open, or a token handed out before they agreed, opens the
+  panel at once - even on a token already answered "nothing owed".
+- **The legal documents are not this app's pages** (2026-12-01): every legal link opens the Legal
+  centre on www.dailyminty.com, so the panel never covers the document it asks someone to read.
 - **Once per token.** An answer of "nothing owed", or an acceptance, is remembered for the token
   (`termsSettled`); a revamp reaches everyone within one token (30 minutes) of going live. The
   gate re-asks after a client-side move, because the landing stores the token and then moves on
@@ -194,7 +197,8 @@ for the current page, once (several requests fail together; one navigation). Not
 `features/subscription/__tests__/apiClient.test.ts` (bearer, opt-in header, the 401 → one
 redirect, the error sentence with its status), `components/ui/__tests__/TermsGate.test.tsx` (the
 two reads, the panel, the lock, accept with its fingerprint, 409, refusals, Cancel, once per
-token, the open pages, failing open - including on a version or fingerprint mismatch); in
+token, the open pages, failing closed - including on a version or fingerprint mismatch - with Try
+again and Sign out, and asking again after a refusal for the Terms); in
 the browser `e2e/01_landing.spec.ts` (no token → re-handoff; no cookie → re-handoff for that page;
 the handoff stores a cookie that lives as long as the token; an unsafe `next` is ignored) and `e2e/09_terms.spec.ts` (the gate over the list in a real layout). Every other
 spec arrives with the Terms answered "nothing owed" (`e2e/helpers.ts::handoff`). Flask's side:

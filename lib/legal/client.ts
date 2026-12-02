@@ -8,7 +8,7 @@
  * which is wrong for a page whose whole point is to stand without a person.
  *
  * It rejects on anything it cannot read, as `lib/terms.ts` does: the Terms gate decides what a
- * failure means (it logs and fails open), and must never be handed a half-read document.
+ * failure means (it logs and fails closed), and must never be handed a half-read document.
  */
 
 import { isDocumentKind, type DocumentKind, type LegalDocumentBody } from "@/lib/legal/document";

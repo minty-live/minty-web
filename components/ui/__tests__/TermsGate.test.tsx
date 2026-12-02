@@ -1,7 +1,9 @@
 // The Terms & Conditions gate over every page: owed, the page is inert behind a panel that
 // cannot be dismissed - Accept records the version on screen and the page comes back, Cancel logs
 // out; the tick box waits for the end of the document; a 409 reads the Terms again. Asked once
-// per token, never on the open pages, and it FAILS OPEN, loudly.
+// per token, never on the open pages, and again whenever a call is refused for the Terms. It
+// FAILS CLOSED (the T&C rework, 2026-12-02): a check that cannot be made says so - Try again or
+// Sign out - and the page is not drawn.
 //
 // TWO READS since the documents moved here (2026-10-12): Flask names the owed version and its
 // fingerprint, then this app reads that version's text from its own route handler. The panel is
@@ -14,7 +16,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const nav = vi.hoisted(() => ({ pathname: "/entities" }));
 vi.mock("next/navigation", () => ({ usePathname: () => nav.pathname }));
 
-import { TermsGate } from "@/components/ui/TermsGate";
+import { TERMS_CHECK_COPY, TermsGate } from "@/components/ui/TermsGate";
+import { mintyFetch } from "@/lib/apiClient";
 import { TERMS_COPY } from "@/components/ui/TermsModal";
 import { getAuth, setAuth } from "@/lib/auth";
 import { env } from "@/lib/env";
@@ -127,9 +130,9 @@ describe("TermsGate", () => {
     expect(tickBox()).not.toBeChecked();
     expect(acceptButton()).toBeDisabled();
 
-    // the page is still there, but inert and hidden from assistive technology
-    expect(screen.queryByRole("heading", { name: "Select Company" })).toBeNull();
-    expect(container.querySelector("[inert]")).toContainElement(screen.getByText("Olive Shop"));
+    // the page behind is not drawn at all (2026-12-02): its calls are refused until they accept
+    expect(screen.queryByText("Olive Shop")).toBeNull();
+    expect(container.querySelector("main")).toBeNull();
   });
 
   it("not dismissible: Escape does nothing, and focus stays inside it", async () => {
@@ -324,13 +327,53 @@ describe("TermsGate", () => {
         serve({ ...DOCUMENT, sha256: "f".repeat(64) });
       },
     ],
-  ])("fails open, loudly, when %s", async (_why, answer) => {
+  ])("fails closed, loudly, when %s", async (_why, answer) => {
     const loud = vi.spyOn(console, "error").mockImplementation(() => {});
     answer();
     render(page());
-    await waitFor(() => expect(loud).toHaveBeenCalled());
-    expect(String(loud.mock.calls[0][0])).toContain("WITHOUT the Terms gate");
+    const dialog = await screen.findByRole("dialog", { name: TERMS_CHECK_COPY.title });
+    expect(loud).toHaveBeenCalled();
+    expect(String(loud.mock.calls[0][0])).toContain("NOT drawn");
+    expect(within(dialog).getByText(TERMS_CHECK_COPY.text)).toBeInTheDocument();
+    expect(screen.queryByText("Olive Shop")).toBeNull();
+  });
+
+  it("Try again asks again, and the page comes back once nothing is owed", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    fetchMock.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+    render(page());
+    await screen.findByRole("dialog", { name: TERMS_CHECK_COPY.title });
+    serve({ owed: false });
+    await userEvent.click(screen.getByRole("button", { name: TERMS_CHECK_COPY.retry }));
+    expect(await screen.findByText("Olive Shop")).toBeInTheDocument();
     expect(screen.queryByRole("dialog")).toBeNull();
-    expect(screen.getByRole("heading", { name: "Select Company" })).toBeInTheDocument();
+  });
+
+  it("Sign out from the failed check logs out", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    fetchMock.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+    render(page());
+    await screen.findByRole("dialog", { name: TERMS_CHECK_COPY.title });
+    const submit = vi.spyOn(HTMLFormElement.prototype, "submit").mockImplementation(() => {});
+    await userEvent.click(screen.getByRole("button", { name: TERMS_CHECK_COPY.signOut }));
+    expect(submit).toHaveBeenCalledTimes(1);
+    const form = submit.mock.contexts[0] as HTMLFormElement;
+    expect(form.getAttribute("action")).toBe(`${env.ACCOUNTS_API_URL}/logout`);
+    expect(getAuth()).toBeNull();
+  });
+
+  it("a call refused for the Terms asks again, even after nothing was owed", async () => {
+    serve({ owed: false });
+    render(page());
+    expect(await screen.findByText("Olive Shop")).toBeInTheDocument();
+
+    // e.g. a new version went live while the page sat open: any hub call now answers 403
+    serve({ error: "Accept Minty's terms to continue.", code: "terms_acceptance_required" }, 403);
+    serve(OWED);
+    serve(DOCUMENT);
+    await expect(mintyFetch("/api/me/profile")).rejects.toMatchObject({ status: 403 });
+    expect(await screen.findByRole("dialog", { name: TERMS_COPY.title })).toBeInTheDocument();
+    expect(screen.queryByText("Olive Shop")).toBeNull();
+    expect(navigate).not.toHaveBeenCalled(); // the panel, not a hand-off
   });
 });

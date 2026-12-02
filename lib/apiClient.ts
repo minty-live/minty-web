@@ -15,16 +15,22 @@
  *   carrying `reason: "session_expired"` (the hub sign-in behind the token has ended, 2026-11-19)
  *   goes to `sessionExpired` instead: "Your session has expired", then the sign-in page with
  *   the way back to this page (lib/sessionExpired.ts).
+ * - A 403 `{code: "terms_acceptance_required"}` (the T&C rework, 2026-12-02: the person owes the
+ *   Terms) tells the Terms gate to ask again (lib/termsRefused.ts), which opens the panel; the
+ *   call rejects as below.
  * - Every other non-2xx rejects with an `ApiError` carrying the status and the body's `error`
  *   sentence - the API answers `{"error": "<sentence>"}` with Flask's status codes (a declined
  *   card is 402, missing consent 403, a company not on your account 404, a double buy 409), and
  *   screens branch on the status and show the sentence.
  */
 
+import { isTermsOwed } from "@minty/shared/termsOwed";
+
 import { getAuth } from "@/lib/auth";
 import { env } from "@/lib/env";
 import { redirectToHandoff, sessionExpired } from "@/lib/handoff";
 import { isSessionExpired } from "@/lib/sessionExpired";
+import { termsRefused } from "@/lib/termsRefused";
 
 export class ApiError extends Error {
   readonly status: number;
@@ -141,6 +147,7 @@ async function request(
   }
   if (!res.ok) {
     const body = await readBody(res);
+    if (isTermsOwed(res.status, body)) termsRefused();
     throw new ApiError(res.status, errorSentence(body) ?? HOUSE_FALLBACK, body);
   }
   return res;

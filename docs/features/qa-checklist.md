@@ -35,10 +35,11 @@ run" below).
 - [ ] Accepting with the current version posts and lifts the gate on the same page (no
       navigation); a **409** (version changed while it sat open) re-reads a new, unticked,
       locked panel.
-- [ ] Simulate a Terms-check failure (Flask down) — the page must still render, **without** the
-      gate (fails open), and log the console warning.
-- [ ] `/terms`, `/terms/beta-1` and `/privacy` open with **no cookie at all** (a private window),
-      show the SHA-256 at the foot, and carry no sidebar. `/terms/beta-99` is a 404.
+- [ ] Simulate a Terms-check failure (accounts-api down) — the page is **not** drawn: "We can't
+      check your terms just now" with Try again and Sign out (fails closed, 2026-12-02), and the
+      console warning is logged.
+- [ ] `/terms`, `/terms/beta-1`, `/privacy` and `/cookies` are a 404 for everyone (no legal pages
+      here since 2026-12-01); the panel's links open www.dailyminty.com/legal/….
 - [ ] Every Terms link in the app — the gate panel's two, the sign-up tick box's two, "the version
       you agreed to ... here" — stays on this app's address. None may go to the Flask host.
 - [ ] Terms gate asks only once per token — navigating client-side within the same token does not

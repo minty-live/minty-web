@@ -3,8 +3,8 @@
 /**
  * The Terms & Conditions gate over every page of this app - Flask's request gate
  * (Minty `blueprints/legal/routes/gate.py`) as this app draws it. While the person owes an
- * acceptance, the page is inert behind `TermsModal`; accepting lifts it and they stay on the
- * page they are on. Since 2026-09-29 Flask's `/entity` hands the browser here whether or not
+ * acceptance, `TermsModal` stands alone - the page behind is not drawn (2026-12-02: its calls are
+ * refused until they agree); accepting draws it and they stay on the page they are on. Since 2026-09-29 Flask's `/entity` hands the browser here whether or not
  * Terms are owed (always, since phase 2), so this is where most people meet them.
  *
  * TWO READS, since the documents moved here (2026-10-12): Flask says WHICH version is owed and
@@ -12,36 +12,50 @@
  * registry (`lib/legal/client.ts`). The two must agree - see the fail-open note below.
  *
  * - Asked once per token (`lib/terms.ts`), on every page but the open ones (`isOpenPath`: the
- *   landing, where the token arrives, the two static pages, and the legal documents themselves -
- *   this panel must never cover the page it is asking someone to read) - and again after a
- *   client-side move, because the landing stores the token and then moves on without a reload.
- * - FAILS OPEN, as Flask's gate does: a check that errors shows the page and logs loudly. That
- *   now includes a VERSION OR FINGERPRINT MISMATCH - if Flask names a version this app does not
- *   hold, or holds under a different hash, the two are deployed out of step and the only safe
- *   move is to show nobody a document Flask would misrecord. Nobody is locked out either: an
- *   outage is worse than a skipped backstop, and this one is a backstop - entering a company
- *   still passes Flask's own gate, which keeps blocking every Flask page.
- * - The page behind still loads (inert, not hidden): the same trade Flask's Select Company modal
- *   made - the company list is readable behind the panel, entering one is not possible.
+ *   landing, where the token arrives, the sign-in pages and the maintenance page) - again after a
+ *   client-side move, because the landing stores the token and then moves on without a reload,
+ *   and again whenever a call is refused for the Terms (403 `terms_acceptance_required`,
+ *   `lib/termsRefused.ts`) - a new version went live while the page sat open.
+ * - FAILS CLOSED (the T&C rework, 2026-12-02; it failed open before, as Flask's gate did): a
+ *   check that errors - a VERSION OR FINGERPRINT MISMATCH included (accounts-api names a version
+ *   this app does not hold, or holds under another hash: the two are deployed out of step, and
+ *   nobody may be shown a document that would be misrecorded) - logs loudly and says "We can't
+ *   check your terms just now" with Try again and Sign out; the page is not drawn. Every API
+ *   refuses an owing person too, so this is no longer the only line.
  */
 
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { TermsModal } from "@/components/ui/TermsModal";
 import { getAuth } from "@/lib/auth";
 import { isOpenPath } from "@/lib/hubPaths";
 import { fetchLegalDocument } from "@/lib/legal/client";
 import { TERMS, type LegalDocumentBody } from "@/lib/legal/document";
+import { logOut } from "@/lib/logout";
 import { fetchTerms, termsSettled, type OwedTerms } from "@/lib/terms";
+import { onTermsRefused } from "@/lib/termsRefused";
 
 type Owed = { status: OwedTerms; document: LegalDocumentBody };
+
+/** What the gate says when it cannot tell whether the Terms are owed. */
+export const TERMS_CHECK_COPY = {
+  title: "We can't check your terms just now",
+  text: "Try again in a moment. If it keeps happening, sign out and back in.",
+  retry: "Try again",
+  signOut: "Sign out",
+} as const;
 
 export function TermsGate({ children }: { children: ReactNode }) {
   const pathname = usePathname() ?? "";
   const [owed, setOwed] = useState<Owed | null>(null);
-  // Bumped to read the Terms again - after a 409, when they changed under the reader.
+  const [failed, setFailed] = useState(false);
+  // Bumped to read the Terms again - after a 409, when they changed under the reader; after Try
+  // again; and when a call is refused for the Terms.
   const [reading, setReading] = useState(0);
+
+  useEffect(() => onTermsRefused(() => setReading((n) => n + 1)), []);
 
   useEffect(() => {
     if (isOpenPath(pathname)) return;
@@ -65,26 +79,44 @@ export function TermsGate({ children }: { children: ReactNode }) {
 
     ask()
       .then((next) => {
-        if (!signal.aborted) setOwed(next);
+        if (signal.aborted) return;
+        setFailed(false);
+        setOwed(next);
       })
       .catch((err: unknown) => {
         if (signal.aborted) return;
         console.error(
-          "Terms check failed: showing the page WITHOUT the Terms gate (it fails open, as Flask's does).",
+          "Terms check failed: the page is NOT drawn until it succeeds (the gate fails closed).",
           err,
         );
+        setOwed(null);
+        setFailed(true);
       });
     return () => controller.abort();
   }, [pathname, reading]);
 
-  const blocking = owed !== null && !isOpenPath(pathname);
+  const open = isOpenPath(pathname);
+  const blocking = owed !== null && !open;
+  const unchecked = failed && !open;
 
   return (
     <>
-      {/* Always this one wrapper, so the page is never remounted when the gate comes and goes. */}
-      <div inert={blocking} aria-hidden={blocking || undefined}>
-        {children}
-      </div>
+      {blocking || unchecked ? null : children}
+      {unchecked ? (
+        <ConfirmDialog
+          title={TERMS_CHECK_COPY.title}
+          image="surprised"
+          busy={false}
+          confirmLabel={TERMS_CHECK_COPY.retry}
+          backLabel={TERMS_CHECK_COPY.signOut}
+          onConfirm={() => setReading((n) => n + 1)}
+          onBack={() => void logOut()}
+          // Escape and the backdrop do nothing: there is no page to go back to.
+          onDismiss={() => {}}
+        >
+          <p>{TERMS_CHECK_COPY.text}</p>
+        </ConfirmDialog>
+      ) : null}
       {blocking ? (
         <TermsModal
           // A new version is a new reading: unticked, and locked until read to the end again.
