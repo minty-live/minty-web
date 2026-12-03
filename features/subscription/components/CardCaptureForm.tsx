@@ -160,6 +160,8 @@ export type CardFormExtras = {
   onBusy?: (busy: boolean) => void;
   /** Where the address starts (ISO alpha-2): the account's own country, when one is known. */
   country?: string | null;
+  /** The sheet look's Save, when it does not open an account ("Save card"); else "Save billing account". */
+  submitLabel?: string;
 };
 
 type SavedCallback = (
@@ -375,7 +377,7 @@ function SheetForm(props: FormProps) {
           aria-busy={form.busy || undefined}
           className={`${SHEET_PRIMARY} ${SHEET_PAIR_MAIN}`}
         >
-          {form.busy ? "Saving…" : SAVE_BILLING_ACCOUNT}
+          {form.busy ? "Saving…" : (props.submitLabel ?? SAVE_BILLING_ACCOUNT)}
         </button>
       </div>
     </form>

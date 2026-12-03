@@ -36,6 +36,14 @@ import { EMAIL_RE, isEmail } from "@minty/shared/emailInput";
 
 export const BILLING_ACCOUNTS = "Billing Accounts";
 export const NEW_BILLING_ACCOUNT = "New billing account";
+/** Told in the sheet when a card was saved on the account but could not become its card. */
+export const CARD_NOT_CHARGED =
+  "Your card was saved, but it couldn't be made the card this account charges. Set it as default on the account's page, then try again.";
+
+/** The sheet's way to replace the expired card of the account a company is on (2026-12-03). */
+export function addCardTo(accountName: string): string {
+  return `Add a card to ${accountName}`;
+}
 export const CHOOSE_ACCOUNT = "Choose which billing account to show";
 export const ACCOUNTS_LOAD_FAILED = "I couldn't load your billing accounts.";
 export const NO_ACCOUNT_TITLE = "No billing account yet";
@@ -70,6 +78,8 @@ export { ADDRESS_UNAVAILABLE, TOO_LONG };
 
 export const DETAILS_TITLE = "Update Billing Information";
 export const SAVE_BILLING_ACCOUNT = "Save billing account";
+/** "Add a card to …"'s Save: the account exists, only the card is new. */
+export const SAVE_CARD = "Save card";
 export const DETAILS_SAVE_FAILED = "That didn't save. Mind trying again?";
 export const NO_CARD_FOR_ADDRESS =
   "This account has no card to keep an address on. Add a card to it first.";
@@ -222,14 +232,24 @@ export function movableCompanies(data: BillingAccounts | null): MovableCompany[]
   return rows.sort((a, b) => a.entityName.localeCompare(b.entityName));
 }
 
-export type MoveBlock = "current" | "in_dunning" | "no_card" | "settle_first";
+export type MoveBlock = "current" | "in_dunning" | "no_card" | "card_expired" | "settle_first";
 
 export const MOVE_BLOCK_LABEL: Record<MoveBlock, string> = {
   current: "Billed here now",
   in_dunning: PAYMENT_FAILED_CHIP,
   no_card: "No card",
+  card_expired: "Card expired",
   settle_first: "Settle payment first",
 };
+
+/**
+ * Whether an account's card can be charged at all: none, or one past its expiry month, cannot
+ * (owner, 2026-12-03 - an expired card is never choosable; the API refuses it 409 too).
+ */
+function cardBlock(account: BillingAccount): "no_card" | "card_expired" | null {
+  if (!account.card) return "no_card";
+  return account.card.expired ? "card_expired" : null;
+}
 
 export type MoveTarget = { account: BillingAccount; block: MoveBlock | null };
 
@@ -246,9 +266,7 @@ export function moveTargets(data: BillingAccounts | null, from: MovableCompany):
         ? "current"
         : account.in_dunning
           ? "in_dunning"
-          : account.card
-            ? null
-            : "no_card",
+          : cardBlock(account),
   }));
 }
 
@@ -265,9 +283,11 @@ export type NominationChoice = { targets: MoveTarget[]; picked: string | null };
  * pay for this company when it cannot. They are the API's own refusals
  * (`POST /billing/accounts/move`), said on the row rather than after Confirm:
  *
- * - the account the company is on is ALWAYS pickable - staying is not a move - and keeps its
- *   own flags ("Payment failed" while its collection is failing);
- * - another account whose collection is failing, or with no card it can charge, cannot;
+ * - the account the company is on is pickable - staying is not a move - and keeps its own flags
+ *   ("Payment failed" while its collection is failing), UNLESS its card has expired: staying
+ *   would charge a card that can only decline (owner, 2026-12-03);
+ * - another account whose collection is failing, or with no card it can charge (none, or one
+ *   that has expired), cannot;
  * - while the COMPANY is past due no other account can: its debt, its retries and "Pay now"
  *   follow the account it is on, so it settles there (a reactivation).
  *
@@ -291,21 +311,37 @@ export function nominationChoice(
     account,
     block:
       account.id === current?.id
-        ? needCard && !account.card
-          ? "no_card"
-          : null
+        ? account.card?.expired
+          ? "card_expired"
+          : needCard && !account.card
+            ? "no_card"
+            : null
         : pastDue
           ? "settle_first"
           : account.in_dunning
             ? "in_dunning"
-            : account.card
-              ? null
-              : "no_card",
+            : cardBlock(account),
   }));
   const open = (id: string | undefined) =>
     targets.some((t) => t.account.id === id && t.block === null) ? id : undefined;
   const picked = open(current?.id) ?? targets.find((t) => t.block === null)?.account.id ?? null;
   return { targets, picked };
+}
+
+/**
+ * The account the company is ON, when its card has expired - the one the sheet offers a new card
+ * for (owner, 2026-12-03). Its own account is otherwise always pickable, so this is the case the
+ * expired-card rule shuts; for a PAST-DUE company it is the only way out, because its debt stays
+ * with its account and every other account answers "Settle payment first". Null when the
+ * company is on no account, or its account's card is fine, or it has no card at all ("No card"
+ * - nothing to replace; "New billing account" or the account's own page add one).
+ */
+export function expiredOwnAccount(
+  data: BillingAccounts | null,
+  entityId: string,
+): BillingAccount | null {
+  const own = data?.accounts.find((a) => a.companies.some((c) => c.entity_id === entityId));
+  return own?.card?.expired ? own : null;
 }
 
 /**
@@ -317,7 +353,7 @@ export function nominationChoice(
 export function transferChoice(data: BillingAccounts | null): NominationChoice {
   const targets = (data?.accounts ?? []).map((account): MoveTarget => ({
     account,
-    block: account.in_dunning ? "in_dunning" : account.card ? null : "no_card",
+    block: account.in_dunning ? "in_dunning" : cardBlock(account),
   }));
   return { targets, picked: targets.find((t) => t.block === null)?.account.id ?? null };
 }

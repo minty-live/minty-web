@@ -11,8 +11,10 @@ import {
   COMPANY_REQUIRED,
   EMAIL_INVALID,
   EMAIL_REQUIRED,
+  MOVE_BLOCK_LABEL,
   TOO_LONG,
   accountBilling,
+  accountChangeChoice,
   accountCardLine,
   accountWallet,
   addressChanged,
@@ -24,6 +26,7 @@ import {
   detailsChanges,
   detailsFields,
   findAccount,
+  expiredOwnAccount,
   isEmail,
   moveFailedNotice,
   moveTargets,
@@ -31,6 +34,7 @@ import {
   movedNotice,
   nominationChoice,
   pickAccount,
+  transferChoice,
   validateDetails,
   validateIdentity,
 } from "@/features/subscription/lib/billingAccounts";
@@ -213,6 +217,50 @@ describe("moving a company - Change billing account", () => {
     // With nothing that can take it, nothing is preselected - Confirm waits.
     expect(nominationChoice({ ...ACCOUNTS, accounts: [UNNAMED] }, "e-x").picked).toBeNull();
     expect(nominationChoice(ACCOUNTS_NONE, "e-x")).toEqual({ targets: [], picked: null });
+  });
+
+  // Owner, 2026-12-03 (the 16:12 decline): an account whose card has expired could only decline,
+  // so no chooser lets it be picked - not even the account the company is on, which is where
+  // that restart stayed. The API refuses the same (409 "The card on … has expired").
+  it("an account whose card has expired cannot be chosen, even the one the company is on", () => {
+    const expiredA: BillingAccount = {
+      ...COMPANY_A,
+      card: { ...COMPANY_A.card!, expired: true },
+    };
+    const data = { ...ACCOUNTS, accounts: [expiredA, ...ACCOUNTS.accounts.slice(1)] };
+
+    const nexora = nominationChoice(data, "e-nexora-health-limited");
+    expect(nexora.targets.map((t) => [t.account.id, t.block])).toEqual([
+      ["acc-company-a", "card_expired"],
+      ["acc-vine", null],
+      ["acc-legacy", "in_dunning"],
+    ]);
+    expect(nexora.picked).toBe("acc-vine");
+    expect(MOVE_BLOCK_LABEL.card_expired).toBe("Card expired");
+
+    const lantern = movableCompanies(data).find((r) => r.entityName === "Lantern Bay Limited")!;
+    expect(moveTargets(data, lantern).find((t) => t.account.id === "acc-company-a")?.block).toBe(
+      "card_expired",
+    );
+    expect(transferChoice(data).targets[0].block).toBe("card_expired");
+    // The open row's Change: the account it is on is "Billed here now", as before.
+    expect(accountChangeChoice(data, "e-nexora-health-limited").targets[0].block).toBe("current");
+  });
+
+  // Owner, 2026-12-03: when the company's OWN account is shut only because its card expired, the
+  // sheet offers a card for that account - for a past-due company the only way out (its debt
+  // stays with its account, so a new account is refused).
+  it("names the company's own account when its card has expired - and nothing otherwise", () => {
+    const expiredA: BillingAccount = { ...COMPANY_A, card: { ...COMPANY_A.card!, expired: true } };
+    const data = { ...ACCOUNTS, accounts: [expiredA, ...ACCOUNTS.accounts.slice(1)] };
+    expect(expiredOwnAccount(data, "e-nexora-health-limited")?.id).toBe("acc-company-a");
+    // Its card is fine, it is on another account, or it is on none: nothing to offer.
+    expect(expiredOwnAccount(ACCOUNTS, "e-nexora-health-limited")).toBeNull();
+    expect(expiredOwnAccount(data, "e-lantern-bay-limited")).toBeNull();
+    expect(expiredOwnAccount(data, "e-harbour-vine-limited")).toBeNull();
+    // No card at all is "No card", not this: there is no card to replace.
+    const noCard = { ...ACCOUNTS, accounts: [{ ...COMPANY_A, card: null }] };
+    expect(expiredOwnAccount(noCard, "e-nexora-health-limited")).toBeNull();
   });
 
   it("tells where a company went, or that the new account is ready without it", () => {

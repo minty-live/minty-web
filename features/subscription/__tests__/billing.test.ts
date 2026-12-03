@@ -67,6 +67,14 @@ describe("a saved card, as the page names it", () => {
     expect(cardMenu(rows[1])).toEqual(["set_default", "edit", "delete"]);
   });
 
+  // Owner, 2026-12-03: an expired card cannot be chosen - it could only decline. Edit (a new
+  // expiry) and Delete stay; the API refuses Set as default the same way (409).
+  it("never offers Set as default on an expired card", () => {
+    const expired = cardRows(WALLET_MANY).find((r) => r.card.id === "pm_visa0341")!;
+    expect(expired.isDefault).toBe(false);
+    expect(cardMenu(expired)).toEqual(["edit", "delete"]);
+  });
+
   // 08-K: the charged card is the one to fix when the account's payment failed - red like an
   // expired card; a spare card on the same account is not the problem.
   it("draws Update card red on the card to fix: expired, or charged while the payment fails", () => {

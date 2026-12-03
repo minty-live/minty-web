@@ -1379,6 +1379,47 @@ describe("useSubscriptionsList", () => {
     expect(result.current.accountStep).toBeNull();
   });
 
+  // Owner, 2026-12-03: the company's own account is shut because its card expired. The sheet
+  // offers a card FOR THAT ACCOUNT (`renewable`); once saved and made the account's card, the
+  // company stays on it and the change goes through - the only way out for a past-due company.
+  it("a card added to the company's own expired account carries the change on that account", async () => {
+    const expired = {
+      ...ACCOUNTS,
+      accounts: ACCOUNTS.accounts.map((a) =>
+        a.id === "acc-vine" ? { ...a, card: { ...a.card!, expired: true } } : a,
+      ),
+    };
+    const posts = serveChange(fetchMock, "RU23", {}, expired);
+    const e = ENTITIES.find((x) => x.entity_name === "Lantern Bay Limited")!;
+    const { result } = renderHook(
+      () => useSubscriptionsList({ today: TODAY, focusEntityId: e.entity_id }),
+      { wrapper },
+    );
+    await waitFor(() => expect(result.current.summary.status).toBe("ready"));
+    act(() => result.current.summary.toggleTick("PETTY_CASH"));
+    act(() => result.current.summary.toggleTick("PAYMENT_REQUEST"));
+    await act(async () =>
+      result.current.confirmChange(e, result.current.summary.view!.pendingChange!),
+    );
+    await waitFor(() => expect(result.current.accountStep).not.toBeNull());
+    expect(result.current.accountStep!.renewable?.id).toBe("acc-vine");
+    expect(
+      result.current.accountStep!.targets.find((t) => t.account.id === "acc-vine")?.block,
+    ).toBe("card_expired");
+
+    // What the sheet reports once the card is saved on Vine and made the card it charges.
+    await act(async () => {
+      result.current.accountCardAdded("acc-vine", ACCOUNTS);
+    });
+
+    await waitFor(() => expect(result.current.celebration).not.toBeNull());
+    expect(posts.map((p) => [p.action, p.body])).toEqual([
+      [MOVE, { entity: e.entity_id, account: "acc-vine" }],
+      ["authorize-billing", {}],
+      ["restart-billing", { codes: ["PAYMENT_REQUEST"] }],
+    ]);
+  });
+
   it("Start Trial lands on the result row too", async () => {
     const posts = serveChange(fetchMock, "RV14");
     const e = ENTITIES[0];

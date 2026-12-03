@@ -93,6 +93,7 @@ import {
   fetchBillingAccounts,
   listIncomingTransfers,
   moveCompanyToAccount,
+  type BillingAccount,
   type BillingAccounts,
   type IncomingTransfer,
   type PortalEntity,
@@ -102,6 +103,7 @@ import {
   ACCOUNTS_LOAD_FAILED,
   MOVE_FAILED,
   accountChangeChoice,
+  expiredOwnAccount,
   movedNotice,
   nominateLead,
   nominationChoice,
@@ -194,6 +196,11 @@ export type AccountStep = {
   error: string | null;
   lead: string;
   key: number;
+  /**
+   * The account the company is on, shut because its card has expired: the sheet offers "Add a
+   * card to …" for it (owner, 2026-12-03) - for a past-due company the only way out.
+   */
+  renewable: BillingAccount | null;
 };
 
 type AccountAsk = {
@@ -304,6 +311,11 @@ export type UseSubscriptionsListResult = {
   confirmAccount: (accountId: string) => Promise<void>;
   /** An account opened in its place: the company goes on it, then the change is applied. */
   accountOpened: (opened: OpenedAccount) => void;
+  /**
+   * A card added in its place to the company's own (expired) account, now the card it charges:
+   * the company stays on it, then the change is applied.
+   */
+  accountCardAdded: (accountId: string, accounts: BillingAccounts) => void;
   /** Closed: nothing is applied; the ticks stay pending. */
   dismissAccountStep: () => void;
   /** "Payment could not be processed", while it asks - and, busy, while Try again now runs. */
@@ -994,6 +1006,20 @@ export function useSubscriptionsList({
     },
     [accountAsk, confirmAccount],
   );
+  const accountCardAdded = useCallback(
+    (accountId: string, accounts: BillingAccounts) => {
+      if (!accountAsk) return;
+      setAccountAsk({
+        ...accountAsk,
+        data: accounts,
+        picked: accountId,
+        error: null,
+        key: accountAsk.key + 1,
+      });
+      void confirmAccount(accountId, accounts);
+    },
+    [accountAsk, confirmAccount],
+  );
   const dismissAccountStep = useCallback(() => {
     if (changeBusy) return;
     setAccountAsk(null);
@@ -1017,6 +1043,9 @@ export function useSubscriptionsList({
       error: accountAsk.error,
       lead: nominateLead(entity.entity_name),
       key: accountAsk.key,
+      // Only where the sheet asks WHO PAYS: the panel's Change marks the company's own account
+      // "Billed here now" - a move, not a charge.
+      renewable: prompt || intent === "activate" ? expiredOwnAccount(data, entity.entity_id) : null,
     };
   }, [accountAsk]);
   // Try again now: 06·B stays up, busy, while the same change is applied again - its answer
@@ -1129,6 +1158,7 @@ export function useSubscriptionsList({
     accountStep,
     confirmAccount,
     accountOpened,
+    accountCardAdded,
     dismissAccountStep,
     declined,
     retryDeclined,

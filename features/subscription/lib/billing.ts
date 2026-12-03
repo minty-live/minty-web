@@ -184,7 +184,9 @@ export function showMoreLabel(rows: CardRow[]): string | null {
 export type CardMenuItem = "set_default" | "edit" | "delete";
 
 export function cardMenu(row: CardRow): CardMenuItem[] {
-  return row.isDefault ? ["edit", "delete"] : ["set_default", "edit", "delete"];
+  // An expired card is never made the default (owner, 2026-12-03): it could only decline. Edit
+  // (a new expiry) and Delete stay.
+  return row.isDefault || row.card.expired ? ["edit", "delete"] : ["set_default", "edit", "delete"];
 }
 
 /**

@@ -983,7 +983,19 @@ The dialog family (`components/ui/ModalFrame`, `components/ui/ConfirmDialog`, `L
   (`lib/billingAccounts.ts` `nominationChoice`): another account whose collection is failing
   ("Payment failed") or with no card ("No card"), and - while the company itself is past due -
   every account but its own ("Settle payment first": its debt and its retries follow the
-  account it is on). Its own account is always pickable, with its own flags. _Confirm_ puts the
+  account it is on). Its own account is pickable, with its own flags - **unless its card has
+  expired: then it is shut too ("Card expired", red; owner, 2026-12-03 - the restart that
+  stayed on such an account was charged and declined), as is every other account whose card has
+  expired, and the API refuses the move (409) the same way.** Then the sheet offers **"Add a card
+  to <account>"** above _New billing account_ (`expiredOwnAccount`, `AccountStep.renewable`;
+  owner, 2026-12-03): the card form in the same sheet ("Save card"), the card going on THAT
+  account, then made the card it charges (`POST /billing/accounts/default-card` - the confirm
+  only shelves it), and the change carries on there (`accountCardAdded` → `confirmAccount` with
+  the fresh accounts). For a PAST-DUE company it is the only way out: every other account says
+  "Settle payment first", and a new account is refused the move. A card saved but not made the
+  account's is said in the sheet (the API's words, else `CARD_NOT_CHARGED`) and nothing carries
+  on. Offered only where the sheet asks WHO PAYS (a change that bills, an activation), not on the
+  open row's _Change_. _Confirm_ puts the
   company on it (`POST /api/me/billing/accounts/move`, which since 2026-09-29 also PLACES a
   company on no account yet - a card-free trial) and only then applies the change; a refusal
   stays in the sheet in the API's words and nothing is applied. The sheet STAYS UP through the
@@ -1129,7 +1141,7 @@ payer's money does not cover, and the subscription moves.
   Subscriptions' "Billing Accounts" sheet uses (`AccountTargetList` - the card's mark, the
   account's name, "Visa ending in 4121", its companies) in 07-E's panel beside Minty with the
   lemon (the existing layout kept). An account whose collection is failing, or with no card it
-  can charge, is shown and shut with the reason ("Payment failed", "No card" -
+  can charge, is shown and shut with the reason ("Payment failed", "No card", "Card expired" -
   `transferChoice`); the OLDEST that can pay is preselected. Picking posts nothing; _Confirm_
   returns to 07-D naming that account's card, and the account is sent with _Confirm Subscription
   Transfer_ as `billing_group_id` - the API bills the company to that account's charged card.
@@ -1372,7 +1384,8 @@ schema change), which 08-C writes.
   them (**08-J**, whose note is the rule: "the default card stays pinned to the top and is the
   only one charged. An expired card is named as expired rather than quietly failing at
   renewal"). **"Update card" IS the menu** (the frames' hotspots): _Set as default_ (only on a
-  card that is not, **08-W**; **08-X** is the default's shorter menu), _Edit_ → 08-D, _Delete_.
+  card that is not, **08-W**, and never on an EXPIRED card - owner, 2026-12-03, `cardMenu`; the
+  API refuses it 409 too; **08-X** is the default's shorter menu), _Edit_ → 08-D, _Delete_.
 - **Removing** (`/payment-methods/remove` with the `account`, then the accounts read again):
   the card the account charges is refused by the page itself with **08-R** "Remove default card?" — "<Card> is currently your default payment method. Another
   card will need to be selected as the default payment method before this card can be removed.",

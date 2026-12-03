@@ -22,9 +22,15 @@
  * Section 08 draws none of these: the look is onboarding's, the pickers' words are ours.
  */
 
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 
-import type { BillingAccounts } from "@/features/subscription/api/payerPortal";
+import { ApiError } from "@/lib/apiClient";
+import {
+  setAccountDefaultCard,
+  type BillingAccount,
+  type BillingAccounts,
+  type ConfirmedCard,
+} from "@/features/subscription/api/payerPortal";
 import {
   AccountRow,
   NewAccountStage,
@@ -45,10 +51,14 @@ import {
   SHEET_PRIMARY,
   SHEET_SINGLE,
 } from "@/components/ui/sheetClasses";
-import type { OpenedAccount } from "@/features/subscription/hooks/useCardForm";
+import { CardCapturePanel } from "@/features/subscription/components/CardCaptureForm";
+import { useSetupIntent, type OpenedAccount } from "@/features/subscription/hooks/useCardForm";
+import { STRIPE_NOTE } from "@/features/subscription/lib/billing";
 import {
   BILLING_ACCOUNTS,
+  CARD_NOT_CHARGED,
   CONFIRM_BUSY,
+  SAVE_CARD,
   MOVE_BLOCK_LABEL,
   MOVE_BUSY,
   MOVE_NO_COMPANIES,
@@ -56,6 +66,7 @@ import {
   MOVE_PICK_COMPANY_LEAD,
   NEW_BILLING_ACCOUNT,
   PAYMENT_FAILED_CHIP,
+  addCardTo,
   moveTargets,
   movableCompanies,
   type MoveTarget,
@@ -95,7 +106,11 @@ export function AccountTargetList({
             block ? (
               <SheetFlag
                 text={MOVE_BLOCK_LABEL[block]}
-                tone={block === "in_dunning" || block === "no_card" ? "red" : "grey"}
+                tone={
+                  block === "in_dunning" || block === "no_card" || block === "card_expired"
+                    ? "red"
+                    : "grey"
+                }
               />
             ) : undefined
           }
@@ -120,8 +135,10 @@ export function AccountPickerDialog({
   busy = false,
   error = null,
   lead,
+  renewable = null,
   onConfirm,
   onOpened,
+  onCardAdded,
   onClose,
 }: {
   data: BillingAccounts;
@@ -133,17 +150,50 @@ export function AccountPickerDialog({
   /** The API's refusal, as written. */
   error?: string | null;
   lead?: string;
+  /**
+   * The account the company is on, shut because its card has expired (`expiredOwnAccount`):
+   * offered a new card in place, "Add a card to …" (owner, 2026-12-03). Needs `onCardAdded`.
+   */
+  renewable?: BillingAccount | null;
   onConfirm: (accountId: string) => void;
   /** An account was opened here, and the payer said Done. */
   onOpened: (opened: OpenedAccount) => void;
+  /** A card was saved on `renewable` and is now the card it charges; the accounts as they stand. */
+  onCardAdded?: (accountId: string, accounts: BillingAccounts) => void;
   onClose: () => void;
 }) {
   const empty = data.accounts.length === 0;
   const [picked, setPicked] = useState<string | null>(currentId);
   const [adding, setAdding] = useState(empty);
+  const [carding, setCarding] = useState(false);
+  const [saving, setSaving] = useState(false);
   const sheet = useNewAccountSheet(onOpened);
   const rows = targets ?? data.accounts.map((account) => ({ account, block: null }));
   const pickable = rows.some((r) => r.account.id === picked && r.block === null);
+  const renew = renewable && onCardAdded ? { account: renewable, onAdded: onCardAdded } : null;
+
+  if (carding && renew) {
+    const title = addCardTo(renew.account.name);
+    return (
+      <SheetFrame
+        size="form"
+        label={title}
+        title={title}
+        sub={STRIPE_NOTE}
+        busy={saving || busy}
+        onClose={onClose}
+        onDismiss={onClose}
+      >
+        <AddCardStage
+          account={renew.account}
+          fixture={fixture}
+          onBusy={setSaving}
+          onAdded={renew.onAdded}
+          onBack={() => setCarding(false)}
+        />
+      </SheetFrame>
+    );
+  }
 
   if (adding || sheet.opened) {
     return (
@@ -169,6 +219,16 @@ export function AccountPickerDialog({
       onDismiss={onClose}
     >
       <AccountTargetList rows={rows} picked={picked} busy={busy} onPick={setPicked} />
+      {renew && (
+        <button
+          type="button"
+          onClick={() => setCarding(true)}
+          disabled={busy}
+          className={SHEET_ADD}
+        >
+          {addCardTo(renew.account.name)}
+        </button>
+      )}
       <button type="button" onClick={() => setAdding(true)} disabled={busy} className={SHEET_ADD}>
         {NEW_BILLING_ACCOUNT}
       </button>
@@ -189,6 +249,69 @@ export function AccountPickerDialog({
         </button>
       </div>
     </SheetFrame>
+  );
+}
+
+/**
+ * "Add a card to <account>": the card form, the card going on THAT account, then made the card
+ * it charges (`POST /billing/accounts/default-card` - confirming only puts it on the account's
+ * shelf). Only then is `onAdded` told, with the accounts as they now stand, so the change the
+ * sheet was asked for carries on there. A card saved but not made the account's is said here, in
+ * the API's words; nothing carries on.
+ */
+function AddCardStage({
+  account,
+  fixture,
+  onBusy,
+  onAdded,
+  onBack,
+}: {
+  account: BillingAccount;
+  fixture?: string | null;
+  onBusy: (busy: boolean) => void;
+  onAdded: (accountId: string, accounts: BillingAccounts) => void;
+  onBack: () => void;
+}) {
+  const setup = useSetupIntent({ fixture });
+  const [error, setError] = useState<string | null>(null);
+  const choice = useMemo(() => ({ billingGroupId: account.id }), [account.id]);
+  const saved = useCallback(
+    async (_confirmed: ConfirmedCard, paymentMethodId: string | null) => {
+      setError(null);
+      if (!paymentMethodId) {
+        onBusy(false);
+        setError(CARD_NOT_CHARGED);
+        return;
+      }
+      onBusy(true);
+      try {
+        const accounts = await setAccountDefaultCard(account.id, paymentMethodId);
+        onAdded(account.id, accounts);
+      } catch (err) {
+        setError(err instanceof ApiError ? err.message : CARD_NOT_CHARGED);
+        onBusy(false);
+      }
+    },
+    [account.id, onAdded, onBusy],
+  );
+  return (
+    <>
+      <CardCapturePanel
+        look="sheet"
+        setup={setup}
+        account={choice}
+        country={account.address?.country ?? null}
+        onSaved={saved}
+        onCancel={onBack}
+        onBusy={onBusy}
+        submitLabel={SAVE_CARD}
+      />
+      {error && (
+        <p role="alert" className={SHEET_ERROR}>
+          {error}
+        </p>
+      )}
+    </>
   );
 }
 

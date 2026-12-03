@@ -248,6 +248,19 @@ describe("CardCaptureForm", () => {
     await waitFor(() => expect(onSaved).toHaveBeenCalled());
   });
 
+  // "Add a card to <account>" (2026-12-03): the account exists, only the card is new - so its
+  // Save says so, and the card goes on THAT account.
+  it("the sheet look's Save can say Save card, and the card goes on the account named", async () => {
+    const user = userEvent.setup();
+    sheet({ account: { billingGroupId: "acc-company-a" }, submitLabel: "Save card" });
+    expect(screen.queryByRole("button", { name: "Save billing account" })).toBeNull();
+
+    await save(user, "Save card");
+
+    await waitFor(() => expect(onSaved).toHaveBeenCalled());
+    expect(posts.at(-1)?.body).toMatchObject({ billing_group_id: "acc-company-a" });
+  });
+
   it("the page look stays the billing page's: Save, the first-card note, Stripe's own theme", async () => {
     render(<CardCaptureForm handle={HANDLE} firstCard onSaved={onSaved} onCancel={vi.fn()} />);
     expect(await screen.findByRole("button", { name: "Save" })).toBeInTheDocument();

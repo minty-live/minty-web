@@ -158,8 +158,10 @@ export function ManageSubscriptionsScreen(args: UseSubscriptionsListArgs) {
           busy={m.changeBusy}
           error={m.accountStep.error}
           lead={m.accountStep.lead}
+          renewable={m.accountStep.renewable}
           onConfirm={(accountId) => void m.confirmAccount(accountId)}
           onOpened={m.accountOpened}
+          onCardAdded={m.accountCardAdded}
           onClose={m.dismissAccountStep}
         />
       )}
