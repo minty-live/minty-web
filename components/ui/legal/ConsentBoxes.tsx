@@ -7,8 +7,7 @@
  * (`LegalViewer`, full screen over the page - never a new tab). Words and rules: `consent.ts`.
  */
 
-import { useId } from "react";
-
+import { Tick } from "@/components/ui/Tick";
 import type { DocumentKind } from "@/lib/legal/document";
 
 import {
@@ -33,19 +32,13 @@ function Box({
   checked: boolean;
   onChange: () => void;
 }) {
-  const id = useId();
+  // minty-web's own tick box (`Tick`: the Minty Action fill, a white tick), inside the label, so the
+  // title and the sentence name it.
   return (
-    <label
-      htmlFor={id}
-      className="flex cursor-pointer items-start gap-3 rounded-xl border border-border-default bg-white p-3.5"
-    >
-      <input
-        id={id}
-        type="checkbox"
-        className="mt-0.5 h-5 w-5 shrink-0 cursor-pointer accent-action-tick"
-        checked={checked}
-        onChange={onChange}
-      />
+    <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-border-default bg-white p-3.5">
+      <span className="mt-0.5 inline-flex">
+        <Tick checked={checked} disabled={false} onChange={onChange} />
+      </span>
       <span className="min-w-0">
         <span className="block text-[14px] font-semibold text-text-primary">
           {title}
