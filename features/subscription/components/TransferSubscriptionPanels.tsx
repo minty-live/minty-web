@@ -74,7 +74,9 @@ function CandidateRow({
         checked={selected}
         disabled={current}
         onChange={onSelect}
-        className="size-[18px] shrink-0 accent-action-tick"
+        // The app's drawn radio (as AccountSheet and AiGrantDialog), never the browser's: a
+        // native control tinted with accent-color is darkened by Chrome (the user, 2026-12-03).
+        className="size-5 flex-none cursor-pointer appearance-none rounded-full border-2 border-border-default bg-white transition-[border-color,border-width] duration-150 checked:border-[6px] checked:border-border-selected focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus disabled:cursor-default disabled:opacity-60"
       />
       <span className="min-w-0 flex-1">
         <span className="block truncate text-[15px] font-semibold text-text-primary">
