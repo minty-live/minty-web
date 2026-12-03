@@ -298,10 +298,10 @@ describe("LoginScreen", () => {
     await userEvent.click(screen.getByRole("button", { name: LOGIN_COPY.continue }));
     expect(calls("/auth/email/request-code")).toEqual([]); // no code before agreeing
 
-    // View opens the document full screen over the popup; closing keeps the popup as it was.
+    // A document's name opens it full screen over the popup; closing keeps the popup as it was.
     const popup = await screen.findByRole("dialog", { name: /Before we send your code/ });
     await userEvent.click(
-      await within(popup).findByRole("button", { name: "View Minty Privacy Policy" }),
+      await within(popup).findByRole("button", { name: "Minty Privacy Policy" }),
     );
     const viewer = await screen.findByRole("dialog", { name: "Minty Privacy Policy" });
     expect(viewer).toHaveTextContent("The Privacy Policy.");

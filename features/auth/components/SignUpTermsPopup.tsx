@@ -2,9 +2,9 @@
 
 /**
  * The sign-up's terms popup (the T&C rework, slice 3, 2026-12-03; the owner chose a popup over boxes
- * on the page): the form asks for the name and email only, and Continue opens this over it. Layout
- * B: the Minty Terms and Conditions and the Minty Privacy Policy with View, then Accept all, Terms
- * and Privacy (required) and Marketing communications (optional). The agree button stays disabled
+ * on the page): the form asks for the name and email only, and Continue opens this over it. Accept
+ * all, Terms and Privacy (required) and Marketing communications (optional), the document names
+ * in the sentence opening each document full screen. The agree button stays disabled
  * until Terms and Privacy is ticked. Back closes it and saves nothing - the account is created only
  * after agreeing. Xero and invitation sign-ups open the same popup.
  *

@@ -3,9 +3,9 @@
  * popup (`features/auth/components/SignUpTermsPopup`) - the T&C rework, slice 3 (2026-12-03).
  *
  * The sentences are the owner's, word for word ("T&C application development instruction", §2 and
- * §3.3). Layout B (owner, 2026-12-03): the documents to review, each with View, then three boxes:
- * Accept all, Terms and Privacy (required) and Marketing communications (optional). Figma:
- * Independent Minty, section "T&C rework - what will be built".
+ * §3.3). The brief's design (owner, 2026-12-03): three boxes - Accept all, Terms and Privacy
+ * (required) and Marketing communications (optional) - with the document names inside the Terms and
+ * Privacy sentence as the links. Figma: Independent Minty, section "T&C rework - the brief's version".
  */
 
 import { BETA_TRANSITION, PRIVACY, TERMS, type DocumentKind } from "@/lib/legal/document";
@@ -22,8 +22,6 @@ export const DOCUMENT_NAMES: Record<DocumentKind, string> = {
 export const DOCUMENT_ORDER: DocumentKind[] = [BETA_TRANSITION, TERMS, PRIVACY];
 
 export const CONSENT_COPY = {
-  reviewCaption: "Please review before continuing",
-  view: "View",
   acceptAll: "Accept all",
   required: "Terms and Privacy",
   requiredMark: "(required)",

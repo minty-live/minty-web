@@ -1,12 +1,17 @@
 "use client";
 
 /**
- * Layout B (owner, 2026-12-03): "Please review before continuing" with a View per document, then the
- * three boxes - Accept all, Terms and Privacy (required), Marketing communications (optional). The
- * acceptance page and the sign-up popup both draw it; the caller owns the ticks and what View opens
- * (`LegalViewer`, full screen over the page - never a new tab). Words and rules: `consent.ts`.
+ * The three boxes - Accept all, Terms and Privacy (required: a red *), Marketing communications (optional) -
+ * as the owner's brief draws them (2026-12-03, replacing layout B's separate review list): the
+ * document names inside the Terms and Privacy sentence are the links, each opening that document
+ * (`onView` - the caller's `LegalViewer`, full screen over the page, never a new tab). Clicking a
+ * name opens the document and never ticks the box. The acceptance page and the sign-up popup both
+ * draw it; the caller owns the ticks. Words and rules: `consent.ts`.
  */
 
+import type { ReactNode } from "react";
+
+import { RequiredMark } from "@/components/ui/RequiredMark";
 import { Tick } from "@/components/ui/Tick";
 import type { DocumentKind } from "@/lib/legal/document";
 
@@ -22,13 +27,17 @@ import {
 function Box({
   title,
   mark,
+  required = false,
   text,
   checked,
   onChange,
 }: {
   title: string;
   mark?: string;
-  text: string;
+  /** A mandatory box: the red `*` from the start (`RequiredMark`), "(required)" for screen readers
+   *  and `aria-required` on the tick box, like every mandatory field. */
+  required?: boolean;
+  text: ReactNode;
   checked: boolean;
   onChange: () => void;
 }) {
@@ -37,17 +46,56 @@ function Box({
   return (
     <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-border-default bg-white p-3.5">
       <span className="mt-0.5 inline-flex">
-        <Tick checked={checked} disabled={false} onChange={onChange} />
+        <Tick checked={checked} disabled={false} required={required} onChange={onChange} />
       </span>
       <span className="min-w-0">
         <span className="block text-[14px] font-semibold text-text-primary">
           {title}
+          {required ? (
+            <>
+              <RequiredMark />
+              <span className="sr-only"> {CONSENT_COPY.requiredMark}</span>
+            </>
+          ) : null}
           {mark ? <span className="font-normal text-text-secondary"> {mark}</span> : null}
         </span>
         <span className="mt-1 block text-[13px] leading-normal text-text-secondary">{text}</span>
       </span>
     </label>
   );
+}
+
+/** The sentence with each named document as a link to it (a button: it opens the viewer). */
+function withLinks(
+  sentence: string,
+  documents: DocumentKind[],
+  onView: (kind: DocumentKind) => void,
+) {
+  const byName = new Map(documents.map((kind) => [DOCUMENT_NAMES[kind], kind]));
+  const names = [...byName.keys()].sort((a, b) => b.length - a.length);
+  if (names.length === 0) return sentence;
+  const pattern = new RegExp(
+    `(${names.map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})`,
+  );
+  return sentence.split(pattern).map((part, i) => {
+    const kind = byName.get(part);
+    if (!kind) return part;
+    return (
+      <button
+        key={i}
+        type="button"
+        onClick={(e) => {
+          // A link inside the box's label: open the document, never tick the box.
+          e.preventDefault();
+          e.stopPropagation();
+          onView(kind);
+        }}
+        className="cursor-pointer font-semibold text-text-link underline underline-offset-2 hover:no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-border-focus"
+      >
+        {part}
+      </button>
+    );
+  });
 }
 
 export function ConsentBoxes({
@@ -57,7 +105,7 @@ export function ConsentBoxes({
   onTicks,
   onView,
 }: {
-  /** The documents to review, in page order. */
+  /** The documents owed, in page order: their names in the Terms and Privacy sentence are links. */
   documents: DocumentKind[];
   /** A beta account: the sentences name the Beta Transition Terms too. */
   beta: boolean;
@@ -68,31 +116,6 @@ export function ConsentBoxes({
   const sentences = consentSentences(beta);
   return (
     <div className="flex flex-col gap-4">
-      <section
-        aria-label={CONSENT_COPY.reviewCaption}
-        className="rounded-xl bg-surface-sunk px-3.5 py-2"
-      >
-        <p className="pt-1 text-[12.5px] font-semibold text-text-secondary">
-          {CONSENT_COPY.reviewCaption}
-        </p>
-        <ul>
-          {documents.map((kind) => (
-            <li key={kind} className="flex min-h-11 items-center justify-between gap-3">
-              <span className="min-w-0 text-[14px] font-semibold text-text-primary">
-                {DOCUMENT_NAMES[kind]}
-              </span>
-              <button
-                type="button"
-                onClick={() => onView(kind)}
-                aria-label={`${CONSENT_COPY.view} ${DOCUMENT_NAMES[kind]}`}
-                className="-mr-2 inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg px-2 text-[13px] font-semibold text-text-link hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-border-focus"
-              >
-                {CONSENT_COPY.view}
-              </button>
-            </li>
-          ))}
-        </ul>
-      </section>
       <div className="flex flex-col gap-2.5">
         <Box
           title={CONSENT_COPY.acceptAll}
@@ -102,8 +125,8 @@ export function ConsentBoxes({
         />
         <Box
           title={CONSENT_COPY.required}
-          mark={CONSENT_COPY.requiredMark}
-          text={sentences.required}
+          required
+          text={withLinks(sentences.required, documents, onView)}
           checked={ticks.required}
           onChange={() => onTicks({ ...ticks, required: !ticks.required })}
         />

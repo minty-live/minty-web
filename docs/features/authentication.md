@@ -30,13 +30,13 @@ page into the sign-up: Xero's names, its address fixed, the Terms, then **Create
 Flask's flashes from the way here arrive signed in `?flash=` and are read back from
 `GET /auth/notices`, shown as toasts. **Sign-up's terms popup (the T&C rework, 2026-12-03):** the
 form asks for the name and email only; Continue opens `features/auth/components/SignUpTermsPopup`
-(layout B: the Minty Terms and Conditions and the Minty Privacy Policy with View, then Accept all,
-Terms and Privacy (required), Marketing communications (optional)). Its agree button stays disabled
+(the owner's brief: Accept all, Terms and Privacy (required: a red `*`), Marketing
+communications (optional), the document names in the Terms and Privacy sentence as the links). Its agree button stays disabled
 until Terms and Privacy is ticked; it sends the code (_Agree and send code_) or, for a held Xero
 login, makes the account (_Agree and create account_), with both versions and the marketing choice
 riding along (`terms_version`, `privacy_version`, `marketing`). Back saves nothing. A new invitee
 gets the same popup. The documents are **this app's own** ([legal.md](legal.md)) - accounts-api
-names the live versions over `GET /legal/current`, the wording comes from `lib/legal/`; View opens
+names the live versions over `GET /legal/current`, the wording comes from `lib/legal/`; a document's name opens
 `components/ui/legal/LegalViewer` full screen over the popup. `/login` and `/signup` are open paths: no cookie, no Terms gate. The invite token leaves the address bar on arrival; the handover to the code's page
 is sessionStorage (`features/auth/lib/handover.ts`). Recipe: `features/auth/README.md`.
 
@@ -134,12 +134,13 @@ whether the person owes a Terms & Conditions acceptance: `GET /api/me/terms` (`l
 Minty's `blueprints/legal/routes/hub.py`). Since 2026-09-29 Flask's `/entity` hands the browser
 here whether or not one is owed, so this is where most people meet the Terms. Owed, the
 **acceptance page** (`components/ui/legal/AcceptancePage`, the T&C rework slice 3, 2026-12-03;
-layout B) stands alone - the page behind is not drawn (2026-12-02). What is owed is a list: the
+the owner's brief) stands alone - the page behind is not drawn (2026-12-02). What is owed is a list: the
 Terms and the Privacy Policy, and the Beta Transition Terms for a beta account (title "Minty is
 moving from beta to the full service", and the deadline line when accounts-api names one); anyone
-else reads "We've updated our terms". The documents to review each have View (full screen,
-`LegalViewer`; closing keeps the ticks); then Accept all, Terms and Privacy (required) and
-Marketing communications (optional, starting at the person's choice so far). _Accept and continue_
+else reads "We've updated our terms". Accept all, Terms and Privacy (required) and Marketing
+communications (optional, starting at the person's choice so far); the owed documents' names in the
+Terms and Privacy sentence are the links (full screen, `LegalViewer`; closing keeps the ticks, and a
+name never ticks the box). _Accept and continue_
 stays disabled until Terms and Privacy is ticked and records every owed document and the marketing
 choice in one call (`lib/terms.ts::acceptDocuments`); a failed save says so and grants nothing;
 _Not now_ signs out. The owner's words are in `components/ui/legal/consent.ts`.

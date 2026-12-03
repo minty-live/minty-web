@@ -13,6 +13,7 @@ export function Tick({
   disabled,
   label,
   busy,
+  required,
   onChange,
 }: {
   checked: boolean;
@@ -20,6 +21,8 @@ export function Tick({
   disabled: boolean;
   label?: string;
   busy?: boolean;
+  /** A mandatory tick (announced; the red `*` beside it is the caller's). */
+  required?: boolean;
   onChange: (on: boolean) => void;
 }) {
   const box = useRef<HTMLInputElement>(null);
@@ -37,6 +40,7 @@ export function Tick({
         disabled={disabled}
         aria-label={label}
         aria-busy={busy || undefined}
+        aria-required={required || undefined}
         onChange={(e) => onChange(e.target.checked)}
         className="peer m-0 h-5 w-5 cursor-pointer appearance-none rounded-[6px] border border-border-input bg-white checked:border-action-tick checked:bg-action-tick indeterminate:border-action-tick indeterminate:bg-action-tick focus:outline-none focus-visible:ring-2 focus-visible:ring-border-focus disabled:cursor-not-allowed disabled:opacity-40"
       />

@@ -1,14 +1,14 @@
 "use client";
 
 /**
- * The acceptance page (the T&C rework, slice 3, 2026-12-03; layout B, owner's pick): a full page of
+ * The acceptance page (the T&C rework, slice 3, 2026-12-03; the owner's brief: the document names in the sentence are the links): a full page of
  * its own - no menu, nothing behind it - shown by `TermsGate` whenever the person owes a live
  * document. A beta account (loaded from the live system) owes the Beta Transition Terms, the Terms
  * and the Privacy Policy, and reads "Minty is moving from beta to the full service"; anyone else
  * owing a newer Terms or Privacy Policy reads "We've updated our terms". The owner's words: "T&C
  * application development instruction" §3.3.
  *
- * - View opens the document full screen (`LegalViewer`); closing it keeps the ticks.
+ * - A document's name opens it full screen (`LegalViewer`); closing it keeps the ticks.
  * - Accept and continue stays disabled until Terms and Privacy is ticked (directly or by Accept
  *   all), with the reason beside it. It records every owed document and the marketing choice
  *   together (`acceptDocuments`) - access comes only after that save succeeds; a failure says so

@@ -25,8 +25,8 @@ run" below).
       **once** — several requests failing together must not cause several navigations.
 - [ ] Sign-in, log-in mode: an email with no account is refused (Flask's own words).
 - [ ] Sign-up / an invitation: Continue opens the terms popup; _Agree and send code_ stays disabled
-      until Terms and Privacy is ticked; View opens the document full screen and closing keeps the
-      ticks; the Terms and Privacy versions and the marketing choice ride with `verify-code`.
+      until Terms and Privacy is ticked; a document's name in the sentence opens it full screen
+      (never ticking the box) and closing keeps the ticks; the Terms and Privacy versions and the marketing choice ride with `verify-code`.
 - [ ] Owing a document: the acceptance page alone (no menu); a beta account sees the Beta Transition
       Terms first and the deadline line (only when set); _Not now_ signs out.
 - [ ] Xero sign-in navigates to Flask's `/xero_auth`, not an in-app form.

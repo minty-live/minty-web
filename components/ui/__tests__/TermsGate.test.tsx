@@ -1,6 +1,7 @@
 // The Terms gate over every page (the T&C rework, slice 3, 2026-12-03): owed, the acceptance page
-// stands alone - the page behind is not drawn. Layout B: the owed documents with View (full screen,
-// closing keeps the ticks), then Accept all / Terms and Privacy (required) / Marketing (optional);
+// stands alone - the page behind is not drawn. The owner's brief: Accept all / Terms and Privacy
+// (required) / Marketing (optional), the document names in the sentence opening each document full
+// screen (closing keeps the ticks; a name never ticks the box);
 // Accept and continue stays disabled until Terms and Privacy is ticked and records every owed
 // document and the marketing choice together; Not now logs out; a 409 reads them again. A beta
 // account reads "moving from beta" and owes the Beta Transition Terms too. Asked once per token,
@@ -19,7 +20,7 @@ vi.mock("next/navigation", () => ({ usePathname: () => nav.pathname }));
 
 import { TERMS_CHECK_COPY, TermsGate } from "@/components/ui/TermsGate";
 import { ACCEPTANCE_COPY } from "@/components/ui/legal/AcceptancePage";
-import { CONSENT_COPY } from "@/components/ui/legal/consent";
+import { CONSENT_COPY, DOCUMENT_NAMES } from "@/components/ui/legal/consent";
 import { VIEWER_COPY } from "@/components/ui/legal/LegalViewer";
 import { mintyFetch } from "@/lib/apiClient";
 import { getAuth, setAuth } from "@/lib/auth";
@@ -105,6 +106,12 @@ async function owe(status: OwedTerms = OWED) {
 
 const box = (name: string) => screen.getByRole("checkbox", { name: new RegExp(`^${name}`) });
 const acceptButton = () => screen.getByRole("button", { name: ACCEPTANCE_COPY.accept });
+/** The document names that are links in the Terms and Privacy sentence, in order. */
+const documentLinks = () =>
+  screen
+    .getAllByRole("button")
+    .map((b) => b.textContent ?? "")
+    .filter((name) => (Object.values(DOCUMENT_NAMES) as string[]).includes(name));
 const sentBody = (i: number) =>
   JSON.parse(String(fetchMock.mock.calls[i][1]?.body)) as Record<string, unknown>;
 const calledUrls = () => fetchMock.mock.calls.map(([url]) => String(url));
@@ -123,13 +130,15 @@ describe("TermsGate", () => {
     _resetHandoffForTests();
   });
 
-  it("owed: the acceptance page alone - the documents to review, the boxes, Accept disabled with its reason", async () => {
+  it("owed: the acceptance page alone - the boxes, the names as links, Accept disabled with its reason", async () => {
     await owe();
     expect(screen.queryByText("Olive Shop")).toBeNull(); // the page behind is not drawn
-    const review = screen.getByRole("region", { name: CONSENT_COPY.reviewCaption });
-    expect(within(review).getByText("Minty Terms and Conditions")).toBeInTheDocument();
-    expect(within(review).getByText("Minty Privacy Policy")).toBeInTheDocument();
-    expect(within(review).queryByText("Beta Transition Terms")).toBeNull();
+    expect(documentLinks()).toEqual(["Minty Terms and Conditions", "Minty Privacy Policy"]);
+    // Terms and Privacy is mandatory: a red * to see, "(required)" to hear, aria-required.
+    expect(screen.getByText("*")).toHaveClass("text-status-danger-ink");
+    expect(box("Terms and Privacy")).toHaveAccessibleName(/^Terms and Privacy ?\(required\)/); // jsdom drops the space
+    expect(box("Terms and Privacy")).toHaveAttribute("aria-required", "true");
+    expect(box("Marketing communications")).not.toHaveAttribute("aria-required");
     expect(acceptButton()).toBeDisabled();
     expect(screen.getByText(CONSENT_COPY.hint)).toBeInTheDocument();
     expect(box("Marketing communications")).not.toBeChecked();
@@ -180,18 +189,16 @@ describe("TermsGate", () => {
 
   it("a beta account: moving from beta, the Beta Transition Terms first, and the deadline line", async () => {
     await owe(BETA);
-    const review = screen.getByRole("region", { name: CONSENT_COPY.reviewCaption });
-    expect(
-      within(review)
-        .getAllByRole("listitem")
-        .map((li) => li.textContent?.replace(/View$/, "")),
-    ).toEqual(["Beta Transition Terms", "Minty Terms and Conditions", "Minty Privacy Policy"]);
+    expect(documentLinks()).toEqual([
+      "Beta Transition Terms",
+      "Minty Terms and Conditions",
+      "Minty Privacy Policy",
+    ]);
     expect(screen.getByText(ACCEPTANCE_COPY.deadline("31 January 2027"))).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        /I accept the Beta Transition Terms and Minty Terms and Conditions, and acknowledge/,
-      ),
-    ).toBeInTheDocument();
+    // The sentence reads whole around its links.
+    expect(box("Terms and Privacy").closest("label")).toHaveTextContent(
+      /I accept the Beta Transition Terms and Minty Terms and Conditions, and acknowledge/,
+    );
     await userEvent.click(box("Terms and Privacy"));
     serve({ ok: true });
     await userEvent.click(acceptButton());
@@ -208,10 +215,15 @@ describe("TermsGate", () => {
     expect(screen.queryByText(/Please complete your transition/)).toBeNull();
   });
 
-  it("View opens the document full screen; Back to accepting closes it and the ticks stay", async () => {
+  it("a name in the sentence opens the document full screen without ticking; closing keeps the ticks", async () => {
     await owe();
+    await userEvent.click(screen.getByRole("button", { name: "Minty Terms and Conditions" }));
+    await screen.findByRole("dialog", { name: "Minty Terms and Conditions" });
+    expect(box("Terms and Privacy")).not.toBeChecked(); // the link never ticks the box
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     await userEvent.click(box("Terms and Privacy"));
-    await userEvent.click(screen.getByRole("button", { name: "View Minty Privacy Policy" }));
+    await userEvent.click(screen.getByRole("button", { name: "Minty Privacy Policy" }));
     const viewer = await screen.findByRole("dialog", { name: "Minty Privacy Policy" });
     expect(within(viewer).getByText("The privacy text.")).toBeInTheDocument();
     expect(within(viewer).getByText(/2026-11-28/)).toBeInTheDocument();
