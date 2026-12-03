@@ -235,7 +235,8 @@ The page (frame 3, under "Connect to Xero") has two steps (the user, 2026-11-24)
 off, its reason beside it, until every account is matched). The step asks:
 
 - **Suppliers**: each supplier not yet in the organisation takes its Xero contact (the one of its name
-  is picked for it) or **New in Xero** ("Minty adds it to Xero the first time it's published.").
+  is picked for it) or a new Xero contact, offered under the supplier's own name with "Minty adds it to
+  Xero the first time it's published." beneath (the user, 2026-12-03; was "New in Xero").
 - **Petty Cash contacts**: each daily-closing contact still empty ("The customer for cash sales", "The
   person who pays personally", "The person for the cash difference") takes a Xero contact. Xero's books
   need them (production, 2026-11-23: Publish was refused after Finish). This replaces the "Choose your

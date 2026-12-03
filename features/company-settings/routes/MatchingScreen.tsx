@@ -123,7 +123,6 @@ export const MATCH_COPY = {
     discrepancy: "The person for the cash difference",
   },
   chooseContact: "Choose a Xero contact",
-  newInXero: "New in Xero",
   newHint: "Minty adds it to Xero the first time it's published.",
   noContact: "No contact found",
   keepTyping: "Keep typing to find more",
@@ -277,14 +276,20 @@ const NEW = "__new__";
 /** A searchable list stays quick with thousands of contacts: the first matches, then "keep typing". */
 const CONTACTS_SHOWN = 50;
 
-function contactLabel(pick: MatchContactPick | null, options: MatchContactOption[]): string {
+function contactLabel(
+  pick: MatchContactPick | null,
+  options: MatchContactOption[],
+  name: string,
+): string {
   if (!pick) return "";
-  if (pick.new) return MATCH_COPY.newInXero;
+  // new in Xero: the supplier's own name, as Xero will have it (the user, 2026-12-03)
+  if (pick.new) return name;
   return options.find((o) => o.id === pick.xero_contact_id)?.name ?? "";
 }
 
 /** The shared searchable picker (Petty Cash Settings' Combo): a Xero contact, or - for a supplier -
- * new in Xero. Keyed by the current answer, so the box shows it again after a save. */
+ * new in Xero, offered under the supplier's own name. Keyed by the current answer, so the box shows
+ * it again after a save. */
 function ContactPicker({
   id,
   label,
@@ -302,15 +307,15 @@ function ContactPicker({
   busy: boolean;
   onPick: (answer: ContactAnswer) => void;
 }) {
-  const current = contactLabel(pick, options);
+  const current = contactLabel(pick, options, label);
   const [text, setText] = useState(current);
   const rows = (query: string): ComboRow[] => {
     const q = query.trim().toLowerCase();
     const out: ComboRow[] = [];
-    if (allowNew && (!q || MATCH_COPY.newInXero.toLowerCase().includes(q))) {
+    if (allowNew && (!q || label.toLowerCase().includes(q))) {
       out.push({
         key: NEW,
-        label: MATCH_COPY.newInXero,
+        label,
         sub: MATCH_COPY.newHint,
         selected: pick?.new,
       });

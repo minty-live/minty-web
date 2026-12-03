@@ -221,7 +221,10 @@ for (const width of [360, 768, 1440]) {
     await page.getByRole("combobox", { name: "Xero contact for Wing Lee Trading Co." }).click();
     await expect(page.getByText("Held Supplies - matched to Held Supplies Ltd")).toBeVisible();
     await expect(page.getByRole("option", { name: /Held Supplies/ })).toHaveCount(0);
-    await page.getByRole("option", { name: /New in Xero/ }).click();
+    // new in Xero, offered under the supplier's own name (the user, 2026-12-03)
+    await page
+      .getByRole("option", { name: /^Wing Lee Trading Co\..*Minty adds it to Xero/ })
+      .click();
     const director = page.getByRole("combobox", {
       name: "Xero contact for The person who pays personally",
     });

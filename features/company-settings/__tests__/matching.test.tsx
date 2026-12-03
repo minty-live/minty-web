@@ -509,16 +509,22 @@ describe("Matching a company's accounts to Xero", () => {
     await user.click(
       screen.getByRole("combobox", { name: "Xero contact for Wing Lee Trading Co." }),
     );
-    await user.click(screen.getByRole("option", { name: new RegExp(MATCH_COPY.newInXero) }));
+    // new in Xero is offered under the supplier's own name (the user, 2026-12-03)
+    await user.click(
+      screen.getByRole("option", { name: /^Wing Lee Trading Co\..*Minty adds it to Xero/ }),
+    );
     await waitFor(() =>
       expect(screen.getByText(MATCH_COPY.contactsBlocking(1))).toBeInTheDocument(),
     );
+    expect(
+      screen.getByRole("combobox", { name: "Xero contact for Wing Lee Trading Co." }),
+    ).toHaveValue("Wing Lee Trading Co.");
 
     const director = screen.getByRole("combobox", {
       name: `Xero contact for ${MATCH_COPY.contactNames.director}`,
     });
     await user.click(director);
-    expect(screen.queryByRole("option", { name: new RegExp(MATCH_COPY.newInXero) })).toBeNull();
+    expect(screen.queryByRole("option", { name: /Minty adds it to Xero/ })).toBeNull();
     await user.type(director, "Ada");
     await user.click(screen.getByRole("option", { name: "Ada Director" }));
     await waitFor(() => expect(screen.getByText(MATCH_COPY.contactsDone)).toBeInTheDocument());
