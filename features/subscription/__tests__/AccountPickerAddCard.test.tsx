@@ -89,7 +89,9 @@ describe("Billing Accounts: a card for the company's own expired account", () =>
     const { sheet } = open();
     expect(within(sheet).getByRole("radio", { name: /Company A Limited/ })).toBeDisabled();
 
-    await user.click(within(sheet).getByRole("button", { name: "Add a card to Company A Limited" }));
+    await user.click(
+      within(sheet).getByRole("button", { name: "Add a card to Company A Limited" }),
+    );
 
     expect(sheet).toHaveAccessibleName("Add a card to Company A Limited");
     const form = await within(sheet).findByTestId("card-form");
@@ -109,7 +111,9 @@ describe("Billing Accounts: a card for the company's own expired account", () =>
     });
     const { onCardAdded, sheet } = open();
 
-    await user.click(within(sheet).getByRole("button", { name: "Add a card to Company A Limited" }));
+    await user.click(
+      within(sheet).getByRole("button", { name: "Add a card to Company A Limited" }),
+    );
     await user.click(await within(sheet).findByRole("button", { name: "Save card" }));
 
     await waitFor(() => expect(onCardAdded).toHaveBeenCalledTimes(1));
@@ -129,7 +133,9 @@ describe("Billing Accounts: a card for the company's own expired account", () =>
     );
     const { onCardAdded, sheet } = open();
 
-    await user.click(within(sheet).getByRole("button", { name: "Add a card to Company A Limited" }));
+    await user.click(
+      within(sheet).getByRole("button", { name: "Add a card to Company A Limited" }),
+    );
     await user.click(await within(sheet).findByRole("button", { name: "Save card" }));
 
     expect(await within(sheet).findByRole("alert")).toHaveTextContent(
