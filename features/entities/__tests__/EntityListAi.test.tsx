@@ -31,6 +31,7 @@ const aiRow = (id: string, over: Partial<AiCompanyRow> = {}): AiCompanyRow => ({
   name: id,
   percent_left: 100,
   blocked: false,
+  why: null,
   hkd_used: null,
   hkd_given: null,
   tokens_used: 0,
@@ -50,6 +51,7 @@ const COMPANY: AiCompany = {
     reads_left: null,
     reads_limit: null,
     hkd_left: null,
+    why: "used_up",
   },
   cycle_hkd: "20.00",
   hkd_per_usd: "7.8455",
@@ -166,7 +168,12 @@ const NB = " ";
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 
-function serve(list: EntityListAnswer, give?: () => Response, company: AiCompany = COMPANY) {
+function serve(
+  list: EntityListAnswer,
+  give?: () => Response,
+  company: AiCompany = COMPANY,
+  fiveWhy: AiCompanyRow["why"] = "used_up",
+) {
   const asked = {
     ids: [] as string[],
     posts: [] as unknown[],
@@ -192,6 +199,7 @@ function serve(list: EntityListAnswer, give?: () => Response, company: AiCompany
           ? aiRow(id, {
               percent_left: 0,
               blocked: true,
+              why: fiveWhy,
               tokens_used: null,
               tokens_given: null,
               has_grant: true,
@@ -284,6 +292,17 @@ describe("AI allowances on Select Company", () => {
     show();
     await screen.findByRole("list", { name: "Your companies" });
     expect(screen.queryByRole("button", { name: "AI allowances" })).toBeNull();
+  });
+
+  it("a company whose subscription brings nothing reads No subscription, not Used up", async () => {
+    // the user, 2026-12-03: its first trial ended unpaid (or it has no module, out of onboarding)
+    serve(SUPERUSER, undefined, COMPANY, "no_subscription");
+    show();
+    await aiMode();
+
+    const five = rowOf(FIVE.name);
+    expect(five.getByText("No subscription")).toBeInTheDocument();
+    expect(five.queryByText("Used up")).toBeNull();
   });
 
   it("asks for exactly the companies listed, not archived ones, and shows each one's allowance", async () => {

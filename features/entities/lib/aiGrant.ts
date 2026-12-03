@@ -128,8 +128,15 @@ export function rowAllowance(row: AiCompanyRow): string {
   return `${percent}% left${use}`;
 }
 
+/** A row's pill when it can't read: "No subscription" or "Used up" (the user, 2026-12-03). */
+export function blockedLabel(why: AiCompanyRow["why"]): "No subscription" | "Used up" {
+  return why === "no_subscription" ? "No subscription" : "Used up";
+}
+
 /** The dialog's first line: what is left, or why it can't read. */
 export function allowanceLine(allowance: AiCompany["allowance"]): string {
+  if (allowance.blocked && allowance.why === "no_subscription")
+    return "No subscription: its allowance comes back when it subscribes. Give it credits to let it read now.";
   if (allowance.blocked)
     return allowance.resumes_at
       ? `Used up until ${day(allowance.resumes_at)}, when its next allowance comes.`

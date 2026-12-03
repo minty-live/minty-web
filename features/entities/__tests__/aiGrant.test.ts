@@ -12,6 +12,7 @@ import {
 import {
   addHkd,
   allowanceLine,
+  blockedLabel,
   automaticGrants,
   canEnd,
   EMPTY_GRANT,
@@ -34,6 +35,7 @@ const row = (over: Partial<AiCompanyRow> = {}): AiCompanyRow => ({
   name: "Olive & Vine",
   percent_left: 75,
   blocked: false,
+  why: null,
   hkd_used: null,
   hkd_given: null,
   tokens_used: 5000,
@@ -68,6 +70,7 @@ const allowance = (over: Partial<AiCompany["allowance"]> = {}): AiCompany["allow
   reads_left: null,
   reads_limit: null,
   hkd_left: "14.750000",
+  why: null,
   ...over,
 });
 
@@ -148,9 +151,17 @@ describe("the mode's words", () => {
         allowance({ blocked: true, resumes_at: "2027-01-01T04:00:00Z", percent_left: 0 }),
       ),
     ).toBe("Used up until 1 Jan 2027, when its next allowance comes.");
-    expect(allowanceLine(allowance({ blocked: true, percent_left: 0 }))).toBe(
+    expect(allowanceLine(allowance({ blocked: true, percent_left: 0, why: "used_up" }))).toBe(
       "Used up: it can't read until it is given credits or a grant.",
     );
+    // the user, 2026-12-03: a company with nothing coming from its subscription isn't "used up"
+    expect(
+      allowanceLine(allowance({ blocked: true, percent_left: 0, why: "no_subscription" })),
+    ).toBe(
+      "No subscription: its allowance comes back when it subscribes. Give it credits to let it read now.",
+    );
+    expect(blockedLabel("no_subscription")).toBe("No subscription");
+    expect(blockedLabel("used_up")).toBe("Used up");
   });
 
   it("names each grant and says what a company gets by itself (the user, 2026-12-02)", () => {

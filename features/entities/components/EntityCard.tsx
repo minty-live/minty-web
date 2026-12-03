@@ -20,7 +20,7 @@ import Image from "next/image";
 import type { AiCompanyRow } from "@/features/entities/api/aiAllowances";
 import type { EntityRow } from "@/features/entities/api/entities";
 import { AI_PILL, AI_PILL_TONE } from "@/features/entities/components/AiGrantDialog";
-import { rowAllowance, rowReads } from "@/features/entities/lib/aiGrant";
+import { blockedLabel, rowAllowance, rowReads } from "@/features/entities/lib/aiGrant";
 import {
   ARCHIVE_COMPANY,
   ARCHIVED,
@@ -235,7 +235,7 @@ function ManageCard({ row, onArchive }: { row: EntityRow; onArchive?: (row: Enti
 
 /**
  * The "AI allowances" mode's row (owner, 2026-11-19): the name and its badges (as browsing), what
- * is left of the company's AI grants and its reads, a Used up pill when it can't read, and Manage
+ * is left of the company's AI grants and its reads, a Used up (or No subscription) pill when it can't read, and Manage
  * (the company's dialog).
  */
 function AiCard({
@@ -263,7 +263,11 @@ function AiCard({
             <>
               <p className="mt-1 flex flex-wrap items-center gap-2 text-sm">
                 {ai.blocked ? (
-                  <span className={`${AI_PILL} ${AI_PILL_TONE["Used up"]}`}>Used up</span>
+                  <span
+                    className={`${AI_PILL} ${AI_PILL_TONE[ai.why === "no_subscription" ? "Ended" : "Used up"]}`}
+                  >
+                    {blockedLabel(ai.why)}
+                  </span>
                 ) : null}
                 <span>{rowAllowance(ai)}</span>
               </p>

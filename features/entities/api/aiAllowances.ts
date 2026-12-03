@@ -12,6 +12,13 @@
 
 import { mintyFetch } from "@/lib/apiClient";
 
+/**
+ * Why a company can't read (the user, 2026-12-03): `used_up` - it had an allowance and used it;
+ * `no_subscription` - nothing comes with its subscription now (still being set up, or its first module's trial ended
+ * unpaid); null - it can read.
+ */
+export type AllowanceWhy = "used_up" | "no_subscription" | null;
+
 export type AiCompanyRow = {
   id: string;
   name: string;
@@ -19,6 +26,8 @@ export type AiCompanyRow = {
   percent_left: number | null;
   /** Nothing left (or an extra cap reached): its read buttons are disabled. */
   blocked: boolean;
+  /** Why it can't read (the user, 2026-12-03); null when it can. */
+  why: AllowanceWhy;
   /** HKD used / given over the HKD grants that still have room; null when none is in HKD. */
   hkd_used: string | null;
   hkd_given: string | null;
@@ -88,6 +97,7 @@ export type AiCompany = {
     reads_limit: number | null;
     /** HKD its open HKD grants still hold; null when none is in HKD. */
     hkd_left: string | null;
+    why: AllowanceWhy;
   };
   /** The HKD its module trial and each billing period bring; null = none. */
   cycle_hkd: string | null;

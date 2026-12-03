@@ -227,6 +227,7 @@ export function useEntityList({ flash = null, fixture = null }: UseEntityListArg
             ...row,
             percent_left: company.allowance.percent_left,
             blocked: company.allowance.blocked,
+            why: company.allowance.why,
             has_grant: company.grants.length > 0,
             hkd_used: openHkd.length ? addHkd(openHkd.map((g) => g.hkd_used)) : null,
             hkd_given: openHkd.length ? addHkd(openHkd.map((g) => g.hkd_total ?? "0")) : null,

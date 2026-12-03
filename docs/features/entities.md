@@ -74,7 +74,7 @@ superuser gets **AI allowances** (`aria-pressed`); one mode at a time, its butto
 It asks minty-accounts-api for exactly the companies listed and not archived
 (`GET /api/me/ai/companies?ids=...`, at most 500) and turns each row into that company's AI
 allowance (`AiCard` in `components/EntityCard.tsx`): the name and its badges (as browsing), a
-**Used up** pill when it can't read, "75% left · HKD 5.00 of HKD 20.00 used" (tokens when nothing is in HKD), its reads and last read ("No reads yet" when it has none; a grant due but not given yet - its module
+**Used up** pill when it can't read (**No subscription**, neutral, when nothing comes with its subscription now - still being set up, or its first module's trial ended unpaid; `why`, the user 2026-12-03; its dialog: "No subscription: its allowance comes back when it subscribes. Give it credits to let it read now."), "75% left · HKD 5.00 of HKD 20.00 used" (tokens when nothing is in HKD), its reads and last read ("No reads yet" when it has none; a grant due but not given yet - its module
 trial's or this billing period's HKD - already counts in the figures), its "Setup in progress" pill
 while onboarding, and **Manage** - a 44px icon button (`tune`, named "Manage the AI allowance of
 <name>", tooltip "Manage AI allowance"; not a link into the company while the mode is on). An archived company
