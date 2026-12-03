@@ -19,7 +19,6 @@
 
 import { useId, useState } from "react";
 
-import { Wordmark } from "@/components/ui/Wordmark";
 import { ApiError } from "@/lib/apiClient";
 import type { DocumentKind, LegalDocumentBody } from "@/lib/legal/document";
 import { logOut } from "@/lib/logout";
@@ -114,7 +113,6 @@ export function AcceptancePage({
         aria-labelledby={titleId}
         className="flex h-fit w-full max-w-[560px] flex-col gap-5 rounded-2xl border border-border-subtle bg-white p-6 sm:p-10"
       >
-        <Wordmark />
         <div className="flex flex-col gap-2">
           <h1 id={titleId} className="text-[20px] font-bold leading-tight text-text-primary">
             {beta ? ACCEPTANCE_COPY.betaTitle : ACCEPTANCE_COPY.updateTitle}
