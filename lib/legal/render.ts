@@ -16,7 +16,7 @@
  * The text is HTML-escaped BEFORE any markup is applied, so a legal document can never inject
  * HTML into the page - including a future revision written by someone who has no reason to think
  * about that. That is the whole justification for the `dangerouslySetInnerHTML` in
- * `components/ui/TermsModal.tsx` and on the `/terms` page: do not reorder the two steps, and do
+ * `components/ui/legal/LegalViewer.tsx` (and the Legal centre on www): do not reorder the two steps, and do
  * not reach for a Markdown library, which would pass raw HTML through by default - the wrong
  * default for a document whose purpose is to be quoted back verbatim in a dispute.
  *

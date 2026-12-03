@@ -12,7 +12,7 @@ import { ApiError, HOUSE_FALLBACK } from "@/lib/apiClient";
 import { env } from "@/lib/env";
 import { withReturnOrigin } from "@/lib/handoff";
 import { fetchLegalDocument } from "@/lib/legal/client";
-import { TERMS, type LegalDocumentBody } from "@/lib/legal/document";
+import { PRIVACY, TERMS, type LegalDocumentBody } from "@/lib/legal/document";
 
 import type { ConfirmContext } from "@/features/auth/lib/handover";
 
@@ -90,6 +90,8 @@ export async function verifyCode(context: ConfirmContext, code: string): Promise
     last_name: context.lastName,
     terms_accepted: context.termsAccepted,
     terms_version: context.termsVersion,
+    ...(context.privacyVersion ? { privacy_version: context.privacyVersion } : {}),
+    ...(context.marketing === null ? {} : { marketing: context.marketing }),
     next: context.next,
   });
   return withReturnOrigin(flaskDestination(answer.redirect_url));
@@ -128,6 +130,8 @@ export async function createXeroAccount(args: {
   firstName: string;
   lastName: string;
   termsVersion: string;
+  privacyVersion: string;
+  marketing: boolean;
 }): Promise<string> {
   const answer = await post("/auth/xero/signup", {
     key: args.key,
@@ -135,6 +139,8 @@ export async function createXeroAccount(args: {
     last_name: args.lastName,
     terms_accepted: Boolean(args.termsVersion),
     terms_version: args.termsVersion,
+    privacy_version: args.privacyVersion,
+    marketing: args.marketing,
   });
   return withReturnOrigin(flaskDestination(answer.redirect_url));
 }
@@ -192,26 +198,33 @@ export async function inviteOwesTerms(invite: string): Promise<boolean> {
   return answer.terms_required !== false;
 }
 
+export type SignUpDocuments = { [TERMS]: LegalDocumentBody; [PRIVACY]: LegalDocumentBody };
+
 /**
- * The live Terms, for the sign-up's read-to-agree panel (`components/ui/TermsModal`).
+ * The live Terms and Privacy Policy, for the sign-up's terms popup
+ * (`features/auth/components/SignUpTermsPopup`; the T&C rework, 2026-12-03).
  *
- * Two reads, as the gate makes (`components/ui/TermsGate.tsx`): Flask names the live version
- * (`/legal/current` - it decides which version a consent row may name, and refuses a sign-up
- * carrying any other), then this app supplies that version's text from its own registry
- * (`lib/legal/`, since 2026-10-12). A version Flask names and this app does not hold means the
- * two are deployed out of step: refuse loudly rather than show wording the account could not be
- * created against.
+ * Two reads, as the gate makes (`components/ui/TermsGate.tsx`): accounts-api names the live
+ * versions (`/legal/current` - it decides which versions a consent row may name, and refuses a
+ * sign-up carrying any other), then this app supplies their text from its own registry
+ * (`lib/legal/`). A version accounts-api names and this app does not hold means the two are
+ * deployed out of step: refuse loudly rather than show wording the account could not be created
+ * against.
  */
-export async function signUpTerms(): Promise<LegalDocumentBody> {
+export async function signUpDocuments(): Promise<SignUpDocuments> {
   const live = await call("/legal/current");
-  if (typeof live.terms_version !== "string") {
+  if (typeof live.terms_version !== "string" || typeof live.privacy_version !== "string") {
     throw new ApiError(500, HOUSE_FALLBACK, live);
   }
   try {
-    return await fetchLegalDocument(TERMS, live.terms_version);
+    const [terms, privacy] = await Promise.all([
+      fetchLegalDocument(TERMS, live.terms_version),
+      fetchLegalDocument(PRIVACY, live.privacy_version),
+    ]);
+    return { [TERMS]: terms, [PRIVACY]: privacy };
   } catch (err) {
     console.error(
-      `[sign-in] Flask names Terms ${live.terms_version}, which this app does not hold`,
+      `[sign-in] accounts-api names Terms ${live.terms_version} / Privacy ${live.privacy_version}, which this app does not hold`,
       err,
     );
     throw new ApiError(500, HOUSE_FALLBACK, live);

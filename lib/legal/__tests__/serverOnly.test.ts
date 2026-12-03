@@ -42,7 +42,7 @@ describe("the legal registry stays on the server", () => {
   });
 
   it("is imported by no client component", () => {
-    // An IMPORT of it, not a mention: a comment naming the module (TermsModal's props say where
+    // An IMPORT of it, not a mention: a comment naming the module (a component's props saying where
     // the document comes from) is documentation, not a dependency.
     const imports =
       /(?:from\s*|require\(\s*|import\(\s*)["'][^"']*lib\/legal\/registry\.server["']/;

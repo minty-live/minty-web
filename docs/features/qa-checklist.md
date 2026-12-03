@@ -24,8 +24,11 @@ run" below).
 - [ ] A 401 from `SUBSCRIPTION_API_URL` clears the cookies and redirects through the re-handoff
       **once** — several requests failing together must not cause several navigations.
 - [ ] Sign-in, log-in mode: an email with no account is refused (Flask's own words).
-- [ ] Sign-up / an invitation: the Terms panel (`TermsModal`) must be read to the end (4px
-      tolerance) before _Agree_ unlocks; the accepted version rides with `verify-code`.
+- [ ] Sign-up / an invitation: Continue opens the terms popup; _Agree and send code_ stays disabled
+      until Terms and Privacy is ticked; View opens the document full screen and closing keeps the
+      ticks; the Terms and Privacy versions and the marketing choice ride with `verify-code`.
+- [ ] Owing a document: the acceptance page alone (no menu); a beta account sees the Beta Transition
+      Terms first and the deadline line (only when set); _Not now_ signs out.
 - [ ] Xero sign-in navigates to Flask's `/xero_auth`, not an in-app form.
 - [ ] A flash from Flask (e.g. "you don't have permission to look there") arrives signed in
       `?flash=` and shows once as a toast; reloading the same URL does not show it again.

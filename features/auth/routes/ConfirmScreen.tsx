@@ -67,6 +67,8 @@ function contextOnArrival(): ConfirmContext | null {
     lastName: "",
     termsAccepted: false,
     termsVersion: "",
+    privacyVersion: "",
+    marketing: null,
     next: "",
   };
 }

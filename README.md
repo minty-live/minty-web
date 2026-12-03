@@ -54,7 +54,7 @@ lib/                    env · auth (the cookie) · apiClient (apiFetch / apiFet
                         · hubPaths (where each feature is mounted; the open pages) · viewer (who is looking) · logout · mintyEntry
                         · moduleClaims · terms (what is owed, and agreeing)
 components/ui/          AppHeader · Sidebar (one drawer, two views: the menu and My Profile) · SideMenu (the Figma 02 menu)
-                        · NavMenu (the ≡) · ViewerBadge (the initials: My Profile) · TermsGate + TermsModal (Flask's Terms panel)
+                        · NavMenu (the ≡) · ViewerBadge (the initials: My Profile) · TermsGate + legal/ (the acceptance page, the viewer)
                         · Toast · Icon · MintySelect · Pagination — Part 3's @minty/shared seed
 proxy.ts                the cookie gate (Next 16's name for middleware.ts)
 e2e/                    the shell's Playwright specs + helpers (JWT mint); features/*/e2e is picked up by the same config

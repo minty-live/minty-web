@@ -14,9 +14,11 @@
  *   login with no Minty account comes back with `?xero_signup=` and the same question: Continue
  *   turns this page into the sign-up (Xero's names, its address fixed, the Terms) and Create
  *   account makes it with no code; Cancel drops the held login (2026-11-26).
- * - Making an account (sign-up, or an invitee new to Minty) needs the Terms agreed first: the
- *   box opens the read-to-agree panel and is ticked only by agreeing at its end. An invitee who
- *   already agreed is not asked again (`inviteOwesTerms`); any doubt keeps the box.
+ * - Making an account (sign-up, a held Xero login, or an invitee new to Minty) needs the Terms and
+ *   the Privacy Policy agreed first (the T&C rework, 2026-12-03): the form asks for the name and
+ *   email only, and Continue opens the terms popup (`SignUpTermsPopup`, layout B) - its agree
+ *   button sends the code (or, for Xero, makes the account) with both versions and the marketing
+ *   choice. An invitee who already agreed is not asked again (`inviteOwesTerms`); any doubt asks.
  */
 
 import Image from "next/image";
@@ -25,13 +27,10 @@ import { useEffect, useState, useSyncExternalStore, type FormEvent } from "react
 
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { RequiredMark } from "@/components/ui/RequiredMark";
-import { TermsModal } from "@/components/ui/TermsModal";
 import { ApiError } from "@/lib/apiClient";
 import { leaveTo } from "@/lib/handoff";
 import { EMAIL_ASCII_HINT, isEmail, useEmailInput } from "@minty/shared/emailInput";
 import { SessionExpiredDialog } from "@minty/shared/ui";
-import type { LegalDocumentBody } from "@/lib/legal/document";
-import { LEGAL_PATHS } from "@/lib/legal/paths";
 
 import {
   cancelXeroSignup,
@@ -39,7 +38,6 @@ import {
   isNotSignedUp,
   requestCode,
   inviteOwesTerms,
-  signUpTerms,
   xeroSignInUrl,
   xeroSignupDetails,
   type XeroSignup,
@@ -55,6 +53,10 @@ import {
   AuthHeading,
   AuthShell,
 } from "@/features/auth/components/AuthShell";
+import {
+  SignUpTermsPopup,
+  type SignUpAgreement,
+} from "@/features/auth/components/SignUpTermsPopup";
 import { useSignInNotices } from "@/features/auth/hooks/useSignInNotices";
 import type { Arrival } from "@/features/auth/lib/arrival";
 import { saveConfirmContext } from "@/features/auth/lib/handover";
@@ -71,11 +73,10 @@ export const LOGIN_COPY = {
   xero: "Log in with Xero",
   noStorage:
     "Your browser is blocking site storage, so I can't take you to the next step. Mind allowing it and trying again?",
-  termsUnavailable: "I couldn't load the Terms of Use just now. Mind trying again?",
+  continue: "Continue",
   notSignedUpTitle: "You haven't signed up yet",
   notSignedUpBody: "Click Continue to start sign-up.",
   xeroLead: "Signing up with your Xero login.",
-  createAccount: "Create account",
   creating: "Creating your account…",
 } as const;
 
@@ -117,9 +118,7 @@ export function LoginScreen({ arrival }: { arrival: Arrival }) {
 
   // The Terms: owed on sign-up always; on an invitation unless Flask says this invitee agreed.
   const [termsOwed, setTermsOwed] = useState(arrival.mode !== "login");
-  const [terms, setTerms] = useState<LegalDocumentBody | null>(null);
-  const [termsOpen, setTermsOpen] = useState(false);
-  const [agreedVersion, setAgreedVersion] = useState("");
+  const [popupOpen, setPopupOpen] = useState(false);
   useEffect(() => {
     if (!invited) return;
     inviteOwesTerms(arrival.invite)
@@ -148,7 +147,6 @@ export function LoginScreen({ arrival }: { arrival: Arrival }) {
       setFirstName(ask.xero.firstName);
       setLastName(ask.xero.lastName);
       setTermsOwed(true);
-      setAgreedVersion("");
       setError("");
       return;
     }
@@ -171,26 +169,24 @@ export function LoginScreen({ arrival }: { arrival: Arrival }) {
 
   const emailLocked = (invited && Boolean(arrival.email)) || xero !== null;
   const namesValid = !signup || (firstName.trim() !== "" && lastName.trim() !== "");
-  const termsValid = !termsOwed || Boolean(agreedVersion);
-  const canSend = isEmail(email) && namesValid && termsValid && !sending;
+  const canSend = isEmail(email) && namesValid && !sending;
 
-  const openTerms = async () => {
-    setError("");
-    if (!terms) {
-      try {
-        setTerms(await signUpTerms());
-      } catch (err) {
-        console.error("[sign-in] the Terms could not be loaded", err);
-        setError(LOGIN_COPY.termsUnavailable);
-        return;
-      }
-    }
-    setTermsOpen(true);
-  };
-
-  const send = async (e: FormEvent) => {
+  // Continue: the terms popup first whenever an account may be made; else straight on.
+  const submit = (e: FormEvent) => {
     e.preventDefault();
     if (!canSend) return;
+    setError("");
+    if (termsOwed) setPopupOpen(true);
+    else void send(null);
+  };
+
+  const failed = (err: unknown) => {
+    setSending(false);
+    setPopupOpen(false);
+    setError(err instanceof ApiError ? err.message : String(err));
+  };
+
+  const send = async (agreement: SignUpAgreement | null) => {
     setError("");
     setSending(true);
     if (xero) {
@@ -200,12 +196,13 @@ export function LoginScreen({ arrival }: { arrival: Arrival }) {
             key: xero.key,
             firstName,
             lastName,
-            termsVersion: agreedVersion,
+            termsVersion: agreement?.termsVersion ?? "",
+            privacyVersion: agreement?.privacyVersion ?? "",
+            marketing: agreement?.marketing ?? false,
           }),
         );
       } catch (err) {
-        setSending(false);
-        setError(err instanceof ApiError ? err.message : String(err));
+        failed(err);
       }
       return;
     }
@@ -213,9 +210,10 @@ export function LoginScreen({ arrival }: { arrival: Arrival }) {
     try {
       await requestCode({ email, login, invite: arrival.invite });
     } catch (err) {
-      setSending(false);
-      if (login && isNotSignedUp(err)) setAsk({ email });
-      else setError(err instanceof ApiError ? err.message : String(err));
+      if (login && isNotSignedUp(err)) {
+        setSending(false);
+        setAsk({ email });
+      } else failed(err);
       return;
     }
     const handedOver = saveConfirmContext({
@@ -224,8 +222,10 @@ export function LoginScreen({ arrival }: { arrival: Arrival }) {
       invite: arrival.invite,
       firstName,
       lastName,
-      termsAccepted: termsOwed && Boolean(agreedVersion),
-      termsVersion: termsOwed ? agreedVersion : "",
+      termsAccepted: agreement !== null,
+      termsVersion: agreement?.termsVersion ?? "",
+      privacyVersion: agreement?.privacyVersion ?? "",
+      marketing: agreement?.marketing ?? null,
       next: arrival.next,
     });
     if (!handedOver) {
@@ -253,7 +253,7 @@ export function LoginScreen({ arrival }: { arrival: Arrival }) {
         </div>
       ) : null}
 
-      <form className="flex flex-col gap-3.5" onSubmit={(e) => void send(e)} noValidate>
+      <form className="flex flex-col gap-3.5" onSubmit={submit} noValidate>
         {signup ? (
           <>
             <div className={AUTH_FIELD}>
@@ -319,53 +319,18 @@ export function LoginScreen({ arrival }: { arrival: Arrival }) {
           ) : null}
         </div>
 
-        {termsOwed ? (
-          <label className="flex cursor-pointer items-start gap-2 text-[13.5px] leading-normal text-ink">
-            {/* Never ticked directly - a box ticked without reading is not agreement. Clicking
-                opens the document; agreeing at its end ticks it. Unticking is always allowed. */}
-            <input
-              type="checkbox"
-              className="mt-0.5 h-4 w-4 shrink-0 accent-action-tick"
-              checked={Boolean(agreedVersion)}
-              onChange={() => {
-                if (agreedVersion) setAgreedVersion("");
-                else void openTerms();
-              }}
-            />
-            <span>
-              I agree to the {/* The Legal centre on www.dailyminty.com (lib/legal/paths.ts). */}
-              <a
-                className={AUTH_LINK}
-                href={LEGAL_PATHS.terms}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                Terms of Use
-              </a>{" "}
-              and{" "}
-              <a
-                className={AUTH_LINK}
-                href={LEGAL_PATHS.privacy}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                Privacy Policy
-              </a>
-              .
-            </span>
-          </label>
-        ) : null}
-
         <button type="submit" className={AUTH_PRIMARY} disabled={!canSend}>
           {xero
             ? sending
               ? LOGIN_COPY.creating
-              : LOGIN_COPY.createAccount
+              : LOGIN_COPY.continue
             : sending
               ? LOGIN_COPY.sending
-              : signup
-                ? LOGIN_COPY.sendSignup
-                : LOGIN_COPY.sendLogin}
+              : termsOwed
+                ? LOGIN_COPY.continue
+                : signup
+                  ? LOGIN_COPY.sendSignup
+                  : LOGIN_COPY.sendLogin}
         </button>
         {error ? (
           <p className={AUTH_ERROR} role="alert">
@@ -417,12 +382,12 @@ export function LoginScreen({ arrival }: { arrival: Arrival }) {
         )}
       </p>
 
-      {termsOpen && terms ? (
-        <TermsModal
-          document={terms}
-          agree={async (version) => setAgreedVersion(version)}
-          onAccepted={() => setTermsOpen(false)}
-          onCancel={() => setTermsOpen(false)}
+      {popupOpen ? (
+        <SignUpTermsPopup
+          xero={xero !== null}
+          busy={sending}
+          onAgree={(agreement) => void send(agreement)}
+          onBack={() => setPopupOpen(false)}
         />
       ) : null}
       {ask ? (

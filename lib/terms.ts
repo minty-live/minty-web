@@ -19,9 +19,12 @@
 
 import { mintyFetch } from "@/lib/apiClient";
 import { getAuth } from "@/lib/auth";
+import { isDocumentKind, type DocumentKind } from "@/lib/legal/document";
 import { onTermsRefused } from "@/lib/termsRefused";
 
 export type TermsDocument = {
+  /** Which document: the Terms, the Privacy Policy or the Beta Transition Terms. */
+  kind: DocumentKind;
   version: string;
   /** As the registry spells it; null when the version has no recorded date. */
   effective_date: string | null;
@@ -30,10 +33,21 @@ export type TermsDocument = {
   show_draft_notice: boolean;
 };
 
+/**
+ * What a person owes (the T&C rework, slice 3, 2026-12-03): every live document they have not
+ * agreed to - the Terms and the Privacy Policy, and the Beta Transition Terms for a beta account (one
+ * loaded from the live system) - in the order the acceptance page shows them.
+ */
 export type OwedTerms = {
   owed: true;
-  document: TermsDocument;
-  /** They agreed to an older version: asked again, and told which. */
+  documents: TermsDocument[];
+  /** A beta account owing the Beta Transition Terms: the "moving from beta" page. */
+  is_beta: boolean;
+  /** "31 January 2027", or null - the deadline line is hidden then. */
+  deadline: string | null;
+  /** Their marketing choice so far: the box starts there (unticked when null). */
+  marketing: boolean | null;
+  /** They agreed to an older version: "We've updated our terms". */
   is_update: boolean;
   previous_version: string | null;
 };
@@ -55,10 +69,20 @@ export function termsSettled(token: string): boolean {
 }
 
 function readStatus(body: unknown): TermsStatus {
-  const answer = (body ?? {}) as { owed?: unknown; document?: { version?: unknown } };
+  const answer = (body ?? {}) as { owed?: unknown; documents?: unknown };
   if (answer.owed === false) return { owed: false };
-  if (answer.owed === true && typeof answer.document?.version === "string") {
-    return answer as unknown as OwedTerms;
+  const documents = Array.isArray(answer.documents)
+    ? (answer.documents as Partial<TermsDocument>[])
+    : [];
+  if (
+    answer.owed === true &&
+    documents.length > 0 &&
+    documents.every(
+      (d) => typeof d.kind === "string" && isDocumentKind(d.kind) && typeof d.version === "string",
+    )
+  ) {
+    const owed = answer as unknown as OwedTerms;
+    return { ...owed, marketing: typeof owed.marketing === "boolean" ? owed.marketing : null };
   }
   // Never read an answer we cannot understand as "nothing owed": the gate is told it failed.
   throw new Error(`Unreadable Terms answer from Flask: ${JSON.stringify(body)?.slice(0, 200)}`);
@@ -78,20 +102,30 @@ export async function fetchTerms(signal?: AbortSignal): Promise<TermsStatus> {
 }
 
 /**
- * Agree to `version` - the one on screen - naming the fingerprint of the document that was
- * actually shown. Flask compares that hash to its own manifest and refuses a mismatch (409
- * `document_mismatch`): it is a canary against a stale bundle filing a consent row against
- * wording nobody read, never the hash it stores.
+ * Agree to every owed document - the versions on screen - and give the marketing choice, in one
+ * call: accounts-api records them all or nothing. Each names the fingerprint of the document that
+ * was actually shown; accounts-api compares it to its own manifest and refuses a mismatch (409
+ * `document_mismatch`): a canary against a stale bundle filing a consent row against wording
+ * nobody read, never the hash it stores.
  *
- * Rejects with the API's `ApiError`: 400 when not ticked, 409 when the Terms changed under the
- * reader (re-read and ask again), 500 when Flask has no manifest entry; a 401 goes back through
- * Flask for a fresh token, as any page's call does.
+ * Rejects with the API's `ApiError`: 400 when not ticked, 409 `version_changed` when a document
+ * changed under the reader (re-read and ask again), 500 when it could not be recorded; a 401 goes
+ * back through accounts-api for a fresh token, as any page's call does.
  */
-export async function acceptTerms(version: string, documentHash: string): Promise<void> {
+export async function acceptDocuments(
+  documents: { kind: DocumentKind; version: string; sha256: string }[],
+  marketing: boolean,
+): Promise<void> {
   const token = currentToken();
   await mintyFetch("/api/me/terms/accept", {
     method: "POST",
-    json: { accepted: true, terms_version: version, document_hash: documentHash },
+    json: {
+      accepted: true,
+      documents: Object.fromEntries(
+        documents.map((d) => [d.kind, { version: d.version, sha256: d.sha256 }]),
+      ),
+      marketing,
+    },
   });
   settledFor = token;
 }

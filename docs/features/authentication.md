@@ -28,11 +28,16 @@ page into the sign-up: Xero's names, its address fixed, the Terms, then **Create
 (`createXeroAccount`, no code), which follows accounts-api's hand-off. Cancel drops it
 (`cancelXeroSignup`). Detail: accounts-api's `docs/features/authentication.md` §2.2.
 Flask's flashes from the way here arrive signed in `?flash=` and are read back from
-`GET /auth/notices`, shown as toasts. Sign-up and a new invitee agree to the Terms on the gate's
-own panel (`components/ui/TermsModal`, `agree` = keep the version shown, which then rides with
-verify); the document it shows is **this app's own** since 2026-10-12
-([legal.md](legal.md)) - Flask names the live version over `GET /legal/current`, the wording comes
-from `lib/legal/`. `/login` and `/signup` are open paths: no cookie, no Terms gate. The invite token leaves the address bar on arrival; the handover to the code's page
+`GET /auth/notices`, shown as toasts. **Sign-up's terms popup (the T&C rework, 2026-12-03):** the
+form asks for the name and email only; Continue opens `features/auth/components/SignUpTermsPopup`
+(layout B: the Minty Terms and Conditions and the Minty Privacy Policy with View, then Accept all,
+Terms and Privacy (required), Marketing communications (optional)). Its agree button stays disabled
+until Terms and Privacy is ticked; it sends the code (_Agree and send code_) or, for a held Xero
+login, makes the account (_Agree and create account_), with both versions and the marketing choice
+riding along (`terms_version`, `privacy_version`, `marketing`). Back saves nothing. A new invitee
+gets the same popup. The documents are **this app's own** ([legal.md](legal.md)) - accounts-api
+names the live versions over `GET /legal/current`, the wording comes from `lib/legal/`; View opens
+`components/ui/legal/LegalViewer` full screen over the popup. `/login` and `/signup` are open paths: no cookie, no Terms gate. The invite token leaves the address bar on arrival; the handover to the code's page
 is sessionStorage (`features/auth/lib/handover.ts`). Recipe: `features/auth/README.md`.
 
 **The look (owner, 2026-11-18):** the heading and its line are centred; the fields stay
@@ -127,11 +132,17 @@ account like a bad one.
 Every page but the open ones (`lib/hubPaths.ts::isOpenPath`) asks Flask, once per token,
 whether the person owes a Terms & Conditions acceptance: `GET /api/me/terms` (`lib/terms.ts`,
 Minty's `blueprints/legal/routes/hub.py`). Since 2026-09-29 Flask's `/entity` hands the browser
-here whether or not one is owed, so this is where most people meet the Terms. Owed, `TermsModal`
-stands alone - the page behind is not drawn (2026-12-02) - a port of Flask's panel (`templates/legal/_terms_panel.html`,
-deleted with the documents on 2026-10-12, so this is the only Terms panel there is): the document
-scrolled inside its card, the tick box locked until the end is reached (4 px of tolerance; a
-document that does not scroll unlocks at once), _Accept & Continue_ and _Cancel_.
+here whether or not one is owed, so this is where most people meet the Terms. Owed, the
+**acceptance page** (`components/ui/legal/AcceptancePage`, the T&C rework slice 3, 2026-12-03;
+layout B) stands alone - the page behind is not drawn (2026-12-02). What is owed is a list: the
+Terms and the Privacy Policy, and the Beta Transition Terms for a beta account (title "Minty is
+moving from beta to the full service", and the deadline line when accounts-api names one); anyone
+else reads "We've updated our terms". The documents to review each have View (full screen,
+`LegalViewer`; closing keeps the ticks); then Accept all, Terms and Privacy (required) and
+Marketing communications (optional, starting at the person's choice so far). _Accept and continue_
+stays disabled until Terms and Privacy is ticked and records every owed document and the marketing
+choice in one call (`lib/terms.ts::acceptDocuments`); a failed save says so and grants nothing;
+_Not now_ signs out. The owner's words are in `components/ui/legal/consent.ts`.
 
 **Two reads since 2026-10-12** ([legal.md](legal.md)): Flask says WHICH version is owed and what
 its fingerprint is; this app then reads that version's text from its own registry
@@ -203,6 +214,6 @@ the browser `e2e/01_landing.spec.ts` (no token → re-handoff; no cookie → re-
 the handoff stores a cookie that lives as long as the token; an unsafe `next` is ignored) and `e2e/09_terms.spec.ts` (the gate over the list in a real layout). Every other
 spec arrives with the Terms answered "nothing owed" (`e2e/helpers.ts::handoff`). Flask's side:
 Minty's `tests/test_hub_terms.py`. Sign-in: `features/auth/__tests__/{LoginScreen,ConfirmScreen}.test.tsx`
-(log-in mode, sign-up with the read-to-agree Terms, the invitation, Xero, the flashes; the code,
+(log-in mode, sign-up's terms popup, the invitation, Xero, the flashes; the code,
 the lockout, the hand-off refused off Flask's origin) and `features/auth/e2e/10_login.spec.ts`;
 Flask's side `tests/test_hub_sign_in.py` and `tests/test_otp_identity_gate.py`.

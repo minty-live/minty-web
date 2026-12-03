@@ -17,6 +17,10 @@ export type ConfirmContext = {
   lastName: string;
   termsAccepted: boolean;
   termsVersion: string;
+  /** The Privacy Policy acknowledged with the Terms (the T&C rework, 2026-12-03); "" when not asked. */
+  privacyVersion: string;
+  /** The sign-up popup's marketing box; null when the popup was not shown. */
+  marketing: boolean | null;
   next: string;
 };
 
@@ -55,6 +59,8 @@ export function readConfirmContext(): ConfirmContext | null {
       lastName: text(data.lastName),
       termsAccepted: data.termsAccepted === true,
       termsVersion: text(data.termsVersion),
+      privacyVersion: text(data.privacyVersion),
+      marketing: typeof data.marketing === "boolean" ? data.marketing : null,
       next: text(data.next),
     };
   } catch (err) {

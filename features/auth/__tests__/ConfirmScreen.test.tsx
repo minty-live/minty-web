@@ -34,6 +34,8 @@ const CONTEXT: ConfirmContext = {
   lastName: "",
   termsAccepted: false,
   termsVersion: "",
+  privacyVersion: "",
+  marketing: null,
   next: "/entities",
 };
 

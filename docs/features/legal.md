@@ -45,7 +45,7 @@ components/ui/LegalDocumentPage.tsx      what those six pages render
   Nobody has agreed to them yet, so until a consent row names one, a correction may still replace
   the file and its pin together.
 - **The renderer escapes before applying markup**, and understands only `# `, `## `, `- ` and
-  `**bold**`. That is the whole reason `TermsModal` and `LegalDocumentPage` may use
+  `**bold**`. That is the whole reason `LegalViewer` (`components/ui/legal/`) may use
   `dangerouslySetInnerHTML`. Do not reorder the two steps and do not reach for a Markdown
   library, which would pass raw HTML through. Its output is byte-identical to the markup Flask
   served until the move.

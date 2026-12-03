@@ -4,7 +4,7 @@
 // Flask says they were agreed), Xero as a navigation that keeps `next`, and Flask's messages
 // from the way here.
 
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -68,6 +68,28 @@ const TERMS_DOC = {
   is_current: true,
   show_draft_notice: false,
 };
+const PRIVACY_DOC = {
+  ...TERMS_DOC,
+  kind: "privacy",
+  html: "<p>The Privacy Policy.</p>",
+  sha256: "b".repeat(64),
+};
+
+/** The sign-up's terms popup (the T&C rework, 2026-12-03): Continue opens it; agreeing goes on. */
+async function agreeInPopup(agreeLabel: string, { marketing = false } = {}) {
+  const popup = await screen.findByRole("dialog", { name: /Before we/ });
+  const agree = within(popup).getByRole("button", { name: agreeLabel });
+  await within(popup).findByRole("checkbox", { name: /^Terms and Privacy/ });
+  expect(agree).toBeDisabled(); // nothing ticked yet
+  expect(within(popup).getByText("Tick Terms and Privacy to continue.")).toBeInTheDocument();
+  await userEvent.click(within(popup).getByRole("checkbox", { name: /^Terms and Privacy/ }));
+  if (marketing)
+    await userEvent.click(
+      within(popup).getByRole("checkbox", { name: /^Marketing communications/ }),
+    );
+  expect(agree).toBeEnabled();
+  await userEvent.click(agree);
+}
 
 describe("LoginScreen", () => {
   beforeEach(() => {
@@ -161,15 +183,6 @@ describe("LoginScreen", () => {
     };
     const HANDOFF = `${env.ACCOUNTS_API_URL}/auth/email/handoff?h=abc`;
 
-    const agreeToTerms = async () => {
-      await userEvent.click(screen.getByRole("checkbox"));
-      const agreeBox = await screen.findByRole("checkbox", { name: /I have read and agree/ });
-      await waitFor(() => expect(agreeBox).toBeEnabled());
-      await userEvent.click(agreeBox);
-      await userEvent.click(screen.getByRole("button", { name: "Accept & Continue" }));
-      await waitFor(() => expect(screen.getByRole("checkbox")).toBeChecked());
-    };
-
     it("asks first, then Continue is the sign-up form with Xero's address fixed - no code", async () => {
       const navigate = vi.fn<(url: string) => void>();
       _resetHandoffForTests(navigate);
@@ -177,6 +190,7 @@ describe("LoginScreen", () => {
         "/auth/xero/signup-details": () => json(DETAILS),
         "/legal/current": () => json(TERMS_LIVE),
         "/api/legal/terms/beta-1": () => json(TERMS_DOC),
+        "/api/legal/privacy/beta-1": () => json(PRIVACY_DOC),
         "/auth/xero/signup": () =>
           json({ status: "success", action: "login", redirect_url: HANDOFF }),
       });
@@ -195,13 +209,11 @@ describe("LoginScreen", () => {
       expect(email).toHaveValue("nia@example.com");
       expect(email).toHaveAttribute("readonly");
       expect(screen.queryByRole("link", { name: /Log in with Xero/ })).toBeNull();
-      const create = screen.getByRole("button", { name: LOGIN_COPY.createAccount });
-      expect(create).toBeDisabled(); // the Terms are owed
-
-      await agreeToTerms();
       await userEvent.clear(screen.getByLabelText(/^Last name\s*\*?$/));
       await userEvent.type(screen.getByLabelText(/^Last name\s*\*?$/), "Newer");
-      await userEvent.click(create);
+      await userEvent.click(screen.getByRole("button", { name: LOGIN_COPY.continue }));
+      expect(calls("/auth/xero/signup")).toEqual([]); // nothing made before the tick
+      await agreeInPopup("Agree and create account", { marketing: true });
 
       await waitFor(() => expect(calls("/auth/xero/signup")).toHaveLength(1));
       expect(calls("/auth/xero/signup")).toEqual([
@@ -211,6 +223,8 @@ describe("LoginScreen", () => {
           last_name: "Newer",
           terms_accepted: true,
           terms_version: "beta-1",
+          privacy_version: "beta-1",
+          marketing: true,
         },
       ]);
       expect(calls("/auth/email/request-code")).toEqual([]); // no code: Xero proved the address
@@ -267,10 +281,11 @@ describe("LoginScreen", () => {
     });
   });
 
-  it("signs up: names, then the Terms - the box opens the document and only agreeing ticks it", async () => {
+  it("signs up: names and email, then Continue opens the terms popup - agreeing sends the code", async () => {
     flask({
       "/legal/current": () => json(TERMS_LIVE),
       "/api/legal/terms/beta-1": () => json(TERMS_DOC),
+      "/api/legal/privacy/beta-1": () => json(PRIVACY_DOC),
       "/auth/email/request-code": () => json({ status: "success" }),
     });
     show("", { signup: true });
@@ -279,35 +294,23 @@ describe("LoginScreen", () => {
     await userEvent.type(screen.getByLabelText(/^First name\s*\*?$/), "Jane");
     await userEvent.type(screen.getByLabelText(/^Last name\s*\*?$/), "Doe");
     await userEvent.type(screen.getByLabelText(/^Email\s*\*?$/), "jane@example.com");
-    const send = screen.getByRole("button", { name: LOGIN_COPY.sendSignup });
-    expect(send).toBeDisabled(); // the Terms are owed
+    expect(screen.queryByRole("checkbox")).toBeNull(); // no boxes on the page itself
+    await userEvent.click(screen.getByRole("button", { name: LOGIN_COPY.continue }));
+    expect(calls("/auth/email/request-code")).toEqual([]); // no code before agreeing
 
-    // Both links open the Legal centre on www.dailyminty.com, from the start - never a page of
-    // this app (the user, 2026-12-01).
-    expect(screen.getByRole("link", { name: "Terms of Use" })).toHaveAttribute(
-      "href",
-      "https://www.dailyminty.com/legal/terms",
+    // View opens the document full screen over the popup; closing keeps the popup as it was.
+    const popup = await screen.findByRole("dialog", { name: /Before we send your code/ });
+    await userEvent.click(
+      await within(popup).findByRole("button", { name: "View Minty Privacy Policy" }),
     );
-    expect(screen.getByRole("link", { name: "Privacy Policy" })).toHaveAttribute(
-      "href",
-      "https://www.dailyminty.com/legal/privacy",
+    const viewer = await screen.findByRole("dialog", { name: "Minty Privacy Policy" });
+    expect(viewer).toHaveTextContent("The Privacy Policy.");
+    await userEvent.click(within(viewer).getByRole("button", { name: /Back to accepting/ }));
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog", { name: "Minty Privacy Policy" })).toBeNull(),
     );
 
-    const box = screen.getByRole("checkbox");
-    await userEvent.click(box);
-    // Clicking opened the document instead of ticking.
-    expect(box).not.toBeChecked();
-    const dialog = await screen.findByRole("dialog", { name: "Terms & Conditions" });
-    expect(dialog).toHaveTextContent("The Terms.");
-    // a short document has nothing to scroll: the panel's own box unlocks at once
-    const agreeBox = await screen.findByRole("checkbox", { name: /I have read and agree/ });
-    await waitFor(() => expect(agreeBox).toBeEnabled());
-    await userEvent.click(agreeBox);
-    await userEvent.click(screen.getByRole("button", { name: "Accept & Continue" }));
-
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    expect(screen.getByRole("checkbox")).toBeChecked();
-    await userEvent.click(send);
+    await agreeInPopup("Agree and send code");
 
     await waitFor(() => expect(push).toHaveBeenCalledWith("/login/confirm"));
     // sign-up asks without log-in mode: the address is new
@@ -318,6 +321,8 @@ describe("LoginScreen", () => {
       lastName: "Doe",
       termsAccepted: true,
       termsVersion: "beta-1",
+      privacyVersion: "beta-1",
+      marketing: false,
     });
   });
 
@@ -351,13 +356,13 @@ describe("LoginScreen", () => {
     });
   });
 
-  it("keeps the Terms box when Flask cannot say whether an invitee agreed - and says so in the console", async () => {
+  it("keeps the terms popup when accounts-api cannot say whether an invitee agreed - and says so in the console", async () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     flask({ "/legal/invite-terms-status": () => json({ error: "boom" }, 500) });
     show("invite=secret&email=ivy%40example.com");
 
     await waitFor(() => expect(error).toHaveBeenCalled());
-    expect(screen.getByRole("checkbox")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: LOGIN_COPY.continue })).toBeInTheDocument();
     error.mockRestore();
   });
 

@@ -22,8 +22,8 @@ routes/         LoginPages (the two mounted routes, Suspense), LoginScreen, Conf
 __tests__/      the re-export guard, LoginScreen, ConfirmScreen
 ```
 
-Shared pieces it uses: `components/ui/TermsModal` (the Terms gate's panel, with `agree` and
-`onCancel` for sign-up), `components/ui/Toast`, `lib/emailInput`, `lib/handoff.leaveTo`,
+Shared pieces it uses: `components/ui/legal/` (the tick boxes and the full-screen viewer, shared
+with the acceptance page) through `features/auth/components/SignUpTermsPopup`, `components/ui/Toast`, `lib/emailInput`, `lib/handoff.leaveTo`,
 `lib/apiClient.ApiError`. `/login` is an open path (`lib/hubPaths.ts` `OPEN_PATHS`): no cookie,
 no Terms gate.
 
