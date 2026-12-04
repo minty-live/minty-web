@@ -113,7 +113,7 @@ describe("Part 13 V-01: no raw colours in the source", () => {
       for (const file of sources(join(ROOT, dir))) {
         const rel = relative(ROOT, file).split(sep).join("/");
         if (SKIP_PATHS.some((p) => rel.startsWith(p))) continue;
-        let text = stripComments(readFileSync(file, "utf8"));
+        const text = stripComments(readFileSync(file, "utf8"));
         for (const match of text.matchAll(RAW)) {
           if (ALLOWED[rel]?.pattern.test(match[0])) continue;
           const line = text.slice(0, match.index).split("\n").length;
