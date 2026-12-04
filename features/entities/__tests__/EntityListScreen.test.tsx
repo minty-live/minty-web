@@ -86,7 +86,9 @@ describe("EntityListScreen", () => {
       card.getByRole("img", { name: "Bills module" }).querySelector("img")?.getAttribute("src"),
     ).toBe("/menu/payment-request.svg");
     // both module discs are drawn by their wash roles, so they deepen in Dark (2026-12-04)
-    expect(card.getByRole("img", { name: "Petty Cash module" })).toHaveClass("bg-module-pettycash-wash");
+    expect(card.getByRole("img", { name: "Petty Cash module" })).toHaveClass(
+      "bg-module-pettycash-wash",
+    );
     expect(card.getByRole("img", { name: "Bills module" })).toHaveClass("bg-module-payment-wash");
     expect(card.getByRole("img", { name: /^Last opened .+ by Olive Vine$/ })).toBeInTheDocument();
     // connected to Xero (2026-11-16): the badge names the organisation, on hover and to a reader

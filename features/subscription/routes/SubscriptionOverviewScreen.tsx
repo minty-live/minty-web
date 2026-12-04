@@ -59,7 +59,9 @@ export function SubscriptionOverviewScreen(args: UseBillingOverviewArgs) {
         />
       </PortalBack>
       <div className="rounded-[32px] bg-action-primary px-[54px] py-10">
-        <h1 className="text-[40px] font-bold leading-none text-action-on-primary">{OVERVIEW_TITLE}</h1>
+        <h1 className="text-[40px] font-bold leading-none text-action-on-primary">
+          {OVERVIEW_TITLE}
+        </h1>
       </div>
 
       {o.status === "error" ? (
