@@ -11,7 +11,6 @@
  * credits (the default) or a grant of tokens or reads (the user, 2026-12-02).
  */
 
-import { ErrorSummary } from "@minty/shared/ui";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
@@ -111,7 +110,6 @@ export function AiGrantDialog({
   const [loadError, setLoadError] = useState<string | null>(null);
   const [input, setInput] = useState<GrantInput>(EMPTY_GRANT);
   const [refused, setRefused] = useState<Partial<Record<GrantField, string>>>({});
-  const [attempt, setAttempt] = useState(0);
   const [busy, setBusy] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -222,9 +220,9 @@ export function AiGrantDialog({
     const keys = ORDER.filter((k) => problems[k]);
     if (keys.length) {
       setRefused(problems);
-      setAttempt((n) => n + 1);
-      if (keys.length === 1)
-        setTimeout(() => document.getElementById(FIELD_ID[keys[0]])?.focus(), 0);
+      // each problem says so under its field, and focus goes to the first (no summary at the
+      // top: owner, 2026-12-04)
+      setTimeout(() => document.getElementById(FIELD_ID[keys[0]])?.focus(), 0);
       return;
     }
     setBusy(true);
@@ -244,17 +242,13 @@ export function AiGrantDialog({
           : null;
       if (fields) {
         setRefused(fields);
-        setAttempt((n) => n + 1);
+        const first = ORDER.find((k) => fields[k]);
+        if (first) setTimeout(() => document.getElementById(FIELD_ID[first])?.focus(), 0);
       } else setFormError(message(err));
     } finally {
       setBusy(false);
     }
   }
-
-  const summary = ORDER.filter((k) => refused[k] && shown[k]).map((k) => ({
-    fieldId: FIELD_ID[k],
-    message: shown[k] as string,
-  }));
 
   // only the grants still running are listed (owner, 2026-11-20); used-up and ended ones wait
   // behind "Show past grants"
@@ -485,9 +479,6 @@ export function AiGrantDialog({
                 </div>
               </fieldset>
               <p className="-mt-2 text-sm text-text-secondary">{KIND_HINT[input.kind]}</p>
-              {summary.length > 1 ? (
-                <ErrorSummary items={summary} attempt={attempt} look="classic" />
-              ) : null}
               {input.kind === "credits" ? (
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                   <GrantNumber

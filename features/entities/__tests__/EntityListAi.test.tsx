@@ -565,6 +565,32 @@ describe("AI allowances on Select Company", () => {
     expect(asked.posts).toHaveLength(0);
   });
 
+  it("two problems: each says so under its field, no summary, focus on the first", async () => {
+    // owner, 2026-12-04: no summary box at the top - it repeated the lines under the fields
+    const asked = serve(SUPERUSER);
+    show();
+    await aiMode();
+    await userEvent.click(
+      rowOf(FIVE.name).getByRole("button", { name: `Manage the AI allowance of ${FIVE.name}` }),
+    );
+    await userEvent.click(await dialog().findByRole("radio", { name: "Tokens or reads" }));
+    const tokens = dialog().getByRole("textbox", { name: "Tokens" });
+    const days = dialog().getByRole("textbox", { name: "Ends after days (optional)" });
+    await userEvent.type(tokens, "lots");
+    await userEvent.type(days, "abc");
+    await userEvent.click(dialog().getByRole("button", { name: "Give grant" }));
+
+    expect(tokens).toHaveAccessibleDescription(
+      "Enter the tokens as a whole number from 1 to 10,000,000.",
+    );
+    expect(days).toHaveAccessibleDescription(
+      "Enter the days as a whole number from 1 to 3,650, or leave it empty for no end date.",
+    );
+    expect(dialog().queryByText(/details need a look/)).toBeNull();
+    await waitFor(() => expect(tokens).toHaveFocus());
+    expect(asked.posts).toHaveLength(0);
+  });
+
   it("gives a grant: the dialog and the company's row show it at once", async () => {
     const asked = serve(SUPERUSER);
     show();
