@@ -312,7 +312,7 @@ function CardMenu({
         aria-controls={menuId}
         aria-label={`${UPDATE_CARD} · ${row.title}`}
         data-attention={attention || undefined}
-        className={`h-[38px] w-[112px] rounded-lg border bg-white text-[13px] font-semibold hover:bg-surface-sunk ${
+        className={`h-[38px] w-[112px] rounded-lg border bg-surface-card text-[13px] font-semibold hover:bg-surface-sunk ${
           attention
             ? "border-action-danger text-status-danger-ink"
             : "border-border-default text-text-primary"
@@ -324,7 +324,7 @@ function CardMenu({
         <div
           id={menuId}
           role="menu"
-          className="absolute right-0 top-[44px] z-20 w-[164px] overflow-hidden rounded-xl border border-border-subtle bg-white py-2 shadow-[0px_8px_24px_0px_rgba(0,0,0,0.12)]"
+          className="absolute right-0 top-[44px] z-20 w-[164px] overflow-hidden rounded-xl border border-border-subtle bg-surface-raised py-2 shadow-[0px_8px_24px_0px_rgba(0,0,0,0.12)]"
         >
           {items.map((item) => (
             <button
@@ -364,7 +364,7 @@ function CardRowView({
       <CardBrandChip card={row.card} />
       {/* The phone first: the name on its own line, then the expiry, the chip and the menu
           wrapping under it - the same facts as the desktop's one row, never fewer. */}
-      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-3 rounded-xl border border-border-subtle bg-white px-4 py-4 shadow-[0px_2px_8px_0px_rgba(0,0,0,0.06)] sm:flex-nowrap sm:gap-6 sm:px-7">
+      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-3 rounded-xl border border-border-subtle bg-surface-card px-4 py-4 shadow-[0px_2px_8px_0px_rgba(0,0,0,0.06)] sm:flex-nowrap sm:gap-6 sm:px-7">
         <div className="min-w-0 basis-full sm:basis-auto sm:flex-1">
           <p className="text-[13px] text-text-muted">Payment Method</p>
           <p className="text-[15px] font-bold text-text-primary [overflow-wrap:anywhere] sm:truncate">
@@ -408,7 +408,7 @@ export function NoAccountPanel({ onOpen }: { onOpen: () => void }) {
       <button
         type="button"
         onClick={onOpen}
-        className="mt-2 h-[44px] w-[220px] rounded-lg bg-action-primary text-[15px] font-semibold text-white hover:opacity-90"
+        className="mt-2 h-[44px] w-[220px] rounded-lg bg-action-primary text-[15px] font-semibold text-action-on-primary hover:opacity-90"
       >
         {OPEN_BILLING_ACCOUNT}
       </button>
@@ -428,7 +428,7 @@ export function NoCardPanel({ onAdd }: { onAdd: () => void }) {
       <button
         type="button"
         onClick={onAdd}
-        className="mt-2 h-[44px] w-[220px] rounded-lg bg-action-primary text-[15px] font-semibold text-white hover:opacity-90"
+        className="mt-2 h-[44px] w-[220px] rounded-lg bg-action-primary text-[15px] font-semibold text-action-on-primary hover:opacity-90"
       >
         {ADD_A_PAYMENT_METHOD}
       </button>
@@ -493,7 +493,7 @@ export function PaymentMethodsPanel({
           <button
             type="button"
             onClick={onAdd}
-            className="h-[38px] shrink-0 whitespace-nowrap rounded-lg bg-action-primary px-5 text-[13px] font-semibold text-white hover:opacity-90"
+            className="h-[38px] shrink-0 whitespace-nowrap rounded-lg bg-action-primary px-5 text-[13px] font-semibold text-action-on-primary hover:opacity-90"
           >
             {ADD_PAYMENT_METHOD}
           </button>
@@ -619,7 +619,7 @@ export function InvoiceHistoryTable({
           <button
             type="button"
             onClick={onReload}
-            className="h-[44px] rounded-lg border border-border-default bg-white px-4 text-[15px] font-semibold text-text-link hover:bg-surface-sunk"
+            className="h-[44px] rounded-lg border border-border-default bg-surface-card px-4 text-[15px] font-semibold text-text-link hover:bg-surface-sunk"
           >
             Try again
           </button>
@@ -746,7 +746,7 @@ export function InvoiceHistoryTable({
                       disabled={retrying !== null}
                       aria-busy={retrying === inv.id || undefined}
                       aria-label={`${RETRY_PAYMENT}: invoice ${inv.reference}`}
-                      className="h-11 w-full whitespace-nowrap rounded-lg bg-action-danger px-5 text-[13px] font-semibold text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60 sm:h-[32px] sm:w-auto"
+                      className="h-11 w-full whitespace-nowrap rounded-lg bg-action-danger px-5 text-[13px] font-semibold text-action-on-danger hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60 sm:h-[32px] sm:w-auto"
                     >
                       {retrying === inv.id ? RETRYING : RETRY_PAYMENT}
                     </button>
@@ -790,7 +790,7 @@ export function InvoiceHistoryTable({
                 const size = Number(e.target.value);
                 if (isInvoicePageSize(size)) onPerPage(size);
               }}
-              className="h-8 rounded-md border border-border-default bg-white px-2 text-[13px] text-text-primary"
+              className="h-8 rounded-md border border-border-default bg-surface-card px-2 text-[13px] text-text-primary"
             >
               {INVOICE_PAGE_SIZES.map((size) => (
                 <option key={size} value={size}>
@@ -808,7 +808,7 @@ export function InvoiceHistoryTable({
               onClick={() => onPage(paging.page - 1)}
               disabled={paging.page <= 1}
               aria-label="Previous page"
-              className="h-8 w-8 rounded-md border border-border-default bg-white text-[15px] text-text-primary hover:bg-surface-sunk disabled:opacity-40"
+              className="h-8 w-8 rounded-md border border-border-default bg-surface-card text-[15px] text-text-primary hover:bg-surface-sunk disabled:opacity-40"
             >
               ‹
             </button>
@@ -817,7 +817,7 @@ export function InvoiceHistoryTable({
               onClick={() => onPage(paging.page + 1)}
               disabled={paging.page >= paging.pages}
               aria-label="Next page"
-              className="h-8 w-8 rounded-md border border-border-default bg-white text-[15px] text-text-primary hover:bg-surface-sunk disabled:opacity-40"
+              className="h-8 w-8 rounded-md border border-border-default bg-surface-card text-[15px] text-text-primary hover:bg-surface-sunk disabled:opacity-40"
             >
               ›
             </button>

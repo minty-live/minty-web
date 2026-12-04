@@ -295,7 +295,7 @@ export function SalesAccountsCard({
             <div
               key={key}
               className={`flex min-w-0 flex-col rounded-[16px] border transition-colors ${
-                on ? "border-set-edge bg-white" : "border-set-line bg-set-pill"
+                on ? "border-set-edge bg-surface-card" : "border-set-line bg-set-pill"
               }`}
             >
               <button
@@ -329,7 +329,7 @@ export function SalesAccountsCard({
                   </span>
                 </span>
                 <span
-                  className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-[1.5px] text-[18px] text-white ${on ? "border-border-selected bg-action-primary" : "border-set-edge bg-white"}`}
+                  className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-[1.5px] text-[18px] text-action-on-primary ${on ? "border-border-selected bg-action-primary" : "border-set-edge bg-surface-card"}`}
                 >
                   {on ? <Icon name="check" /> : null}
                 </span>

@@ -10,7 +10,7 @@ import type { Member, RoleOption } from "@/features/company-settings/api/company
 const TAG =
   "inline-flex shrink-0 items-center rounded-full bg-state-selected px-2 py-0.5 text-xs font-medium text-text-link";
 export const ROLE_SELECT =
-  "h-11 min-w-0 rounded-lg border border-border-input bg-white px-3 text-sm text-set-ink focus:border-border-focus focus:outline-none focus:ring-2 focus:ring-border-focus/25 disabled:bg-set-pill";
+  "h-11 min-w-0 rounded-lg border border-border-input bg-surface-card px-3 text-sm text-set-ink focus:border-border-focus focus:outline-none focus:ring-2 focus:ring-border-focus/25 disabled:bg-set-pill";
 
 export function MemberRow({
   member,

@@ -59,7 +59,7 @@ export function BillingPageScreen(args: UseBillingPageArgs) {
           <button
             type="button"
             onClick={b.reload}
-            className="rounded-lg border border-action-danger/30 bg-white px-4 py-1.5 font-semibold"
+            className="rounded-lg border border-action-danger/30 bg-surface-card px-4 py-1.5 font-semibold"
           >
             Try again
           </button>

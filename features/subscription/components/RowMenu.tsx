@@ -80,7 +80,7 @@ export function RowMenu({
         <ul
           id={menuId}
           role="menu"
-          className={`absolute right-0 z-30 w-[201px] rounded-[14px] bg-white py-2 shadow-[0px_2px_8px_0px_rgba(0,0,0,0.1)] ${
+          className={`absolute right-0 z-30 w-[201px] rounded-[14px] bg-surface-raised py-2 shadow-[0px_2px_8px_0px_rgba(0,0,0,0.1)] ${
             dropUp ? "bottom-full mb-1" : "top-full mt-1"
           }`}
         >

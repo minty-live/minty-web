@@ -74,10 +74,19 @@ our `@font-face`.
 Colours: `@minty/shared` `colors.css` roles only (owner 2026-11-18); no raw hex — `__tests__/no_raw_colours.test.ts`.
 The old names in `app/globals.css` (`--ink`, `--set-*`, `--action` ...) are aliases of those roles; new code
 uses the role utilities (`bg-action-primary`, `text-text-secondary`, `border-border-input`,
-`bg-status-danger-bg` ...). Two exceptions, each allow-listed in the test with its reason:
-`CardBrand.tsx` (card networks' colours) and `features/subscription/lib/stripeColours.ts` (Stripe's
-iframe cannot read CSS variables). ConfirmDialog's orange warning button (`#ea9713`) waits for the
-owner's choice of role.
+`bg-status-danger-bg` ...). One exception, allow-listed in the test with its reason: `CardBrand.tsx`
+(card networks' colours). ConfirmDialog's orange warning button (`#ea9713`) waits for the owner's
+choice of role.
+
+Dark (owner, 2026-12-04): Dark follows the device from launch - `colors.css` switches every role
+under `prefers-color-scheme: dark`, so a screen is dark wherever its roles are. No raw `white` or
+`black` either (the guard bans them): a card or input is `bg-surface-card`, a dialog, menu or tooltip
+`bg-surface-raised`, a page ground `bg-surface-page`, a PDF page `bg-surface-paper` (white in both),
+the frosted backdrop `bg-overlay-frost`, white ink on a fill `text-action-on-primary` (or
+`-on-danger`, `text-text-inverse` on the amber and info fills). The app has no dark block of its own.
+Stripe's iframe reads the live roles (`features/subscription/lib/stripeAppearance.ts` with
+`@minty/shared/stripeAppearance`'s `useStripeAppearance`), so its fields follow Dark too - "night"
+under our roles.
 
 Keep these current: when a route, a rule or a test named here changes, change the line that
 names it in the same commit. `subscriptions.md` §8 says which step fills which part; move a row

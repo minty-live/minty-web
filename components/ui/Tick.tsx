@@ -30,7 +30,7 @@ export function Tick({
     if (box.current) box.current.indeterminate = indeterminate;
   }, [indeterminate]);
   const GLYPH =
-    "pointer-events-none absolute inset-0 m-auto hidden h-3.5 w-3.5 fill-white peer-disabled:opacity-40";
+    "pointer-events-none absolute inset-0 m-auto hidden h-3.5 w-3.5 fill-action-on-primary peer-disabled:opacity-40";
   return (
     <span className="relative inline-flex h-5 w-5 shrink-0">
       <input
@@ -42,7 +42,7 @@ export function Tick({
         aria-busy={busy || undefined}
         aria-required={required || undefined}
         onChange={(e) => onChange(e.target.checked)}
-        className="peer m-0 h-5 w-5 cursor-pointer appearance-none rounded-[6px] border border-border-input bg-white checked:border-action-tick checked:bg-action-tick indeterminate:border-action-tick indeterminate:bg-action-tick focus:outline-none focus-visible:ring-2 focus-visible:ring-border-focus disabled:cursor-not-allowed disabled:opacity-40"
+        className="peer m-0 h-5 w-5 cursor-pointer appearance-none rounded-[6px] border border-border-input bg-surface-card checked:border-action-tick checked:bg-action-tick indeterminate:border-action-tick indeterminate:bg-action-tick focus:outline-none focus-visible:ring-2 focus-visible:ring-border-focus disabled:cursor-not-allowed disabled:opacity-40"
       />
       <svg
         aria-hidden="true"

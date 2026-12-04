@@ -222,7 +222,7 @@ export function SettingsRail({
 
   return (
     <>
-      <div className="sticky top-[var(--app-header-h)] z-30 -mx-4 bg-white px-4 py-1.5 shadow-[inset_0_-1px_0_var(--set-line)] sm:-mx-6 sm:px-6 lg:hidden">
+      <div className="sticky top-[var(--app-header-h)] z-30 -mx-4 bg-surface-page px-4 py-1.5 shadow-[inset_0_-1px_0_var(--set-line)] sm:-mx-6 sm:px-6 lg:hidden">
         <button
           ref={bar}
           type="button"
@@ -260,7 +260,7 @@ export function SettingsRail({
           role={open ? "dialog" : undefined}
           aria-modal={open ? true : undefined}
           aria-label={open ? "Settings menu" : undefined}
-          className="relative flex h-full w-full flex-col gap-2 overflow-y-auto bg-white px-4 pt-[calc(env(safe-area-inset-top,0px)+1rem)] pb-[calc(env(safe-area-inset-bottom,0px)+1.5rem)] sm:max-w-[360px] lg:sticky lg:top-[calc(var(--app-header-h)+1.5rem)] lg:h-auto lg:max-h-[calc(100dvh-var(--app-header-h)-3rem)] lg:max-w-none lg:p-0"
+          className="relative flex h-full w-full flex-col gap-2 overflow-y-auto bg-surface-page px-4 pt-[calc(env(safe-area-inset-top,0px)+1rem)] pb-[calc(env(safe-area-inset-bottom,0px)+1.5rem)] sm:max-w-[360px] lg:sticky lg:top-[calc(var(--app-header-h)+1.5rem)] lg:h-auto lg:max-h-[calc(100dvh-var(--app-header-h)-3rem)] lg:max-w-none lg:p-0"
         >
           <div className="flex items-center justify-between gap-2 lg:hidden">
             <p className="text-lg font-bold text-set-ink">Settings</p>

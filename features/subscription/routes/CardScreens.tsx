@@ -28,7 +28,7 @@ import {
 import { EXPIRY_INVALID, useAddCard, useEditCard } from "@/features/subscription/hooks/useCardForm";
 
 const SHEET =
-  "mx-auto flex w-full max-w-[490px] flex-col gap-4 rounded-xl border border-border-subtle bg-white px-7 py-6 shadow-[0px_2px_8px_0px_rgba(0,0,0,0.1)]";
+  "mx-auto flex w-full max-w-[490px] flex-col gap-4 rounded-xl border border-border-subtle bg-surface-card px-7 py-6 shadow-[0px_2px_8px_0px_rgba(0,0,0,0.1)]";
 const FIELD =
   "h-11 w-full rounded-lg border border-border-input px-3.5 text-[15px] text-text-primary outline-none focus:border-border-focus";
 const LABEL = "text-[13px] font-semibold text-text-primary";
@@ -173,14 +173,14 @@ export function EditCardScreen({
                 type="button"
                 onClick={edit.cancel}
                 disabled={edit.busy}
-                className="h-[44px] w-[104px] rounded-lg border border-border-default bg-white text-[15px] font-semibold text-text-primary hover:bg-surface-sunk disabled:opacity-60"
+                className="h-[44px] w-[104px] rounded-lg border border-border-default bg-surface-card text-[15px] font-semibold text-text-primary hover:bg-surface-sunk disabled:opacity-60"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={edit.busy || !edit.dirty}
-                className="h-[44px] w-[150px] rounded-lg bg-action-primary text-[15px] font-semibold text-white hover:opacity-90 disabled:opacity-60"
+                className="h-[44px] w-[150px] rounded-lg bg-action-primary text-[15px] font-semibold text-action-on-primary hover:opacity-90 disabled:opacity-60"
               >
                 {edit.busy ? "Saving…" : "Save changes"}
               </button>

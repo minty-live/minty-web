@@ -140,7 +140,7 @@ export function SheetFrame({
         // `m-auto`, not only the overlay's centring: a sheet taller than the window then scrolls
         // from its top instead of being cut off above it. Translate only, never scale - Stripe
         // measures the box it mounts into.
-        className={`relative m-auto w-full rounded-2xl bg-white shadow-[0_16px_44px_rgba(22,32,46,0.16)] transition-[opacity,translate] duration-[180ms] ease-[cubic-bezier(0.16,1,0.3,1)] starting:translate-y-2 starting:opacity-0 motion-reduce:transition-none ${SIZE[size]}`}
+        className={`relative m-auto w-full rounded-2xl bg-surface-raised shadow-[0_16px_44px_rgba(22,32,46,0.16)] transition-[opacity,translate] duration-[180ms] ease-[cubic-bezier(0.16,1,0.3,1)] starting:translate-y-2 starting:opacity-0 motion-reduce:transition-none ${SIZE[size]}`}
       >
         {(title || onClose) && (
           <div className="mb-[22px] flex items-start gap-3">
@@ -245,7 +245,7 @@ export function SheetRow({
   return (
     <li>
       <label
-        className={`flex min-h-[95px] items-center gap-[18px] rounded-xl bg-white px-5 py-3.5 outline-2 -outline-offset-2 transition-[box-shadow,outline-color] duration-150 max-[560px]:flex-wrap max-[560px]:gap-3.5 max-[560px]:px-4 ${
+        className={`flex min-h-[95px] items-center gap-[18px] rounded-xl bg-surface-card px-5 py-3.5 outline-2 -outline-offset-2 transition-[box-shadow,outline-color] duration-150 max-[560px]:flex-wrap max-[560px]:gap-3.5 max-[560px]:px-4 ${
           checked
             ? "shadow-[0_2px_10px_rgba(79,199,199,0.18)] outline-border-selected"
             : "shadow-[0_2px_8px_rgba(0,0,0,0.1)] outline-transparent"
@@ -264,7 +264,7 @@ export function SheetRow({
           checked={checked}
           disabled={disabled}
           onChange={() => onSelect(value)}
-          className="size-5 flex-none cursor-pointer appearance-none rounded-full border-2 border-border-default bg-white transition-[border-color,border-width] duration-150 checked:border-[6px] checked:border-border-selected focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus disabled:cursor-not-allowed"
+          className="size-5 flex-none cursor-pointer appearance-none rounded-full border-2 border-border-default bg-surface-card transition-[border-color,border-width] duration-150 checked:border-[6px] checked:border-border-selected focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus disabled:cursor-not-allowed"
         />
         {leading}
         <span className="flex min-w-0 flex-col gap-[5px]">

@@ -10,7 +10,7 @@ import { SHEET_INPUT_BAD } from "@/components/ui/sheetClasses";
 export { SHEET_INPUT_BAD as SETTINGS_INPUT_BAD };
 
 export const SETTINGS_INPUT =
-  "block min-h-11 w-full rounded-[12px] border bg-white px-3.5 py-3 text-[14.5px] text-set-ink transition-[border-color,box-shadow] duration-150 focus:!outline-none disabled:cursor-not-allowed disabled:bg-set-pill";
+  "block min-h-11 w-full rounded-[12px] border bg-surface-card px-3.5 py-3 text-[14.5px] text-set-ink transition-[border-color,box-shadow] duration-150 focus:!outline-none disabled:cursor-not-allowed disabled:bg-set-pill";
 /**
  * Focus is the teal edge alone - no glow and no ring outside it - as onboarding's `.field
  * input:focus` (the user, 2026-11-27). The ring is the app's unlayered `:focus-visible` rule

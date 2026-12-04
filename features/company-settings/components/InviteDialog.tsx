@@ -64,7 +64,7 @@ export function InviteDialog({
       busy={busy}
       onDismiss={onClose}
       dismissLabel="Close"
-      className="max-w-[440px] rounded-[20px] bg-white p-6 shadow-xl sm:p-8"
+      className="max-w-[440px] rounded-[20px] bg-surface-raised p-6 shadow-xl sm:p-8"
     >
       <h2 id={titleId} className="text-[22px] font-bold text-set-ink">
         Invite someone

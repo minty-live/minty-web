@@ -242,7 +242,7 @@ function Row({
           onChange={(e) => {
             if (e.target.value !== GUESS) onPick(e.target.value || null);
           }}
-          className={`block min-h-11 w-full appearance-none rounded-[12px] border bg-white py-2 pr-10 pl-3 text-[13.5px] text-set-ink transition-[border-color,box-shadow] focus:outline-none disabled:cursor-not-allowed disabled:bg-set-pill md:min-h-9 ${needed || guess ? "border-status-warning-ink focus:shadow-[0_0_0_3px_rgba(232,161,58,0.2)]" : SETTINGS_INPUT_OK} ${picked ? "" : "text-set-mute"}`}
+          className={`block min-h-11 w-full appearance-none rounded-[12px] border bg-surface-card py-2 pr-10 pl-3 text-[13.5px] text-set-ink transition-[border-color,box-shadow] focus:outline-none disabled:cursor-not-allowed disabled:bg-set-pill md:min-h-9 ${needed || guess ? "border-status-warning-ink focus:shadow-[0_0_0_3px_rgba(232,161,58,0.2)]" : SETTINGS_INPUT_OK} ${picked ? "" : "text-set-mute"}`}
         >
           <option value="">{MATCH_COPY.choose}</option>
           {guessed ? (
@@ -607,7 +607,7 @@ function FullMatching({ company }: { company: { id: string; name: string } }) {
       {contactsOnly ? (
         <section
           role="alert"
-          className="flex flex-col gap-3 rounded-[14px] border border-set-edge bg-white p-5"
+          className="flex flex-col gap-3 rounded-[14px] border border-set-edge bg-surface-card p-5"
         >
           <p className="text-[14.5px] text-set-ink">{MATCH_COPY.failedNote}</p>
           <div className="flex flex-wrap gap-3">
@@ -670,7 +670,7 @@ function FullMatching({ company }: { company: { id: string; name: string } }) {
             .map((group) => (
               <section
                 key={group.key}
-                className="min-w-0 rounded-[14px] border border-set-edge bg-white"
+                className="min-w-0 rounded-[14px] border border-set-edge bg-surface-card"
               >
                 <h3 className="border-b border-set-line px-4 pt-4 pb-1.5 text-[12.5px] font-medium text-set-mute">
                   {group.title}
@@ -751,7 +751,7 @@ function FullMatching({ company }: { company: { id: string; name: string } }) {
             ) : null}
           </section>
 
-          <section className="min-w-0 overflow-hidden rounded-[14px] border border-set-edge bg-white">
+          <section className="min-w-0 overflow-hidden rounded-[14px] border border-set-edge bg-surface-card">
             <div className="hidden border-b border-set-line px-4 py-2.5 text-[12px] font-semibold uppercase tracking-wide text-set-mute md:flex">
               <span className="flex-1">{MATCH_COPY.minty}</span>
               <span className="w-[44%]">{MATCH_COPY.xero}</span>
@@ -881,7 +881,7 @@ function FullMatching({ company }: { company: { id: string; name: string } }) {
           className="fixed inset-0 z-[210] flex items-center justify-center bg-overlay-scrim p-4"
           role="status"
         >
-          <div className="flex flex-col items-center gap-3 rounded-[16px] bg-white px-8 py-6 text-[14.5px] font-medium text-set-ink">
+          <div className="flex flex-col items-center gap-3 rounded-[16px] bg-surface-raised px-8 py-6 text-[14.5px] font-medium text-set-ink">
             <span className="material-symbols-outlined animate-spin text-set-tab" aria-hidden>
               progress_activity
             </span>
@@ -897,7 +897,7 @@ function Frame({ back, children }: { back: string; children: React.ReactNode }) 
   return (
     // One scroll: the document's (the header is sticky). The settings pages' own scroll box, copied
     // here at first, drew a second scroll bar beside the page's.
-    <div className="flex min-h-dvh min-w-0 max-w-full flex-col bg-white">
+    <div className="flex min-h-dvh min-w-0 max-w-full flex-col bg-surface-page">
       {/* Back = Integration, always: "where the person came from" was Xero's sign-in landing here. */}
       <AppHeader title="Connect to Xero" back={{ href: back, label: "Back", direct: true }} />
       <main className="flex min-w-0 flex-1 flex-col pb-[env(safe-area-inset-bottom,0px)]">

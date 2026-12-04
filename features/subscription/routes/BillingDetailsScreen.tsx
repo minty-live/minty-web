@@ -40,7 +40,7 @@ export function BillingDetailsScreen({
           <button
             type="button"
             onClick={d.back}
-            className="rounded-lg border border-action-danger/30 bg-white px-4 py-1.5 font-semibold"
+            className="rounded-lg border border-action-danger/30 bg-surface-card px-4 py-1.5 font-semibold"
           >
             Go Back
           </button>

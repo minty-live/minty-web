@@ -29,7 +29,7 @@ export function TransferRequestCard({
       <button
         type="button"
         onClick={() => onReview(transfer)}
-        className="h-[58px] rounded-[24px] bg-action-primary px-6 text-xl font-bold text-white hover:opacity-90"
+        className="h-[58px] rounded-[24px] bg-action-primary px-6 text-xl font-bold text-action-on-primary hover:opacity-90"
       >
         Review and accept
       </button>

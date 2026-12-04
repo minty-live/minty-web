@@ -79,7 +79,7 @@ export function ModuleCardShell({
       <div
         className="relative flex h-[360px] w-full flex-col items-center overflow-hidden rounded-[20px]"
         style={{
-          background: `linear-gradient(150deg, color-mix(in oklab, ${art.accent} 12%, white), white 65%)`,
+          background: `linear-gradient(150deg, color-mix(in oklab, ${art.accent} 12%, var(--color-surface-card)), var(--color-surface-card) 65%)`,
         }}
       >
         <div className="flex min-h-0 w-full flex-auto items-center justify-center px-5 pt-5">
@@ -115,7 +115,7 @@ export function ModuleCardShell({
           {footer !== undefined && <div className="mt-2 flex h-[26px] items-center">{footer}</div>}
         </div>
         {/* The description, over the whole card on hover. Inert, so a click lands on the card. */}
-        <div className="pointer-events-none absolute inset-0 z-[2] flex translate-y-2 flex-col justify-center gap-2.5 bg-white/95 p-7 text-center opacity-0 transition-[opacity,transform] duration-200 group-hover:translate-y-0 group-hover:opacity-100 motion-reduce:transition-none">
+        <div className="pointer-events-none absolute inset-0 z-[2] flex translate-y-2 flex-col justify-center gap-2.5 bg-surface-card/95 p-7 text-center opacity-0 transition-[opacity,transform] duration-200 group-hover:translate-y-0 group-hover:opacity-100 motion-reduce:transition-none">
           <p aria-hidden className="text-xl font-bold tracking-[-0.01em] text-text-primary">
             {name}
           </p>

@@ -59,7 +59,7 @@ export function InvoicePreviewDialog({
       busy={false}
       onDismiss={onClose}
       dismissLabel="Close preview"
-      className="flex max-h-[min(92dvh,1180px)] w-full max-w-[860px] flex-col overflow-hidden rounded-[20px] bg-white shadow-[0px_4px_8px_0px_rgba(15,23,42,0.08),0px_12px_32px_0px_rgba(0,0,0,0.1)]"
+      className="flex max-h-[min(92dvh,1180px)] w-full max-w-[860px] flex-col overflow-hidden rounded-[20px] bg-surface-raised shadow-[0px_4px_8px_0px_rgba(15,23,42,0.08),0px_12px_32px_0px_rgba(0,0,0,0.1)]"
     >
       <div className="flex shrink-0 items-center justify-between gap-4 border-b border-border-subtle px-6 py-4">
         <h2 id={titleId} className="min-w-0 truncate text-[17px] font-bold text-text-primary">

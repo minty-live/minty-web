@@ -36,7 +36,7 @@ import {
 import { ACCOUNTS_LOAD_FAILED, CHOOSE_ACCOUNT } from "@/features/subscription/lib/billingAccounts";
 
 const CARD =
-  "rounded-xl border border-border-subtle bg-white px-10 py-9 shadow-[0px_2px_8px_0px_rgba(0,0,0,0.06)]";
+  "rounded-xl border border-border-subtle bg-surface-card px-10 py-9 shadow-[0px_2px_8px_0px_rgba(0,0,0,0.06)]";
 
 /**
  * The first card: ONE billing account at a glance - its name as "Bill to", the payer's next
@@ -247,7 +247,7 @@ export function SubscriptionOverviewCard({
       <button
         type="button"
         onClick={onManage}
-        className="mx-auto h-[52px] w-[240px] rounded-[26px] bg-action-primary text-[15px] font-bold text-white hover:opacity-90"
+        className="mx-auto h-[52px] w-[240px] rounded-[26px] bg-action-primary text-[15px] font-bold text-action-on-primary hover:opacity-90"
       >
         {MANAGE_SUBSCRIPTION}
       </button>

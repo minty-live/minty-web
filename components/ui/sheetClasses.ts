@@ -23,7 +23,7 @@ export const SHEET_REQUIRED = "text-status-danger-ink";
 export const SHEET_FIELD = "mb-3.5";
 /** `.billing-input` - matched to the Stripe fields below it (`STRIPE_APPEARANCE`). */
 export const SHEET_INPUT =
-  "block h-11 w-full rounded-lg border bg-white px-3.5 py-3 text-[14px] text-text-primary transition-[border-color,box-shadow] duration-150 placeholder:text-text-muted focus:outline-none disabled:cursor-not-allowed disabled:bg-surface-sunk";
+  "block h-11 w-full rounded-lg border bg-surface-card px-3.5 py-3 text-[14px] text-text-primary transition-[border-color,box-shadow] duration-150 placeholder:text-text-muted focus:outline-none disabled:cursor-not-allowed disabled:bg-surface-sunk";
 export const SHEET_INPUT_OK =
   "border-border-input focus:border-border-focus focus:shadow-[0_0_0_3px_rgba(79,199,199,0.18)]";
 /** `.billing-input.is-invalid` - the border AND the message under it; colour alone is no signal. */

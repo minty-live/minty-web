@@ -99,7 +99,7 @@ function XeroBadge({ row }: { row: EntityRow }) {
         />
       </span>
       <span
-        className="pointer-events-none absolute bottom-full right-0 z-20 mb-2 hidden w-max max-w-[16rem] rounded-lg border border-border-default bg-white px-3 py-1.5 text-right shadow-md group-hover:block"
+        className="pointer-events-none absolute bottom-full right-0 z-20 mb-2 hidden w-max max-w-[16rem] rounded-lg border border-border-default bg-surface-raised px-3 py-1.5 text-right shadow-md group-hover:block"
         aria-hidden
       >
         <span className="block break-words text-[12px] leading-snug text-text-muted">
@@ -134,7 +134,7 @@ function LastOpened({ row }: { row: EntityRow }) {
         <ClockGlyph />
       </span>
       <span
-        className="pointer-events-none absolute bottom-full right-0 z-20 mb-2 hidden whitespace-nowrap rounded-lg border border-border-default bg-white px-3 py-1.5 text-right shadow-md group-hover:block"
+        className="pointer-events-none absolute bottom-full right-0 z-20 mb-2 hidden whitespace-nowrap rounded-lg border border-border-default bg-surface-raised px-3 py-1.5 text-right shadow-md group-hover:block"
         aria-hidden
       >
         <span className="block text-[12px] leading-snug text-text-muted">{when}</span>
@@ -184,8 +184,14 @@ function CompanyBadges({ row }: { row: EntityRow }) {
         </span>
       ) : null}
       {row.modules.includes("PAYMENT_REQUEST") ? (
-        // The sidebar's Payment Request icon (@minty/shared SideMenu), its own disc included.
-        <span className="inline-flex h-7 w-7" role="img" title="Bills" aria-label="Bills module">
+        // The sidebar's Payment Request icon (@minty/shared SideMenu) on its wash disc - drawn
+        // here, not in the SVG, so it deepens in Dark like Petty Cash's (2026-12-04).
+        <span
+          className="inline-flex h-7 w-7 rounded-full bg-module-payment-wash"
+          role="img"
+          title="Bills"
+          aria-label="Bills module"
+        >
           <Image
             className="h-7 w-7"
             src="/menu/payment-request.svg"
@@ -206,7 +212,7 @@ function ManageCard({ row, onArchive }: { row: EntityRow; onArchive?: (row: Enti
   return (
     <li className="relative">
       <SetupPill row={row} />
-      <div className="flex min-h-[56px] w-full flex-wrap items-center justify-between gap-2 rounded-[12px] border border-border-subtle bg-white px-4 py-3 font-semibold text-text-primary shadow-md">
+      <div className="flex min-h-[56px] w-full flex-wrap items-center justify-between gap-2 rounded-[12px] border border-border-subtle bg-surface-card px-4 py-3 font-semibold text-text-primary shadow-md">
         {/* The browsing row's layout (owner, 2026-11-19): the name, then its badges - which move
             up when the name needs the width - and Archive at the end. */}
         <span className="flex min-w-0 flex-1 flex-wrap-reverse items-center gap-x-2 gap-y-1">
@@ -251,7 +257,7 @@ function AiCard({
   return (
     <li className="relative">
       <SetupPill row={row} />
-      <div className="flex min-h-[56px] w-full flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-[12px] border border-border-subtle bg-white px-4 py-3 text-text-primary shadow-md">
+      <div className="flex min-h-[56px] w-full flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-[12px] border border-border-subtle bg-surface-card px-4 py-3 text-text-primary shadow-md">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap-reverse items-center gap-x-2 gap-y-1">
             <span className="min-w-0 break-words text-[17px] font-semibold">{row.name}</span>
@@ -282,7 +288,7 @@ function AiCard({
           onClick={() => onManage(row)}
           aria-label={`Manage the AI allowance of ${row.name}`}
           title="Manage AI allowance"
-          className="inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-[12px] border border-border-default bg-white text-text-primary transition-colors hover:bg-surface-sunk focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus"
+          className="inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-[12px] border border-border-default bg-surface-card text-text-primary transition-colors hover:bg-surface-sunk focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus"
         >
           <span className="material-symbols-outlined" aria-hidden>
             tune
@@ -314,7 +320,7 @@ function ArchivedCard({
           </span>
         ) : null}
       </span>
-      <div className="flex min-h-[56px] w-full flex-wrap items-center justify-between gap-2 rounded-[12px] border border-border-subtle bg-white px-4 py-3 font-semibold text-text-muted shadow-md">
+      <div className="flex min-h-[56px] w-full flex-wrap items-center justify-between gap-2 rounded-[12px] border border-border-subtle bg-surface-card px-4 py-3 font-semibold text-text-muted shadow-md">
         <span className="min-w-0 flex-1 truncate text-[17px]">{row.name}</span>
         {onRestore ? (
           <button
@@ -356,7 +362,7 @@ export function EntityCard({
       <SetupPill row={row} />
       <a
         href={enterHref(row)}
-        className="grid min-h-[56px] w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 rounded-[12px] border border-border-subtle bg-white px-4 py-3 font-semibold text-text-primary shadow-md transition-[background-color,transform,box-shadow] hover:-translate-y-0.5 hover:bg-surface-sunk hover:shadow-lg"
+        className="grid min-h-[56px] w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 rounded-[12px] border border-border-subtle bg-surface-card px-4 py-3 font-semibold text-text-primary shadow-md transition-[background-color,transform,box-shadow] hover:-translate-y-0.5 hover:bg-surface-sunk hover:shadow-lg"
       >
         {/* Owner, 2026-11-16: one row while the whole name fits beside the badges; a name too
             long for that goes lower left (whole, wrapped, never cut short), the badges top right

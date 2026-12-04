@@ -43,9 +43,9 @@ export const ACCEPTANCE_COPY = {
 } as const;
 
 const PRIMARY =
-  "inline-flex min-h-12 w-full items-center justify-center rounded-lg bg-action-primary px-5 text-[15px] font-semibold text-white transition-colors hover:bg-action-primary-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus disabled:cursor-not-allowed disabled:bg-action-disabled disabled:text-text-disabled";
+  "inline-flex min-h-12 w-full items-center justify-center rounded-lg bg-action-primary px-5 text-[15px] font-semibold text-action-on-primary transition-colors hover:bg-action-primary-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus disabled:cursor-not-allowed disabled:bg-action-disabled disabled:text-text-disabled";
 const GHOST =
-  "inline-flex min-h-12 w-full items-center justify-center rounded-lg border border-border-default bg-white px-5 text-[15px] font-semibold text-text-primary transition-colors hover:bg-surface-sunk focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus";
+  "inline-flex min-h-12 w-full items-center justify-center rounded-lg border border-border-default bg-surface-card px-5 text-[15px] font-semibold text-text-primary transition-colors hover:bg-surface-sunk focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus";
 
 export type AcceptancePageProps = {
   owed: OwedTerms;
@@ -111,7 +111,7 @@ export function AcceptancePage({
     <main className="flex min-h-dvh justify-center bg-surface-canvas px-4 py-6 sm:py-16">
       <section
         aria-labelledby={titleId}
-        className="flex h-fit w-full max-w-[560px] flex-col gap-5 rounded-2xl border border-border-subtle bg-white p-6 sm:p-10"
+        className="flex h-fit w-full max-w-[560px] flex-col gap-5 rounded-2xl border border-border-subtle bg-surface-card p-6 sm:p-10"
       >
         <div className="flex flex-col gap-2">
           <h1 id={titleId} className="text-[20px] font-bold leading-tight text-text-primary">

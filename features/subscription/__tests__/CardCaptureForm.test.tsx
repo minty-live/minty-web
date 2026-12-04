@@ -4,7 +4,7 @@
 // card (a second Save must not confirm it again), the busy signal the sheet holds itself open
 // on, and the two looks: the billing page's, and onboarding's 01-D in the billing-account sheet.
 
-import { render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -266,7 +266,29 @@ describe("CardCaptureForm", () => {
     expect(await screen.findByRole("button", { name: "Save" })).toBeInTheDocument();
     expect(screen.getByText(/first payment method on your billing account/)).toBeInTheDocument();
     expect(screen.queryByText("Payment method")).toBeNull();
-    expect(fake.options.at(-1)).toEqual({ clientSecret: "seti_1_secret" });
+    expect(fake.options.at(-1)).toEqual({
+      clientSecret: "seti_1_secret",
+      appearance: { theme: "stripe" },
+    });
+  });
+
+  it("in Dark both looks take Stripe's night, on the card's own surface (owner, 2026-12-04)", async () => {
+    document.documentElement.setAttribute("data-theme", "dark");
+    try {
+      render(<CardCaptureForm handle={HANDLE} firstCard onSaved={onSaved} onCancel={vi.fn()} />);
+      expect(await screen.findByRole("button", { name: "Save" })).toBeInTheDocument();
+      expect(fake.options.at(-1)).toMatchObject({
+        appearance: { theme: "night", variables: { colorBackground: "#ffffff" } },
+      });
+      cleanup();
+      sheet({});
+      expect(fake.options.at(-1)).toMatchObject({
+        appearance: { theme: "night", variables: { colorText: "#16202e" } },
+      });
+    } finally {
+      cleanup();
+      document.documentElement.removeAttribute("data-theme");
+    }
   });
 
   it("no billing account to put the card on: Save is refused before Stripe or Minty is touched", async () => {

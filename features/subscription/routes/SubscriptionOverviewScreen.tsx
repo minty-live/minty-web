@@ -59,7 +59,7 @@ export function SubscriptionOverviewScreen(args: UseBillingOverviewArgs) {
         />
       </PortalBack>
       <div className="rounded-[32px] bg-action-primary px-[54px] py-10">
-        <h1 className="text-[40px] font-bold leading-none text-white">{OVERVIEW_TITLE}</h1>
+        <h1 className="text-[40px] font-bold leading-none text-action-on-primary">{OVERVIEW_TITLE}</h1>
       </div>
 
       {o.status === "error" ? (
@@ -71,7 +71,7 @@ export function SubscriptionOverviewScreen(args: UseBillingOverviewArgs) {
           <button
             type="button"
             onClick={o.reload}
-            className="rounded-lg border border-action-danger/30 bg-white px-4 py-1.5 font-semibold"
+            className="rounded-lg border border-action-danger/30 bg-surface-card px-4 py-1.5 font-semibold"
           >
             Try again
           </button>

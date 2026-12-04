@@ -43,7 +43,7 @@ function BackButton({ label = BACK_TO_LIST, onBack }: { label?: string; onBack: 
     <button
       type="button"
       onClick={onBack}
-      className="h-[66px] w-[368px] max-w-full rounded-[24px] bg-brand-primary text-xl font-bold text-white hover:opacity-90"
+      className="h-[66px] w-[368px] max-w-full rounded-[24px] bg-brand-primary text-xl font-bold text-action-on-primary hover:opacity-90"
     >
       {label}
     </button>
@@ -88,7 +88,7 @@ export function ChangeResultRow({
       ref={ref}
       data-entity={entity.entity_id}
       data-result={result.kind}
-      className="scroll-mt-[var(--list-sticky-top)] flex flex-col gap-6 rounded-xl bg-white px-4 pb-6 pt-6 shadow-[0px_2px_8px_0px_rgba(0,0,0,0.1)] sm:gap-8 sm:px-8 sm:pb-8 sm:pt-10"
+      className="scroll-mt-[var(--list-sticky-top)] flex flex-col gap-6 rounded-xl bg-surface-card px-4 pb-6 pt-6 shadow-[0px_2px_8px_0px_rgba(0,0,0,0.1)] sm:gap-8 sm:px-8 sm:pb-8 sm:pt-10"
     >
       <div className="flex items-center justify-between gap-4">
         <h3 className="min-w-0 truncate text-xl font-bold text-text-primary sm:text-[25px]">
@@ -178,7 +178,7 @@ export function ChangeResultPage({
       aria-label={result.hero ?? result.headline.text}
       data-result={result.kind}
       data-entity={entity.entity_id}
-      className="relative rounded-xl bg-white px-5 pb-10 pt-14 shadow-[0px_2px_8px_0px_rgba(0,0,0,0.1)] sm:px-8 sm:pb-16"
+      className="relative rounded-xl bg-surface-card px-5 pb-10 pt-14 shadow-[0px_2px_8px_0px_rgba(0,0,0,0.1)] sm:px-8 sm:pb-16"
     >
       <div className="absolute right-4 top-4 sm:right-8 sm:top-8">
         <RowMenu entityName={entity.entity_name} items={menu} onSelect={onMenu} />

@@ -183,7 +183,7 @@ function UnderCard({
         onClick={() => on.onStartTrial(module.code)}
         disabled={disabled}
         aria-label={`Start Free Trial · ${module.name}`}
-        className="h-[50px] w-full max-w-[195px] rounded-full bg-action-primary text-xl font-bold text-white hover:opacity-90 disabled:opacity-60"
+        className="h-[50px] w-full max-w-[195px] rounded-full bg-action-primary text-xl font-bold text-action-on-primary hover:opacity-90 disabled:opacity-60"
       >
         Start Free Trial
       </button>
@@ -201,8 +201,8 @@ function UnderCard({
       onClick={() => on.onTick(module.code)}
       className={
         ticked
-          ? "flex size-10 items-center justify-center rounded-lg bg-action-primary text-white"
-          : "size-[34px] rounded-[9px] border-2 border-border-input bg-white"
+          ? "flex size-10 items-center justify-center rounded-lg bg-action-primary text-action-on-primary"
+          : "size-[34px] rounded-[9px] border-2 border-border-input bg-surface-card"
       }
     >
       {ticked && <Icon name="check" size={24} strokeWidth={3} />}
@@ -272,7 +272,7 @@ function Block({ block, card }: { block: SummaryBlock; card?: boolean }) {
   return (
     <div
       className={`flex flex-col gap-4 ${
-        card ? "rounded-xl bg-white p-5 shadow-[0px_2px_8px_0px_rgba(0,0,0,0.1)]" : ""
+        card ? "rounded-xl bg-surface-card p-5 shadow-[0px_2px_8px_0px_rgba(0,0,0,0.1)]" : ""
       }`}
     >
       <p className="whitespace-pre-line text-[15px] text-text-secondary">
@@ -292,7 +292,7 @@ function CalculatingPanel() {
       aria-label="Subscription Summary"
       aria-busy
       data-calculating
-      className={`${PANEL_PLACE} flex min-h-[300px] w-full flex-col items-center justify-center gap-6 rounded-xl bg-white p-5 shadow-[0px_2px_8px_0px_rgba(0,0,0,0.1)] sm:p-8 lg:min-h-[469px]`}
+      className={`${PANEL_PLACE} flex min-h-[300px] w-full flex-col items-center justify-center gap-6 rounded-xl bg-surface-card p-5 shadow-[0px_2px_8px_0px_rgba(0,0,0,0.1)] sm:p-8 lg:min-h-[469px]`}
     >
       <p role="status" className="text-xl font-bold text-text-link">
         {CALCULATING}
@@ -324,7 +324,7 @@ function SummaryPanel({
     <section
       aria-label="Subscription Summary"
       className={`${PANEL_PLACE} flex w-full min-w-0 flex-col gap-6 rounded-xl p-5 shadow-[0px_2px_8px_0px_rgba(0,0,0,0.1)] sm:p-8 ${
-        changing ? "bg-surface-canvas" : "bg-white"
+        changing ? "bg-surface-canvas" : "bg-surface-card"
       }`}
     >
       <h3 className="text-xl font-bold text-text-primary">Subscription Summary</h3>
@@ -394,7 +394,7 @@ function SummaryPanel({
           <button
             type="button"
             onClick={() => onActivate(view.pendingChange!)}
-            className="h-14 rounded-2xl bg-action-primary text-lg font-bold sm:h-[66px] sm:text-xl text-white hover:opacity-90"
+            className="h-14 rounded-2xl bg-action-primary text-lg font-bold sm:h-[66px] sm:text-xl text-action-on-primary hover:opacity-90"
           >
             {ACTIVATE_SUBSCRIPTION}
           </button>
@@ -402,7 +402,7 @@ function SummaryPanel({
           <button
             type="button"
             onClick={() => onConfirmChange(view.pendingChange!)}
-            className="h-14 rounded-2xl bg-action-primary text-lg font-bold sm:h-[66px] sm:text-xl text-white hover:opacity-90"
+            className="h-14 rounded-2xl bg-action-primary text-lg font-bold sm:h-[66px] sm:text-xl text-action-on-primary hover:opacity-90"
           >
             {CONFIRM_CHANGE}
           </button>
@@ -450,7 +450,7 @@ export function SubscriptionSummaryRow({
       ref={ref}
       data-entity={entity.entity_id}
       data-open
-      className="scroll-mt-[var(--list-sticky-top)] flex flex-col gap-6 rounded-xl bg-white px-4 pb-6 pt-6 shadow-[0px_2px_8px_0px_rgba(0,0,0,0.1)] sm:gap-8 sm:px-8 sm:pb-8 sm:pt-10"
+      className="scroll-mt-[var(--list-sticky-top)] flex flex-col gap-6 rounded-xl bg-surface-card px-4 pb-6 pt-6 shadow-[0px_2px_8px_0px_rgba(0,0,0,0.1)] sm:gap-8 sm:px-8 sm:pb-8 sm:pt-10"
     >
       {/*
         The strip is the click target, not the whole `<li>`: the panel below holds the cards and
@@ -511,7 +511,7 @@ export function SubscriptionSummaryRow({
             <p className="flex items-center gap-2 text-xs text-status-info-ink">
               <span
                 aria-hidden
-                className="flex size-6 shrink-0 items-center justify-center rounded-full bg-status-info-ink text-white"
+                className="flex size-6 shrink-0 items-center justify-center rounded-full bg-status-info-ink text-text-inverse"
               >
                 <Icon name="info" size={16} />
               </span>

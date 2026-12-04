@@ -37,7 +37,7 @@ export function SettingsPage({
   return (
     // One scroll: the document's, under the sticky header (owner, 2026-11-12). The frame used to lock
     // the window and scroll inside <main>, so a long list drew a second scroll bar beside it.
-    <div className="flex min-h-dvh min-w-0 max-w-full flex-col bg-white">
+    <div className="flex min-h-dvh min-w-0 max-w-full flex-col bg-surface-page">
       <AppHeader
         title="Settings"
         back={settingsBackLink(company.id)}

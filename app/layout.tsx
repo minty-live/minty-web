@@ -9,6 +9,7 @@ import { ToastProvider } from "@/components/ui/Toast";
 import { ProfilePanel } from "@/features/profile";
 import { SubscriptionsOverviewCard } from "@/features/subscription";
 
+import { ThemeScript } from "@minty/shared/theme";
 import { SessionExpiredHost } from "@minty/shared/ui";
 import "./globals.css";
 
@@ -42,7 +43,12 @@ export const metadata: Metadata = {
 // (drawn only for someone signed in).
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={`${inter.variable} ${jakarta.variable}`}>
+    <html lang="en" className={`${inter.variable} ${jakarta.variable}`} suppressHydrationWarning>
+      {/* The theme - Auto (the device), Light or Dark, from the sidebar's button - drawn before the
+          first paint so Dark never flashes white (@minty/shared/theme). */}
+      <head>
+        <ThemeScript />
+      </head>
       <body className="m-0 min-w-0 overflow-x-clip antialiased">
         <ToastProvider>
           <SidebarProvider

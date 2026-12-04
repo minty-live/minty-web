@@ -131,7 +131,7 @@ function Row({ row, focused, on }: { row: SubscriptionRow; focused: boolean; on:
         if (!fromControl(e)) on.onToggle(row.entity);
       }}
       className={`${LIST_GRID} ${LIST_ROW} cursor-pointer shadow-[0px_2px_8px_0px_rgba(0,0,0,0.1)] ${
-        suspended ? "bg-surface-sunk" : "bg-white"
+        suspended ? "bg-surface-sunk" : "bg-surface-card"
       } ${focused ? "ring-2 ring-border-focus" : ""}`}
     >
       {/* The closed row carries no Activate button (the user, 2026-10-08): activating is asked

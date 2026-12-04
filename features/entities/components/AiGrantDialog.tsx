@@ -318,7 +318,7 @@ export function AiGrantDialog({
         busy={busy || ending !== null}
         onDismiss={onClose}
         dismissLabel="Close"
-        className="flex max-h-[calc(100dvh-2rem)] w-full flex-col overflow-y-auto rounded-[16px] bg-white p-4 shadow-xl sm:p-6 min-[640px]:max-w-[640px]"
+        className="flex max-h-[calc(100dvh-2rem)] w-full flex-col overflow-y-auto rounded-[16px] bg-surface-raised p-4 shadow-xl sm:p-6 min-[640px]:max-w-[640px]"
       >
         <div className="flex items-start justify-between gap-3">
           <h2
@@ -471,7 +471,7 @@ export function AiGrantDialog({
                         checked={input.kind === kind}
                         onChange={() => choose(kind)}
                         disabled={busy}
-                        className="size-5 flex-none cursor-pointer appearance-none rounded-full border-2 border-border-default bg-white checked:border-[6px] checked:border-border-selected focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus"
+                        className="size-5 flex-none cursor-pointer appearance-none rounded-full border-2 border-border-default bg-surface-card checked:border-[6px] checked:border-border-selected focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus"
                       />
                       <span className="min-w-0">{KIND_LABEL[kind]}</span>
                     </label>

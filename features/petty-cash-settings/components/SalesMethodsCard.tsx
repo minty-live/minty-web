@@ -195,7 +195,7 @@ export function SalesMethodsList({
                 style={lifted ? { transform: `translateY(${drag.dy}px)` } : undefined}
                 className={`relative flex min-h-11 min-w-0 items-center gap-1 border-b border-set-line py-1 last:border-b-0 ${
                   lifted
-                    ? "z-10 rounded-[10px] bg-white shadow-[0_8px_24px_rgba(0,0,0,0.14)]"
+                    ? "z-10 rounded-[10px] bg-surface-raised shadow-[0_8px_24px_rgba(0,0,0,0.14)]"
                     : overIdx === index && drag
                       ? "rounded-[10px] bg-set-pill"
                       : ""

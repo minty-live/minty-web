@@ -98,7 +98,7 @@ export function CardBrandChip({
     <span
       aria-hidden="true"
       data-card-chip
-      className="inline-flex h-9 w-14 flex-none items-center justify-center rounded-[7px] border border-border-subtle bg-white"
+      className="inline-flex h-9 w-14 flex-none items-center justify-center rounded-[7px] border border-border-subtle bg-surface-card"
     >
       {card && (
         <CardBrand brand={card.brand} label={card.brand_label} className="h-[30px] w-[46px]" />

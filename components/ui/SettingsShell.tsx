@@ -78,7 +78,7 @@ export function SettingsCard({
       aria-labelledby={title ? headingId : undefined}
       id={inRail ? sectionId(inRail) : undefined}
       data-settings-section={inRail}
-      className={`flex min-w-0 scroll-mt-[var(--settings-offset,0px)] flex-col gap-4 rounded-[14px] border border-set-edge p-5 focus:outline-none sm:p-6 ${readOnly ? "bg-set-pill" : "bg-white"}`}
+      className={`flex min-w-0 scroll-mt-[var(--settings-offset,0px)] flex-col gap-4 rounded-[14px] border border-set-edge p-5 focus:outline-none sm:p-6 ${readOnly ? "bg-set-pill" : "bg-surface-card"}`}
     >
       {title || lead || action ? (
         <div className="flex flex-wrap items-start justify-between gap-3">
@@ -192,7 +192,7 @@ export function SettingsDialog({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="relative flex w-full max-w-[460px] flex-col gap-3 rounded-[16px] bg-white px-5 pt-6 pb-5 shadow-[0_12px_32px_rgba(0,0,0,0.16)] sm:px-7 sm:pt-7 sm:pb-6"
+        className="relative flex w-full max-w-[460px] flex-col gap-3 rounded-[16px] bg-surface-raised px-5 pt-6 pb-5 shadow-[0_12px_32px_rgba(0,0,0,0.16)] sm:px-7 sm:pt-7 sm:pb-6"
       >
         <h2 id={titleId} className="text-lg font-bold text-set-ink">
           {title}

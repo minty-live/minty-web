@@ -253,7 +253,7 @@ export function AccountCodeSettings({ company }: { company: { id: string; name: 
     });
   };
 
-  const rowBg = readOnly ? "bg-set-pill" : "bg-white";
+  const rowBg = readOnly ? "bg-set-pill" : "bg-surface-card";
   const selectAll = (checked: boolean, disabled: boolean, busy = false) => (
     <label className={`${ROW} ${disabled ? "" : "cursor-pointer"}`}>
       <span className="min-w-0 flex-1 text-right text-sm text-set-ink-2">

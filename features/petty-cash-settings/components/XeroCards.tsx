@@ -537,7 +537,7 @@ function MappingForm({
                 return (
                   <div key={key} className="flex min-w-0 flex-col gap-2">
                     <p className="text-[13px] text-set-ink-2">{sub}</p>
-                    <div className="flex min-w-0 flex-col gap-3 rounded-[12px] border border-set-edge bg-white p-4">
+                    <div className="flex min-w-0 flex-col gap-3 rounded-[12px] border border-set-edge bg-surface-card p-4">
                       <div className="flex min-w-0 flex-col">
                         <label className={SETTINGS_LABEL} htmlFor={`${id}-new`}>
                           New Contact
@@ -847,7 +847,7 @@ function CodesForm({
             className="m-0 max-h-[min(24rem,50vh)] list-none overflow-y-auto overscroll-contain rounded-[12px] border border-set-line p-0 [scrollbar-gutter:stable] [scrollbar-width:thin]"
           >
             <li
-              className={`sticky top-0 z-10 border-b border-set-line ${editable ? "bg-white" : "bg-set-pill"}`}
+              className={`sticky top-0 z-10 border-b border-set-line ${editable ? "bg-surface-card" : "bg-set-pill"}`}
             >
               <label className="flex min-h-12 cursor-pointer items-center justify-between gap-3 px-3.5 py-3">
                 <span className="min-w-0 flex-1 text-right text-sm font-medium text-set-ink-2">

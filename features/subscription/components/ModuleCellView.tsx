@@ -20,7 +20,8 @@ const BADGE: Record<ModuleCode, { src: string; width: number; height: number; ci
     src: "/portal/payment-request-icon.svg",
     width: 76,
     height: 76,
-    circle: "bg-transparent",
+    // its disc is drawn here, not in the SVG, so it deepens in Dark like Petty Cash's
+    circle: "bg-module-payment-wash",
   },
 };
 
@@ -80,7 +81,7 @@ export function ModuleCellView({
           type="button"
           onClick={() => onStartTrial(cell.code)}
           aria-label={`Start Trial · ${label}`}
-          className="h-11 rounded-full bg-brand-primary px-5 text-base font-bold text-white hover:opacity-90 lg:h-[54px] lg:px-6 lg:text-xl"
+          className="h-11 rounded-full bg-brand-primary px-5 text-base font-bold text-action-on-primary hover:opacity-90 lg:h-[54px] lg:px-6 lg:text-xl"
         >
           Start Trial
         </button>

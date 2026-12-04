@@ -62,7 +62,7 @@ export function SubscriptionRequestsScreen(args: UseSubscriptionRequestsArgs) {
       )}
 
       {r.status === "ready" && r.reviewed && (
-        <section className="flex flex-col gap-6 rounded-xl bg-white px-8 pb-8 pt-10 shadow-[0px_2px_8px_0px_rgba(0,0,0,0.1)]">
+        <section className="flex flex-col gap-6 rounded-xl bg-surface-card px-8 pb-8 pt-10 shadow-[0px_2px_8px_0px_rgba(0,0,0,0.1)]">
           {picking ? (
             <>
               <h2 className="text-[25px] font-bold text-text-primary">

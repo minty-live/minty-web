@@ -69,7 +69,7 @@ export function CompanySearch({
           placeholder={SEARCH_PLACEHOLDER}
           aria-label={SEARCH_PLACEHOLDER}
           autoComplete="off"
-          className="w-full rounded-2xl border border-border-default bg-white py-3 pl-3 pr-10 text-text-secondary placeholder:text-text-secondary focus:border-transparent focus:outline-none focus:ring-2 focus:ring-border-focus"
+          className="w-full rounded-2xl border border-border-default bg-surface-card py-3 pl-3 pr-10 text-text-secondary placeholder:text-text-secondary focus:border-transparent focus:outline-none focus:ring-2 focus:ring-border-focus"
         />
         <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3 text-text-muted">
           <svg viewBox="0 0 20 20" fill="currentColor" className="h-5 w-5" aria-hidden>
@@ -101,7 +101,7 @@ export function ArchivedFilterSwitch({
     <div
       role="group"
       aria-label={FILTER_LABEL}
-      className="grid grid-cols-3 gap-1 rounded-[12px] border border-border-default bg-white p-1"
+      className="grid grid-cols-3 gap-1 rounded-[12px] border border-border-default bg-surface-card p-1"
     >
       {FILTERS.map((f) => {
         const on = f.value === value;
@@ -139,7 +139,7 @@ export function AddEntityButton() {
       <svg width="34" height="34" viewBox="0 0 34 34" fill="none" aria-hidden>
         <path
           d="M16.0714 16.0714V10.5H17.9286V16.0714H23.5V17.9286H17.9286V23.5H16.0714V17.9286H10.5V16.0714H16.0714Z"
-          fill="white"
+          className="fill-action-on-primary"
         />
       </svg>
     </a>
@@ -150,7 +150,7 @@ export function EntityListLoading() {
   return (
     <div className="flex flex-col gap-4" role="status" aria-label="Loading your companies">
       {[0, 1, 2].map((i) => (
-        <div key={i} className="h-[56px] animate-pulse rounded-[12px] bg-white shadow-md" />
+        <div key={i} className="h-[56px] animate-pulse rounded-[12px] bg-surface-card shadow-md" />
       ))}
     </div>
   );
@@ -163,7 +163,7 @@ export function EntityListError({ message, onRetry }: { message: string; onRetry
       <button
         type="button"
         onClick={onRetry}
-        className="cursor-pointer rounded-xl bg-action-primary px-5 py-2 text-sm font-medium text-white hover:bg-action-primary-hover"
+        className="cursor-pointer rounded-xl bg-action-primary px-5 py-2 text-sm font-medium text-action-on-primary hover:bg-action-primary-hover"
       >
         Try again
       </button>
@@ -197,12 +197,12 @@ export function EntityListEmpty() {
       <div className="mb-6 mt-6 w-full max-w-md px-6">
         <a
           href={createEntityHref()}
-          className="flex w-full items-center justify-center gap-2 rounded-xl bg-action-primary py-3 font-medium text-white shadow-md transition-colors hover:bg-action-primary-hover"
+          className="flex w-full items-center justify-center gap-2 rounded-xl bg-action-primary py-3 font-medium text-action-on-primary shadow-md transition-colors hover:bg-action-primary-hover"
         >
           <svg width="13" height="14" viewBox="0 0 13 14" fill="none" aria-hidden>
             <path
               d="M5.57143 5.69643V0.125H7.42857V5.69643H13V7.55357H7.42857V13.125H5.57143V7.55357H0V5.69643H5.57143Z"
-              fill="white"
+              className="fill-action-on-primary"
             />
           </svg>
           <span className="w-fit">{CREATE_ENTITY}</span>

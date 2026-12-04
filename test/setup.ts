@@ -21,6 +21,10 @@ import { afterEach, beforeEach } from "vitest";
 beforeEach(async () => {
   const { _setViewerLoaderForTests } = await import("@/lib/viewer");
   _setViewerLoaderForTests(() => Promise.resolve(null));
+  // What the browser does with colors.css: the Light roles on <html> and a Light device, so the
+  // Stripe forms' appearance (read from the live roles) is built as in a page.
+  const { installLightRoles } = await import("@minty/shared/testingColorRoles");
+  installLightRoles();
 });
 
 // findBy*/waitFor wait 2.5s, not the default 1s. The screens here render a list of twenty-odd

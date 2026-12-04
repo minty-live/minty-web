@@ -18,7 +18,7 @@ export function PortalHero({ title, onBack }: { title: string; onBack?: () => vo
         </PortalBack>
       )}
       <div className="rounded-[32px] bg-action-primary px-6 py-7 sm:px-[54px] sm:py-10">
-        <h1 className="text-[28px] font-bold leading-none text-white sm:text-[40px]">{title}</h1>
+        <h1 className="text-[28px] font-bold leading-none text-action-on-primary sm:text-[40px]">{title}</h1>
       </div>
     </>
   );

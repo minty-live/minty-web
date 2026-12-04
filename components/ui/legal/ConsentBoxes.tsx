@@ -44,7 +44,7 @@ function Box({
   // minty-web's own tick box (`Tick`: the Minty Action fill, a white tick), inside the label, so the
   // title and the sentence name it.
   return (
-    <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-border-default bg-white p-3.5">
+    <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-border-default bg-surface-card p-3.5">
       <span className="mt-0.5 inline-flex">
         <Tick checked={checked} disabled={false} required={required} onChange={onChange} />
       </span>

@@ -8,7 +8,7 @@
  *   `AddPaymentMethodModal` - the behaviour is that one's, the look is section 08's.
  * - "sheet" (onboarding's 01-D, the New billing account form inside the billing-account sheet):
  *   the caller's fields above, the card fields in their own bordered "Payment method" block
- *   themed with onboarding's `STRIPE_APPEARANCE`, the mandate, and Cancel beside a wide *Save
+ *   themed with onboarding's look (`@minty/shared`'s `sheetAppearance`), the mandate, and Cancel beside a wide *Save
  *   billing account* - onboarding's `BillingSheet` form, the same act in two apps.
  *
  * WHAT IS OURS IS THE SCREEN, NOT THE CARD. The number is typed into a Stripe-hosted iframe
@@ -32,7 +32,6 @@ import {
   useStripe,
 } from "@stripe/react-stripe-js";
 import type {
-  Appearance,
   StripeAddressElementChangeEvent,
   StripeAddressElementOptions,
   StripePaymentElementOptions,
@@ -65,7 +64,8 @@ import type { SetupIntentState } from "@/features/subscription/hooks/useCardForm
 import { CARD_MANDATE, STRIPE_NOTE } from "@/features/subscription/lib/billing";
 import { SAVE_BILLING_ACCOUNT } from "@/features/subscription/lib/billingAccounts";
 import { STRIPE_FONTS, stripeFor } from "@/features/subscription/lib/stripe";
-import { STRIPE_COLOURS } from "@/features/subscription/lib/stripeColours";
+import { pageAppearance } from "@/features/subscription/lib/stripeAppearance";
+import { sheetAppearance, useStripeAppearance } from "@minty/shared/stripeAppearance";
 
 export const CARD_SAVE_FAILED =
   "The card was saved with our payment provider, but we couldn't finish adding it. Refresh and check before trying again.";
@@ -75,38 +75,6 @@ const CARD_FORM_DEAD =
 
 /** Which of the two forms to draw - the billing page's, or onboarding's sheet. */
 export type CardFormLook = "page" | "sheet";
-
-/**
- * The sheet's Elements theme - onboarding's `STRIPE_APPEARANCE`, verbatim, so the card fields
- * are the fields the design draws. The ONLY legitimate way to style them: they live in a
- * cross-origin iframe no stylesheet of ours reaches. Frozen at module scope, as are the options
- * below - a new object identity on every render is a changed prop to Stripe.
- */
-const SHEET_APPEARANCE: Appearance = {
-  theme: "stripe",
-  variables: {
-    fontFamily: "Inter, system-ui, -apple-system, sans-serif",
-    fontSizeBase: "14px",
-    colorText: STRIPE_COLOURS.textPrimary,
-    colorTextPlaceholder: STRIPE_COLOURS.textMuted,
-    colorDanger: STRIPE_COLOURS.dangerInk,
-    borderRadius: "8px",
-    spacingUnit: "4px",
-  },
-  rules: {
-    ".Input": {
-      border: `1px solid ${STRIPE_COLOURS.borderInput}`,
-      boxShadow: "none",
-      padding: "12px 14px",
-    },
-    ".Input:focus": {
-      border: `1px solid ${STRIPE_COLOURS.borderFocus}`,
-      boxShadow: `0 0 0 3px ${STRIPE_COLOURS.focusGlow}`,
-      outline: "none",
-    },
-    ".Label": { fontWeight: "600", fontSize: "13px", color: STRIPE_COLOURS.textPrimary },
-  },
-};
 
 const PAYMENT_ELEMENT_OPTIONS: StripePaymentElementOptions = {
   layout: "tabs",
@@ -310,14 +278,14 @@ function PageForm(props: FormProps) {
           type="button"
           onClick={props.onCancel}
           disabled={form.busy}
-          className="h-[44px] w-[104px] rounded-lg border border-border-default bg-white text-[15px] font-semibold text-text-primary hover:bg-surface-sunk disabled:opacity-60"
+          className="h-[44px] w-[104px] rounded-lg border border-border-default bg-surface-card text-[15px] font-semibold text-text-primary hover:bg-surface-sunk disabled:opacity-60"
         >
           Cancel
         </button>
         <button
           type="submit"
           disabled={!form.canSubmit}
-          className="h-[44px] w-[114px] rounded-lg bg-action-primary text-[15px] font-semibold text-white hover:opacity-90 disabled:opacity-60"
+          className="h-[44px] w-[114px] rounded-lg bg-action-primary text-[15px] font-semibold text-action-on-primary hover:opacity-90 disabled:opacity-60"
         >
           {form.busy ? "Saving…" : "Save"}
         </button>
@@ -402,14 +370,18 @@ export function CardCaptureForm({
     () => (handle.publishable_key ? stripeFor(handle.publishable_key) : null),
     [handle.publishable_key],
   );
+  // The sheet's Elements theme is onboarding's (the package's `sheetAppearance`), so the card
+  // fields are the fields the design draws; the page keeps Stripe's own look. Both in the page's
+  // scheme (Dark follows the device), a new object only when it switches.
+  const appearance = useStripeAppearance(look === "sheet" ? sheetAppearance : pageAppearance);
   const options = useMemo(
     () =>
       look === "sheet"
         ? // `fonts` goes with the appearance: it is what actually delivers the Inter the
           // appearance asks for (see STRIPE_FONTS). The page look names no face, so it needs none.
-          { clientSecret: handle.client_secret, appearance: SHEET_APPEARANCE, fonts: STRIPE_FONTS }
-        : { clientSecret: handle.client_secret },
-    [look, handle.client_secret],
+          { clientSecret: handle.client_secret, appearance, fonts: STRIPE_FONTS }
+        : { clientSecret: handle.client_secret, appearance },
+    [look, handle.client_secret, appearance],
   );
 
   if (!stripe || !handle.client_secret) {
@@ -491,14 +463,14 @@ export function CardCapturePanel({
           <button
             type="button"
             onClick={onCancel}
-            className="h-[44px] w-[104px] rounded-lg border border-border-default bg-white text-[15px] font-semibold text-text-primary"
+            className="h-[44px] w-[104px] rounded-lg border border-border-default bg-surface-card text-[15px] font-semibold text-text-primary"
           >
             Cancel
           </button>
           <button
             type="button"
             onClick={setup.retry}
-            className="h-[44px] w-[114px] rounded-lg bg-action-primary text-[15px] font-semibold text-white"
+            className="h-[44px] w-[114px] rounded-lg bg-action-primary text-[15px] font-semibold text-action-on-primary"
           >
             Try again
           </button>

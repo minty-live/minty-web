@@ -156,7 +156,7 @@ export function Combo({
         ref={list}
         role="listbox"
         hidden={!open}
-        className="absolute inset-x-0 top-[calc(100%+0.25rem)] z-50 max-h-60 overflow-y-auto rounded-[12px] border border-set-edge bg-white py-1 shadow-[0_8px_24px_rgba(0,0,0,0.12)]"
+        className="absolute inset-x-0 top-[calc(100%+0.25rem)] z-50 max-h-60 overflow-y-auto rounded-[12px] border border-set-edge bg-surface-raised py-1 shadow-[0_8px_24px_rgba(0,0,0,0.12)]"
       >
         {shown.map((row) => {
           if (row.info) {

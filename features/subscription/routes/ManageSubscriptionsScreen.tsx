@@ -86,7 +86,7 @@ export function ManageSubscriptionsScreen(args: UseSubscriptionsListArgs) {
         // Sticks under the sticky header (the user, 2026-09-29). The white band (py-3, taken back
         // by -my-3 so the gap is unchanged) hides the rows scrolling past its rounded corners; z
         // above a row's ⋮ menu (z-30), below the header (z-40).
-        <div className="sticky top-[var(--app-header-h)] z-[35] -my-3 bg-white py-3">
+        <div className="sticky top-[var(--app-header-h)] z-[35] -my-3 bg-surface-page py-3">
           <SearchField value={m.searchInput} onChange={m.setSearchInput} />
         </div>
       )}

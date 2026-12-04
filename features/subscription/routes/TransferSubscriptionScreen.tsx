@@ -30,7 +30,7 @@ export function TransferSubscriptionScreen(args: UseTransferSubscriptionArgs) {
     <div className="flex flex-col gap-8 pb-16">
       <PortalHero title="Transfer Subscription" />
 
-      <section className="flex flex-col gap-6 rounded-xl bg-white px-8 pb-8 pt-10 shadow-[0px_2px_8px_0px_rgba(0,0,0,0.1)]">
+      <section className="flex flex-col gap-6 rounded-xl bg-surface-card px-8 pb-8 pt-10 shadow-[0px_2px_8px_0px_rgba(0,0,0,0.1)]">
         {t.status === "error" ? (
           <div
             role="alert"

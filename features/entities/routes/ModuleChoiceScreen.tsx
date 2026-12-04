@@ -64,7 +64,7 @@ export function ModuleChoiceScreen({
 
   return (
     // overflow-x-hidden: Minty peeks out past a door's corner (ModuleChoiceButton) - never past the screen.
-    <div className="flex min-h-dvh min-w-0 flex-col overflow-x-hidden bg-white">
+    <div className="flex min-h-dvh min-w-0 flex-col overflow-x-hidden bg-surface-page">
       {/* The way back to the list; the page names itself in its own heading. */}
       <AppHeader back={{ href: HUB_PATHS.entities, label: "Back" }} />
       <main className="flex min-h-0 flex-1 flex-col items-center justify-center gap-4 px-4 py-6 sm:gap-6 sm:p-8">
@@ -77,7 +77,7 @@ export function ModuleChoiceScreen({
           unoptimized
           className="h-auto w-full max-w-[120px] sm:max-w-[150px] md:max-w-[180px] lg:max-w-[210px]"
         />
-        <div className="flex max-w-full items-center gap-3 rounded-full border border-border-subtle bg-white px-4 py-2 shadow-sm">
+        <div className="flex max-w-full items-center gap-3 rounded-full border border-border-subtle bg-surface-card px-4 py-2 shadow-sm">
           <span className="material-symbols-outlined text-[20px] text-text-link" aria-hidden>
             corporate_fare
           </span>

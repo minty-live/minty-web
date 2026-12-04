@@ -171,7 +171,7 @@ export function ChangeDialog({
             aria-required
             aria-invalid={showError || undefined}
             aria-describedby={describedBy || undefined}
-            className={`min-h-[88px] w-full min-w-0 resize-y rounded-[12px] border bg-white px-4 py-3 text-[15px] leading-snug text-text-primary placeholder:text-text-secondary focus:outline-none focus-visible:ring-2 disabled:opacity-60 ${
+            className={`min-h-[88px] w-full min-w-0 resize-y rounded-[12px] border bg-surface-card px-4 py-3 text-[15px] leading-snug text-text-primary placeholder:text-text-secondary focus:outline-none focus-visible:ring-2 disabled:opacity-60 ${
               showError
                 ? "border-set-danger-line focus-visible:ring-set-danger-line/30"
                 : "border-border-input focus:border-border-focus focus-visible:ring-border-focus/40"

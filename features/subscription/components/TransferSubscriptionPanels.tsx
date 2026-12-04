@@ -64,7 +64,7 @@ function CandidateRow({
       className={`flex cursor-pointer items-center gap-3 rounded-lg border px-4 py-3 ${
         selected
           ? "border-border-selected bg-state-selected"
-          : "border-border-default bg-white hover:bg-surface-sunk"
+          : "border-border-default bg-surface-card hover:bg-surface-sunk"
       } ${current ? "cursor-default" : ""}`}
     >
       <input
@@ -76,7 +76,7 @@ function CandidateRow({
         onChange={onSelect}
         // The app's drawn radio (as AccountSheet and AiGrantDialog), never the browser's: a
         // native control tinted with accent-color is darkened by Chrome (the user, 2026-12-03).
-        className="size-5 flex-none cursor-pointer appearance-none rounded-full border-2 border-border-default bg-white transition-[border-color,border-width] duration-150 checked:border-[6px] checked:border-border-selected focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus disabled:cursor-default disabled:opacity-60"
+        className="size-5 flex-none cursor-pointer appearance-none rounded-full border-2 border-border-default bg-surface-card transition-[border-color,border-width] duration-150 checked:border-[6px] checked:border-border-selected focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus disabled:cursor-default disabled:opacity-60"
       />
       <span className="min-w-0 flex-1">
         <span className="block truncate text-[15px] font-semibold text-text-primary">
@@ -134,7 +134,7 @@ export function SubscriberPicker({
   return (
     <section
       aria-label="Select new subscriber"
-      className="flex w-full max-w-[720px] flex-col gap-4 rounded-2xl border border-border-default bg-white p-8"
+      className="flex w-full max-w-[720px] flex-col gap-4 rounded-2xl border border-border-default bg-surface-card p-8"
     >
       <p className="text-[13px] font-semibold uppercase tracking-[0.06em] text-text-muted">
         {PICK_HEADING}
@@ -181,7 +181,7 @@ export function SubscriberPicker({
         <label htmlFor="inviteEmail" className="text-sm font-semibold text-text-secondary">
           {INVITE_HEADING}
         </label>
-        <div className="flex items-center gap-2 rounded-lg border border-border-default bg-white pr-2 focus-within:border-border-focus focus-within:ring-2 focus-within:ring-border-focus/20">
+        <div className="flex items-center gap-2 rounded-lg border border-border-default bg-surface-card pr-2 focus-within:border-border-focus focus-within:ring-2 focus-within:ring-border-focus/20">
           <input
             id="inviteEmail"
             {...inviteEmail.props}
@@ -224,7 +224,7 @@ export function SubscriberPicker({
         <button
           type="button"
           onClick={on.onCancel}
-          className="rounded-lg border border-border-default bg-white px-6 py-2.5 text-[15px] font-semibold text-text-primary hover:bg-surface-sunk"
+          className="rounded-lg border border-border-default bg-surface-card px-6 py-2.5 text-[15px] font-semibold text-text-primary hover:bg-surface-sunk"
         >
           Cancel
         </button>
@@ -232,7 +232,7 @@ export function SubscriberPicker({
           type="button"
           onClick={on.onRequest}
           disabled={!canRequest}
-          className="rounded-lg bg-action-primary px-6 py-2.5 text-[15px] font-semibold text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
+          className="rounded-lg bg-action-primary px-6 py-2.5 text-[15px] font-semibold text-action-on-primary hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
         >
           {busy ? "Sending…" : REQUEST_TRANSFER}
         </button>
@@ -268,7 +268,7 @@ export function PendingRequestPanel({
         <p className="font-bold">{REQUEST_WAITING}</p>
         <p className="mt-1">{pendingSentence(recipient)}</p>
       </div>
-      <div className="flex items-center justify-between gap-4 rounded-lg border border-border-default bg-white px-8 py-5">
+      <div className="flex items-center justify-between gap-4 rounded-lg border border-border-default bg-surface-card px-8 py-5">
         <div className="min-w-0">
           <p className="truncate text-[17px] font-semibold text-text-primary">
             {recipient.name || recipient.email}
@@ -283,7 +283,7 @@ export function PendingRequestPanel({
         <button
           type="button"
           onClick={onBack}
-          className="h-[52px] w-[150px] rounded-lg border border-border-default bg-white text-[17px] font-semibold text-text-primary hover:bg-surface-sunk"
+          className="h-[52px] w-[150px] rounded-lg border border-border-default bg-surface-card text-[17px] font-semibold text-text-primary hover:bg-surface-sunk"
         >
           Back
         </button>
@@ -291,7 +291,7 @@ export function PendingRequestPanel({
           type="button"
           onClick={onWithdraw}
           disabled={busy}
-          className="h-[52px] w-[240px] rounded-lg border border-action-danger/30 bg-white text-[17px] font-semibold text-status-danger-ink hover:bg-status-danger-bg disabled:opacity-60"
+          className="h-[52px] w-[240px] rounded-lg border border-action-danger/30 bg-surface-card text-[17px] font-semibold text-status-danger-ink hover:bg-status-danger-bg disabled:opacity-60"
         >
           {busy ? "Withdrawing…" : WITHDRAW_REQUEST}
         </button>
@@ -335,7 +335,7 @@ export function TransferRequested({
         <button
           type="button"
           onClick={onBack}
-          className="h-[66px] w-[368px] max-w-full rounded-[24px] bg-action-primary text-xl font-bold text-white hover:opacity-90"
+          className="h-[66px] w-[368px] max-w-full rounded-[24px] bg-action-primary text-xl font-bold text-action-on-primary hover:opacity-90"
         >
           Back to Manage Subscriptions
         </button>

@@ -45,7 +45,7 @@ export function NoRequests({ onBack }: { onBack: () => void }) {
   return (
     <section
       aria-label="No requests waiting"
-      className="flex flex-col items-center gap-4 rounded-xl border border-dashed border-border-default bg-white px-6 py-12 text-center"
+      className="flex flex-col items-center gap-4 rounded-xl border border-dashed border-border-default bg-surface-card px-6 py-12 text-center"
     >
       {/* the file's own pixels; the drawn width is the class, the height follows the ratio */}
       <Image
@@ -61,7 +61,7 @@ export function NoRequests({ onBack }: { onBack: () => void }) {
       <button
         type="button"
         onClick={onBack}
-        className="mt-2 h-[52px] w-[260px] rounded-lg border border-border-default bg-white text-[15px] font-semibold text-text-primary hover:bg-surface-sunk"
+        className="mt-2 h-[52px] w-[260px] rounded-lg border border-border-default bg-surface-card text-[15px] font-semibold text-text-primary hover:bg-surface-sunk"
       >
         Back to Manage Subscriptions
       </button>
@@ -83,7 +83,7 @@ export function RequestList({
         <li
           key={row.id}
           data-transfer={row.id}
-          className="flex flex-wrap items-center gap-6 rounded-xl bg-white px-7 py-6 shadow-[0px_2px_8px_0px_rgba(0,0,0,0.1)]"
+          className="flex flex-wrap items-center gap-6 rounded-xl bg-surface-card px-7 py-6 shadow-[0px_2px_8px_0px_rgba(0,0,0,0.1)]"
         >
           <div className="min-w-[260px] flex-1">
             <p className="text-[25px] font-bold text-text-primary">{row.entity_name}</p>
@@ -95,7 +95,7 @@ export function RequestList({
           <button
             type="button"
             onClick={() => onReview(row)}
-            className="h-[58px] rounded-[24px] bg-action-primary px-6 text-xl font-bold text-white hover:opacity-90"
+            className="h-[58px] rounded-[24px] bg-action-primary px-6 text-xl font-bold text-action-on-primary hover:opacity-90"
           >
             Review and accept
           </button>
@@ -222,8 +222,8 @@ export function IncomingRequestReview({
                   onClick={() => onToggleModule(module.code)}
                   className={
                     taking.includes(module.code)
-                      ? "flex size-10 items-center justify-center rounded-lg bg-action-primary text-white disabled:opacity-60"
-                      : "size-[34px] rounded-[9px] border-2 border-border-input bg-white disabled:opacity-60"
+                      ? "flex size-10 items-center justify-center rounded-lg bg-action-primary text-action-on-primary disabled:opacity-60"
+                      : "size-[34px] rounded-[9px] border-2 border-border-input bg-surface-card disabled:opacity-60"
                   }
                 >
                   {taking.includes(module.code) && "✓"}
@@ -240,7 +240,7 @@ export function IncomingRequestReview({
 
         <section
           aria-label="Subscription Summary"
-          className="flex w-full min-w-0 flex-col gap-6 rounded-xl bg-white p-6 shadow-[0px_2px_8px_0px_rgba(0,0,0,0.1)] sm:col-span-2 sm:p-8 lg:col-span-1"
+          className="flex w-full min-w-0 flex-col gap-6 rounded-xl bg-surface-card p-6 shadow-[0px_2px_8px_0px_rgba(0,0,0,0.1)] sm:col-span-2 sm:p-8 lg:col-span-1"
         >
           <h3 className="text-xl font-bold text-text-primary">Subscription Summary</h3>
           {/*
@@ -364,7 +364,7 @@ export function IncomingRequestReview({
             onClick={onAccept}
             disabled={busy || blocked || needsAccount || undated !== null}
             aria-busy={busy || undefined}
-            className="h-[66px] rounded-2xl bg-action-primary text-xl font-bold text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
+            className="h-[66px] rounded-2xl bg-action-primary text-xl font-bold text-action-on-primary hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
           >
             {CONFIRM_TRANSFER}
           </button>
@@ -372,7 +372,7 @@ export function IncomingRequestReview({
             type="button"
             onClick={onDecline}
             disabled={busy}
-            className="h-[52px] rounded-2xl border border-border-default bg-white text-[17px] font-semibold text-text-primary hover:bg-surface-sunk disabled:opacity-60"
+            className="h-[52px] rounded-2xl border border-border-default bg-surface-card text-[17px] font-semibold text-text-primary hover:bg-surface-sunk disabled:opacity-60"
           >
             Decline
           </button>
@@ -415,7 +415,7 @@ export function TransferAccountPicker({
   return (
     <section
       aria-label={BILLING_ACCOUNTS}
-      className="flex w-full max-w-[477px] flex-col gap-5 rounded-xl bg-white p-7 shadow-[0px_2px_8px_0px_rgba(0,0,0,0.1)]"
+      className="flex w-full max-w-[477px] flex-col gap-5 rounded-xl bg-surface-card p-7 shadow-[0px_2px_8px_0px_rgba(0,0,0,0.1)]"
     >
       <div>
         <h3 className="text-[15px] font-semibold text-text-primary">{BILLING_ACCOUNTS}</h3>

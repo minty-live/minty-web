@@ -29,7 +29,6 @@
 
 import { AddressElement, Elements, useElements } from "@stripe/react-stripe-js";
 import type {
-  Appearance,
   StripeAddressElementChangeEvent,
   StripeAddressElementOptions,
 } from "@stripe/stripe-js";
@@ -46,57 +45,13 @@ import {
   type ReadAddress,
 } from "@/features/subscription/lib/billingAccounts";
 import { STRIPE_FONTS, stripeFor } from "@/features/subscription/lib/stripe";
-import { STRIPE_COLOURS } from "@/features/subscription/lib/stripeColours";
+import { detailsAppearance } from "@/features/subscription/lib/stripeAppearance";
 import { EMAIL_ASCII_HINT, useEmailInput } from "@minty/shared/emailInput";
+import { useStripeAppearance } from "@minty/shared/stripeAppearance";
 
 const LABEL = "text-[13px] font-semibold text-text-secondary";
 const INPUT =
-  "h-[46px] w-full rounded-[10px] border-[1.5px] border-border-input bg-white px-[14px] text-[15px] text-text-primary outline-none placeholder:text-text-disabled focus:border-border-focus disabled:bg-surface-sunk disabled:text-text-muted aria-[invalid=true]:border-action-danger";
-
-/**
- * Stripe's fields in 08-C's look - the same numbers as `INPUT` and `LABEL` above, because they
- * live in a cross-origin iframe no stylesheet of ours reaches. Frozen at module scope: a new
- * object on every render is a changed prop to Stripe.
- */
-const DETAILS_APPEARANCE: Appearance = {
-  theme: "stripe",
-  labels: "above",
-  variables: {
-    fontFamily: "Inter, system-ui, -apple-system, sans-serif",
-    fontSizeBase: "15px",
-    colorText: STRIPE_COLOURS.textPrimary,
-    colorTextPlaceholder: STRIPE_COLOURS.textMuted,
-    colorPrimary: STRIPE_COLOURS.actionPrimary,
-    colorDanger: STRIPE_COLOURS.dangerInk,
-    borderRadius: "10px",
-    spacingUnit: "4px",
-    // The form's own `gap-[18px]` between fields, so Stripe's rows keep our rhythm.
-    gridRowSpacing: "18px",
-  },
-  rules: {
-    // 13.5px + a 15px line + 13.5px + two 1.5px edges = the 46px of `INPUT` (measured live:
-    // Stripe's default padding drew 43px beside ours).
-    ".Input": {
-      border: `1.5px solid ${STRIPE_COLOURS.borderInput}`,
-      boxShadow: "none",
-      padding: "13.5px 14px",
-    },
-    ".Input:focus": {
-      border: `1.5px solid ${STRIPE_COLOURS.borderFocus}`,
-      boxShadow: "none",
-      outline: "none",
-    },
-    ".Label": {
-      fontSize: "13px",
-      fontWeight: "600",
-      color: STRIPE_COLOURS.textSecondary,
-      marginBottom: "7px",
-    },
-  },
-};
-// `fonts` is what delivers the Inter the appearance above names - without it the fields fall
-// back to the system face inside Stripe's iframe (see STRIPE_FONTS).
-const ELEMENTS_OPTIONS = { appearance: DETAILS_APPEARANCE, fonts: STRIPE_FONTS };
+  "h-[46px] w-full rounded-[10px] border-[1.5px] border-border-input bg-surface-card px-[14px] text-[15px] text-text-primary outline-none placeholder:text-text-disabled focus:border-border-focus disabled:bg-surface-sunk disabled:text-text-muted aria-[invalid=true]:border-action-danger";
 
 type AddressHandle = { read: ReadAddress };
 
@@ -224,6 +179,11 @@ export function BillingDetailsForm({
     () => (publishableKey ? stripeFor(publishableKey) : null),
     [publishableKey],
   );
+  // Stripe's fields in 08-C's look (lib/stripeAppearance), in the page's scheme; `fonts` is what
+  // delivers the Inter it names - without it the fields fall back to the system face inside
+  // Stripe's iframe (see STRIPE_FONTS). A new object only when the scheme switches.
+  const appearance = useStripeAppearance(detailsAppearance);
+  const elementsOptions = useMemo(() => ({ appearance, fonts: STRIPE_FONTS }), [appearance]);
   const addressRef = useRef<AddressHandle>(null);
   const emailInput = useEmailInput((value) => onChange("email", value));
   const emailError = errors.email ?? (emailInput.rejected ? EMAIL_ASCII_HINT : undefined);
@@ -248,7 +208,7 @@ export function BillingDetailsForm({
         e.preventDefault();
         onSave(async () => (addressRef.current ? addressRef.current.read() : null));
       }}
-      className="mx-auto flex w-full max-w-[720px] flex-col gap-[18px] rounded-[16px] border border-border-subtle bg-white px-8 pb-6 pt-7"
+      className="mx-auto flex w-full max-w-[720px] flex-col gap-[18px] rounded-[16px] border border-border-subtle bg-surface-card px-8 pb-6 pt-7"
     >
       <Field id="billing-company" label="Billing Company" error={errors.company}>
         <input
@@ -274,7 +234,7 @@ export function BillingDetailsForm({
         <section aria-label="Address (Stripe)" aria-busy={busy || undefined}>
           {/* Keyed on the discard counter: Stripe reads `defaultValues` at mount only, so this
               is the one way to put its fields back. */}
-          <Elements key={resetNonce} stripe={stripe} options={ELEMENTS_OPTIONS}>
+          <Elements key={resetNonce} stripe={stripe} options={elementsOptions}>
             <StripeAddress
               ref={addressRef}
               defaults={drawn}
@@ -300,7 +260,7 @@ export function BillingDetailsForm({
           type="button"
           onClick={onBack}
           disabled={busy}
-          className="rounded-[10px] border-[1.5px] border-border-default bg-white px-[22px] py-3 text-[15px] font-semibold text-text-primary hover:bg-surface-sunk disabled:opacity-60"
+          className="rounded-[10px] border-[1.5px] border-border-default bg-surface-card px-[22px] py-3 text-[15px] font-semibold text-text-primary hover:bg-surface-sunk disabled:opacity-60"
         >
           Go Back
         </button>
@@ -308,7 +268,7 @@ export function BillingDetailsForm({
           type="submit"
           disabled={busy || !dirty}
           aria-busy={busy || undefined}
-          className="rounded-[10px] bg-action-primary px-[22px] py-3 text-[15px] font-semibold text-white hover:opacity-90 disabled:opacity-60"
+          className="rounded-[10px] bg-action-primary px-[22px] py-3 text-[15px] font-semibold text-action-on-primary hover:opacity-90 disabled:opacity-60"
         >
           {busy ? "Saving…" : SAVE_BILLING_ACCOUNT}
         </button>

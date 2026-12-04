@@ -81,9 +81,9 @@ export function BusyOverlay({ text }: { text: string }) {
     <div
       role="status"
       aria-live="polite"
-      className="fixed inset-0 z-[220] flex items-center justify-center bg-white/60 p-4 backdrop-blur-[3px]"
+      className="fixed inset-0 z-[220] flex items-center justify-center bg-overlay-frost p-4 backdrop-blur-[3px]"
     >
-      <div className="flex items-center gap-3 rounded-[14px] border border-set-edge bg-white px-6 py-4 text-sm font-medium text-set-ink-2 shadow-[0_12px_32px_rgba(0,0,0,0.16)]">
+      <div className="flex items-center gap-3 rounded-[14px] border border-set-edge bg-surface-raised px-6 py-4 text-sm font-medium text-set-ink-2 shadow-[0_12px_32px_rgba(0,0,0,0.16)]">
         <Icon name="progress_activity" className="animate-spin text-[24px] text-action" />
         <span>{text}</span>
       </div>

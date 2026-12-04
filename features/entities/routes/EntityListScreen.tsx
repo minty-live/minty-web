@@ -59,7 +59,7 @@ import {
 } from "@/features/entities/lib/entityRows";
 
 const MODE_BUTTON =
-  "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-[12px] border border-border-default bg-white px-4 text-sm font-semibold text-text-primary transition-colors hover:bg-surface-sunk focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus";
+  "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-[12px] border border-border-default bg-surface-card px-4 text-sm font-semibold text-text-primary transition-colors hover:bg-surface-sunk focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus";
 /** A mode tab, the open one looking selected like the All / Active / Archived switch above it
  * (owner, 2026-11-20). Its colours never sit beside MODE_BUTTON's: two classes setting one property
  * are decided by the stylesheet's order, not the class list's. */
@@ -67,7 +67,7 @@ const MODE_TAB = (on: boolean) =>
   `inline-flex min-h-11 cursor-pointer items-center justify-center rounded-[12px] border px-4 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus ${
     on
       ? "border-action-primary bg-state-selected text-text-link"
-      : "border-border-default bg-white text-text-primary hover:bg-surface-sunk"
+      : "border-border-default bg-surface-card text-text-primary hover:bg-surface-sunk"
   }`;
 
 export function EntityListScreen(args: UseEntityListArgs) {

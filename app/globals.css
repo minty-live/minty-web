@@ -117,15 +117,6 @@
   --color-action-pressed: var(--action-pressed);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-    --muted: #9ca3af;
-    --border: #262626;
-  }
-}
-
 html,
 body {
   background: var(--background);

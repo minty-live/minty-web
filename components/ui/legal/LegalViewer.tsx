@@ -142,7 +142,7 @@ export function LegalViewer({
       role="dialog"
       aria-modal="true"
       aria-labelledby={titleId}
-      className="fixed inset-0 z-[200] flex flex-col bg-white"
+      className="fixed inset-0 z-[200] flex flex-col bg-surface-page"
     >
       <div className="flex shrink-0 border-b border-border-subtle">
         <div className="flex w-full items-center gap-3 px-5 py-2 sm:px-8">

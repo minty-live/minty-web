@@ -15,10 +15,10 @@ import {
 } from "@/features/subscription/components/listGrid";
 
 const CARD =
-  "flex flex-col items-center rounded-xl border border-border-subtle bg-white px-6 text-center shadow-[0px_2px_8px_0px_rgba(0,0,0,0.1)]";
+  "flex flex-col items-center rounded-xl border border-border-subtle bg-surface-card px-6 text-center shadow-[0px_2px_8px_0px_rgba(0,0,0,0.1)]";
 const TITLE = "text-[25px] font-bold leading-[42px] text-ink";
 const BODY = "max-w-[640px] text-base leading-[26px] text-[var(--ink-soft)]";
-const BUTTON = "rounded-xl bg-action-primary text-[17px] font-semibold text-white hover:opacity-90";
+const BUTTON = "rounded-xl bg-action-primary text-[17px] font-semibold text-action-on-primary hover:opacity-90";
 
 export function ListEmpty({ entityListHref }: { entityListHref: string }) {
   return (
@@ -75,7 +75,7 @@ export function ListSkeleton({ rows = 3 }: { rows?: number }) {
       {Array.from({ length: rows }).map((_, i) => (
         <li
           key={i}
-          className={`${LIST_GRID} ${LIST_ROW} animate-pulse bg-white shadow-[0px_2px_8px_0px_rgba(0,0,0,0.1)]`}
+          className={`${LIST_GRID} ${LIST_ROW} animate-pulse bg-surface-card shadow-[0px_2px_8px_0px_rgba(0,0,0,0.1)]`}
         >
           <span className="h-5 w-[300px] max-w-full rounded bg-border-subtle" />
           {[0, 1].map((cell) => (

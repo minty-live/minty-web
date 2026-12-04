@@ -72,7 +72,7 @@ export function AppHeader({
       // portal) keeps it in view; one that scrolls its own <main> under it never moves it anyway.
       // Above the page's own layers (row menus z-30), below the dialogs (150) and sidebar (200).
       // Its row has a fixed height so a bar sticking under it can use `--app-header-h`.
-      className={`sticky top-0 z-40 bg-white ${noBorder ? "" : "border-b border-border-default"} pt-[env(safe-area-inset-top,0px)]`}
+      className={`sticky top-0 z-40 bg-surface-card ${noBorder ? "" : "border-b border-border-default"} pt-[env(safe-area-inset-top,0px)]`}
     >
       <div
         className={`relative mx-auto flex w-full max-w-[1920px] ${lead ? "@container" : ""} flex h-16 flex-row items-center justify-between gap-2 px-4 sm:h-18 sm:gap-3 sm:px-6`}
