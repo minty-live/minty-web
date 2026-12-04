@@ -52,6 +52,8 @@ export type ApiRequest = Omit<RequestInit, "body"> & {
   entityId?: string;
   /** JSON body; serialised here. */
   json?: unknown;
+  /** A multipart body (Talk to Minty's files); the browser writes its Content-Type and boundary. */
+  form?: FormData;
   /** Query string, appended to the path. */
   query?: Record<string, string | number | boolean | undefined>;
 };
@@ -121,7 +123,7 @@ async function request(
   init: ApiRequest,
   accept: string,
 ): Promise<Response> {
-  const { entityId, json, query, headers: extraHeaders, ...rest } = init;
+  const { entityId, json, form, query, headers: extraHeaders, ...rest } = init;
   const auth = getAuth();
 
   const headers = new Headers(extraHeaders);
@@ -133,7 +135,7 @@ async function request(
   const res = await fetch(`${backend.base}${withQuery(path, query)}`, {
     ...rest,
     headers,
-    body: json === undefined ? undefined : JSON.stringify(json),
+    body: form ?? (json === undefined ? undefined : JSON.stringify(json)),
   });
 
   if (res.status === 401) {

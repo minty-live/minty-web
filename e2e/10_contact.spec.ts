@@ -1,6 +1,7 @@
 // The Minty cat at a phone's width, over a STUBBED Flask: tucked to a tab on the edge at first
 // (owner, 2026-11-11), the tab bringing it back with its pop-up open, "Talk to Minty", and the
-// scripted chat ending in Flask's `POST /api/me/contact`. Flask's side is Minty's tests/test_hub_contact.py.
+// scripted chat ending in accounts-api's `POST /api/me/contact`, whose side is its
+// hub/tests/test_me_routes.py.
 import { expect, test, type Page } from "@playwright/test";
 
 import { LIST } from "../features/entities/__fixtures__/entities";
@@ -33,9 +34,17 @@ async function stubFlask(page: Page) {
   await page.route(`${SUBSCRIPTION_API_URL}/api/me/subscriptions**`, (route) =>
     route.fulfill(json({ error: "not_found" }, 404)),
   );
-  await page.route(`${ACCOUNTS_API_URL}/api/me/contact`, (route) => {
-    if (route.request().method() === "OPTIONS") return route.fulfill({ status: 204 });
-    sent.push(route.request().postDataJSON());
+  await page.route(`${ACCOUNTS_API_URL}/api/me/contact`, async (route) => {
+    const request = route.request();
+    if (request.method() === "OPTIONS") return route.fulfill({ status: 204 });
+    // a multipart form since @minty/shared v0.49 (it can carry files): read it as the API does
+    const form = await new Request(request.url(), {
+      method: "POST",
+      headers: { "content-type": request.headers()["content-type"] ?? "" },
+      body: new Uint8Array(request.postDataBuffer() ?? []),
+    }).formData();
+    const fields = Object.fromEntries([...form].filter(([key]) => key !== "files"));
+    sent.push({ ...fields, files: form.getAll("files").map((f) => (f as File).name) });
     return route.fulfill(json({ sent: true, reply_to: "o@x.com" }));
   });
   return sent;
@@ -89,6 +98,13 @@ test.describe("the Minty cat", () => {
     await chat.getByRole("button", { name: "Send answer" }).click();
     await chat.getByRole("button", { name: "Technical issue" }).click();
     await chat.getByLabel("Your message").fill("The report won't open.");
+    // a file rides with the message (user, 2026-12-04)
+    await chat.locator('input[type="file"]').setInputFiles({
+      name: "screen.png",
+      mimeType: "image/png",
+      buffer: Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    });
+    await expect(chat.getByRole("button", { name: "Remove screen.png" })).toBeVisible();
     await chat.getByRole("button", { name: "Send answer" }).click();
     // the review: change the company before it goes
     await chat.getByRole("button", { name: "Edit company" }).click();
@@ -104,6 +120,7 @@ test.describe("the Minty cat", () => {
         topic: "Technical issue",
         message: "The report won't open.",
         app: "minty-web",
+        files: ["screen.png"],
       },
     ]);
 
