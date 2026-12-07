@@ -604,6 +604,39 @@ describe("Matching a company's accounts to Xero", () => {
     await waitFor(() => expect(tries).toBe(1));
     await waitFor(() => expect(router.push).toHaveBeenCalled());
   });
+
+  it("Xero away: the refusal is a toast, and Try again stays", async () => {
+    const away = "Xero didn't send your contacts just now. Mind trying again in a moment?";
+    api({
+      "GET /api/me/company/xero/matching": () =>
+        json({ ...MATCHED, pending: { accounts: false, contacts: true } }),
+      "POST /api/me/company/xero/matching/contacts": () => json({ error: away }, 502),
+    });
+    wrap(<MatchingScreen company={COMPANY} />);
+    await userEvent.click(await screen.findByRole("button", { name: MATCH_COPY.tryAgain }));
+    expect(await screen.findByText(away)).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: MATCH_COPY.connectAgain })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: MATCH_COPY.tryAgain })).toBeInTheDocument();
+  });
+
+  it("Xero no longer lets Minty read the organisation: says so and offers Connect to Xero (2026-12-03)", async () => {
+    const lost =
+      "Xero no longer lets Minty read this organisation. Connect to Xero again to carry on.";
+    api({
+      "GET /api/me/company/xero/matching": () =>
+        json({ ...MATCHED, pending: { accounts: false, contacts: true } }),
+      "POST /api/me/company/xero/matching/contacts": () =>
+        json({ error: lost, code: "xero_reconnect" }, 409),
+    });
+    wrap(<MatchingScreen company={COMPANY} />);
+    await userEvent.click(await screen.findByRole("button", { name: MATCH_COPY.tryAgain }));
+    const alert = await screen.findByRole("alert", { name: MATCH_COPY.lostTitle });
+    expect(within(alert).getByText(lost)).toBeInTheDocument();
+    expect(within(alert).getByRole("link", { name: MATCH_COPY.connectAgain })).toHaveAttribute(
+      "href",
+      expect.stringContaining(encodeURIComponent(`/xero_reconnect?entity_id=${ID}`)),
+    );
+  });
 });
 
 describe("Phase 3: a new organisation, new accounts, changing the matches (owner, 2026-11-12)", () => {

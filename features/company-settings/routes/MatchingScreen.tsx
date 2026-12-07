@@ -49,6 +49,7 @@ import {
   type MatchRow,
   type MatchingPage,
 } from "@/features/company-settings/api/companySettings";
+import { xeroConnectUrl } from "@/features/company-settings/components/XeroCard";
 import { generalPath, integrationPath } from "@/features/company-settings/lib/paths";
 
 export const MATCH_COPY = {
@@ -136,10 +137,23 @@ export const MATCH_COPY = {
   connected: "Connected to Xero.",
   nothing: "There's nothing to match with Xero for this company.",
   backToIntegration: "Back to Integration",
+  // Xero refused the organisation (403) or there's no Xero token (production, 2026-12-03)
+  lostTitle: "Connect to Xero again",
+  connectAgain: "Connect to Xero",
 } as const;
 
 function refusal(err: unknown): string {
   return err instanceof ApiError ? err.message : "I couldn't reach the server. Mind trying again?";
+}
+
+/** accounts-api's `code: "xero_reconnect"`: connecting again is the way on, not trying later. */
+function needsReconnect(err: unknown): err is ApiError {
+  return (
+    err instanceof ApiError &&
+    typeof err.body === "object" &&
+    err.body !== null &&
+    (err.body as { code?: unknown }).code === "xero_reconnect"
+  );
 }
 
 /** The code, unless it only repeats the name (a Xero bank coded with its own name). */
@@ -469,6 +483,8 @@ function FullMatching({ company }: { company: { id: string; name: string } }) {
   const [attempt, setAttempt] = useState(0);
   const [busy, setBusy] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
+  // Xero's refusal that only connecting again mends: shown on the page with Connect to Xero
+  const [lost, setLost] = useState("");
   const integration = integrationPath(company.id, company.name);
 
   const run = useCallback(
@@ -481,10 +497,12 @@ function FullMatching({ company }: { company: { id: string; name: string } }) {
       try {
         const answer = await call();
         setPage(answer);
+        setLost("");
         if (relayout) setLayout(layoutOf(answer));
         return answer;
       } catch (err) {
-        showToast(refusal(err), "error");
+        if (needsReconnect(err)) setLost(err.message);
+        else showToast(refusal(err), "error");
         return null;
       } finally {
         setBusy(null);
@@ -603,6 +621,24 @@ function FullMatching({ company }: { company: { id: string; name: string } }) {
         </h2>
         <p className="text-[14px] text-set-ink-2">{onContacts ? MATCH_COPY.contactsLead : lead}</p>
       </div>
+
+      {lost ? (
+        <section
+          role="alert"
+          aria-labelledby="xero-lost-title"
+          className="flex flex-col gap-3 rounded-[14px] border border-set-edge bg-surface-card p-5"
+        >
+          <h3 id="xero-lost-title" className="text-[15px] font-semibold text-set-ink">
+            {MATCH_COPY.lostTitle}
+          </h3>
+          <p className="text-[14.5px] text-set-ink">{lost}</p>
+          <div className="flex flex-wrap gap-3">
+            <a href={xeroConnectUrl(company.id)} className={SETTINGS_PRIMARY}>
+              {MATCH_COPY.connectAgain}
+            </a>
+          </div>
+        </section>
+      ) : null}
 
       {contactsOnly ? (
         <section

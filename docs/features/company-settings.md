@@ -228,6 +228,10 @@ The page (frame 3, under "Connect to Xero") has two steps (the user, 2026-11-24)
   needs its own Xero account: add the missing one in Xero, then Refresh from Xero pulls it in."). Opening
   the page does the same for someone who may edit (`{"throttle": true}`: at most every 2 minutes;
   production, 2026-11-23 - banks made in Xero after the connect never showed).
+- **Xero no longer lets Minty read the organisation** (production, 2026-12-03): a refusal with
+  `code: "xero_reconnect"` (accounts-api's 409 for Xero's 403, or no Xero token) is not a toast but a box
+  under the heading, **Connect to Xero again** with accounts-api's sentence and **Connect to Xero**
+  (`xeroConnectUrl`, the Integration card's reconnect). Any other refusal stays a toast.
 - The page scrolls as one document (the header is sticky).
 
 **Contacts** - only when there are contacts to ask, and never for a change of the matches (the API's
