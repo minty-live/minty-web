@@ -166,11 +166,40 @@ describe("UsersScreen", () => {
     // an apostrophe is just text (the Jinja roster's onclick broke on it)
     expect(members.getByText("Cas O'Brien")).toBeInTheDocument();
     expect(members.getByRole("combobox", { name: "Role of Cas O'Brien" })).toHaveValue("cashier");
-    expect(members.queryByRole("combobox", { name: "Role of Boss Person" })).toBeNull();
+    // a role this person may not change is the same box, locked, saying why
+    const locked = members.getByRole("combobox", { name: "Role of Boss Person" });
+    expect(locked).toBeDisabled();
+    expect(locked).toHaveValue("admin");
+    expect(locked).toHaveAccessibleDescription(
+      "You don't have permission to change this person's role.",
+    );
     expect(members.queryByRole("button", { name: "Remove Boss Person" })).toBeNull();
     const tabs = within(screen.getByRole("navigation", { name: "Settings sections" }));
     expect(tabs.getByText("Users")).toHaveAttribute("aria-current", "page");
     expect(tabs.queryByText("Payment Settings")).toBeNull(); // the company has no Payment Request
+  });
+
+  it("the subscriber's role is a locked box that says why, with no Remove", async () => {
+    const held = {
+      ...MEMBERS[2],
+      first_name: "Sam",
+      last_name: "Sub",
+      subscriber: true,
+    };
+    flask({
+      "GET /api/me/company/users": () =>
+        json({ ...USERS, members: [{ ...MEMBERS[0], subscriber: false }, held] }),
+    });
+    showUsers();
+
+    const members = within(await screen.findByRole("list", { name: "Members" }));
+    const role = members.getByRole("combobox", { name: "Role of Sam Sub" });
+    expect(role).toBeDisabled();
+    expect(role).toHaveValue("admin");
+    expect(role).toHaveAccessibleDescription(
+      "The subscriber stays an admin until they hand the subscription to someone else.",
+    );
+    expect(members.queryByRole("button", { name: "Remove Sam Sub" })).toBeNull();
   });
 
   it("draws an invitation's address as text, never markup", async () => {

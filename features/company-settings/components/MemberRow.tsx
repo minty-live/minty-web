@@ -1,9 +1,11 @@
 /**
  * One member of the company: initials, name and address, the role (a select where this person
- * may change it - roles at or below their own), the "Subscriber" tag on the company's subscriber
+ * may change it - roles at or below their own; otherwise the same box, locked, saying why), the "Subscriber" tag on the company's subscriber
  * (accounts-api's `subscriber`: entities.subscriber_user_id, on a trial too), "You" on their own row, and Remove where they may remove. On a phone the row stacks
  * (name over role and actions); from 640px it is one line.
  */
+
+import { useId } from "react";
 
 import type { Member, RoleOption } from "@/features/company-settings/api/companySettings";
 
@@ -26,6 +28,10 @@ export function MemberRow({
   onRemove: () => void;
 }) {
   const name = `${member.first_name} ${member.last_name}`.trim() || member.email;
+  const lockedId = useId();
+  const locked = member.subscriber
+    ? "The subscriber stays an admin until they hand the subscription to someone else."
+    : "You don't have permission to change this person's role.";
   // The member's own role is always offered, even when it is above what this person may give.
   const options = roles.some((r) => r.value === member.role)
     ? roles
@@ -71,7 +77,27 @@ export function MemberRow({
             ))}
           </select>
         ) : (
-          <span className={TAG}>{member.role_label ?? member.role}</span>
+          // Locked: the same box, never a picker - the subscriber stays an admin until they hand the
+          // subscription over (accounts-api's guards), and other roles are this person's to see only.
+          <>
+            <select
+              aria-label={`Role of ${name}`}
+              aria-describedby={lockedId}
+              title={locked}
+              className={`${ROLE_SELECT} disabled:cursor-not-allowed disabled:text-set-mute`}
+              value={member.role}
+              disabled
+            >
+              {options.map((r) => (
+                <option key={r.value} value={r.value}>
+                  {r.label}
+                </option>
+              ))}
+            </select>
+            <span id={lockedId} className="sr-only">
+              {locked}
+            </span>
+          </>
         )}
         {member.can_remove ? (
           <button
@@ -95,7 +121,10 @@ export function MemberRow({
               />
             </svg>
           </button>
-        ) : null}
+        ) : (
+          // keeps the locked box in line with the boxes above it
+          <span className="h-11 w-11 shrink-0" aria-hidden />
+        )}
       </div>
     </li>
   );
