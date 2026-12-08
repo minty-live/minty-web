@@ -30,9 +30,12 @@ page into the sign-up: Xero's names, its address fixed, the Terms, then **Create
 Flask's flashes from the way here arrive signed in `?flash=` and are read back from
 `GET /auth/notices`, shown as toasts. **Sign-up's terms popup (the T&C rework, 2026-12-03):** the
 form asks for the name and email only; Continue opens `features/auth/components/SignUpTermsPopup`
-(the owner's brief: Accept all, Terms and Privacy (required: a red `*`), Marketing
-communications (optional), the document names in the Terms and Privacy sentence as the links). Its agree button stays disabled
-until Terms and Privacy is ticked; it sends the code (_Agree and send code_) or, for a held Xero
+(the owner's brief, with the user's markup of 2026-12-08: the cat holding the Terms
+(`public/legal/minty-terms.png`, `TermsPicture`) above the heading; **Agree** - a tick with no
+sentence, ticking both boxes below - then Terms and Privacy _(required)_ (written out, no red `*`;
+still `aria-required`) and Marketing communications _(optional)_ indented under it; the document
+names in the Terms and Privacy sentence as the links). Its agree button stays disabled until Terms
+and Privacy is ticked, with no hint line under it; it sends the code (_Agree and send code_) or, for a held Xero
 login, makes the account (_Agree and create account_), with both versions and the marketing choice
 riding along (`terms_version`, `privacy_version`, `marketing`). Back saves nothing. A new invitee
 gets the same popup. The documents are **this app's own** ([legal.md](legal.md)) - accounts-api
@@ -137,8 +140,10 @@ here whether or not one is owed, so this is where most people meet the Terms. Ow
 the owner's brief) stands alone - the page behind is not drawn (2026-12-02). What is owed is a list: the
 Terms and the Privacy Policy, and the Beta Transition Terms for a beta account (title "Minty is
 moving from beta to the full service", and the deadline line when accounts-api names one); anyone
-else reads "We've updated our terms". Accept all, Terms and Privacy (required) and Marketing
-communications (optional, starting at the person's choice so far); the owed documents' names in the
+else reads "We've updated our terms". The cat holding the Terms sits above the heading; the
+boxes are Agree (no sentence; ticks both), then Terms and Privacy (required) and Marketing
+communications (optional, starting at the person's choice so far) indented under it, as on the
+sign-up popup (the user's markup, 2026-12-08: no red `*`, no hint line); the owed documents' names in the
 Terms and Privacy sentence are the links (full screen, `LegalViewer`; closing keeps the ticks, and a
 name never ticks the box). _Accept and continue_
 stays disabled until Terms and Privacy is ticked and records every owed document and the marketing

@@ -1,17 +1,18 @@
 "use client";
 
 /**
- * The three boxes - Accept all, Terms and Privacy (required: a red *), Marketing communications (optional) -
- * as the owner's brief draws them (2026-12-03, replacing layout B's separate review list): the
- * document names inside the Terms and Privacy sentence are the links, each opening that document
- * (`onView` - the caller's `LegalViewer`, full screen over the page, never a new tab). Clicking a
- * name opens the document and never ticks the box. The acceptance page and the sign-up popup both
- * draw it; the caller owns the ticks. Words and rules: `consent.ts`.
+ * The three boxes - Agree, then Terms and Privacy (required) and Marketing communications
+ * (optional) indented under it - as the owner's brief draws them (2026-12-03, replacing layout B's
+ * separate review list) with the user's markup of 2026-12-08 (Agree has no sentence; "(required)"
+ * is written out, not a red *; the two boxes Agree ticks sit indented under it): the document names
+ * inside the Terms and Privacy sentence are the links, each opening that document (`onView` - the
+ * caller's `LegalViewer`, full screen over the page, never a new tab). Clicking a name opens the
+ * document and never ticks the box. The acceptance page and the sign-up popup both draw it; the
+ * caller owns the ticks. Words and rules: `consent.ts`.
  */
 
 import type { ReactNode } from "react";
 
-import { RequiredMark } from "@/components/ui/RequiredMark";
 import { Tick } from "@/components/ui/Tick";
 import type { DocumentKind } from "@/lib/legal/document";
 
@@ -19,7 +20,7 @@ import {
   CONSENT_COPY,
   DOCUMENT_NAMES,
   allTicked,
-  consentSentences,
+  requiredSentence,
   toggleAll,
   type Ticks,
 } from "./consent";
@@ -33,11 +34,12 @@ function Box({
   onChange,
 }: {
   title: string;
+  /** "(required)" or "(optional)", after the title in the sentence's grey. */
   mark?: string;
-  /** A mandatory box: the red `*` from the start (`RequiredMark`), "(required)" for screen readers
-   *  and `aria-required` on the tick box, like every mandatory field. */
+  /** A mandatory box: `aria-required` on the tick box (its mark says "(required)"). */
   required?: boolean;
-  text: ReactNode;
+  /** The sentence under the title; Agree has none. */
+  text?: ReactNode;
   checked: boolean;
   onChange: () => void;
 }) {
@@ -51,15 +53,11 @@ function Box({
       <span className="min-w-0">
         <span className="block text-[14px] font-semibold text-text-primary">
           {title}
-          {required ? (
-            <>
-              <RequiredMark />
-              <span className="sr-only"> {CONSENT_COPY.requiredMark}</span>
-            </>
-          ) : null}
           {mark ? <span className="font-normal text-text-secondary"> {mark}</span> : null}
         </span>
-        <span className="mt-1 block text-[13px] leading-normal text-text-secondary">{text}</span>
+        {text ? (
+          <span className="mt-1 block text-[13px] leading-normal text-text-secondary">{text}</span>
+        ) : null}
       </span>
     </label>
   );
@@ -107,26 +105,27 @@ export function ConsentBoxes({
 }: {
   /** The documents owed, in page order: their names in the Terms and Privacy sentence are links. */
   documents: DocumentKind[];
-  /** A beta account: the sentences name the Beta Transition Terms too. */
+  /** A beta account: the sentence names the Beta Transition Terms too. */
   beta: boolean;
   ticks: Ticks;
   onTicks: (next: Ticks) => void;
   onView: (kind: DocumentKind) => void;
 }) {
-  const sentences = consentSentences(beta);
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-col gap-2.5">
-        <Box
-          title={CONSENT_COPY.acceptAll}
-          text={sentences.acceptAll}
-          checked={allTicked(ticks)}
-          onChange={() => onTicks(toggleAll(ticks))}
-        />
+    <div className="flex flex-col gap-2.5">
+      <Box
+        title={CONSENT_COPY.agree}
+        checked={allTicked(ticks)}
+        onChange={() => onTicks(toggleAll(ticks))}
+      />
+      {/* The two boxes Agree ticks, indented under it: their tick boxes line up under "Agree"
+          (the tick's 20 px + the 12 px gap). */}
+      <div className="flex flex-col gap-2.5 pl-8">
         <Box
           title={CONSENT_COPY.required}
+          mark={CONSENT_COPY.requiredMark}
           required
-          text={withLinks(sentences.required, documents, onView)}
+          text={withLinks(requiredSentence(beta), documents, onView)}
           checked={ticks.required}
           onChange={() => onTicks({ ...ticks, required: !ticks.required })}
         />

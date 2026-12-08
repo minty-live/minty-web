@@ -39,7 +39,13 @@ one is a change to the other."_ Change both or neither.
 because several of these forms sit behind API mocks and a branch no test renders is exactly
 where a marker goes missing.
 
-## Four places it deliberately does NOT appear
+## Five places it deliberately does NOT appear
+
+0. **The Terms and Privacy tick box** (`components/ui/legal/ConsentBoxes.tsx`, the acceptance page
+   and the sign-up terms popup). The user, 2026-12-08: it reads "Terms and Privacy (required)" in
+   words, in the same grey as "(optional)" beside Marketing communications - no red `*`. The tick
+   box keeps `aria-required`. Its button (Accept and continue / Agree and send code) stays disabled
+   until it is ticked, with no hint line under it (also the user's call).
 
 1. **`@minty/shared/profile`'s details card — Email.** Mandatory (the package
    refuses a blank), but the card shows no visible label for it, only a mail tile. There is

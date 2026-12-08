@@ -3,9 +3,12 @@
  * popup (`features/auth/components/SignUpTermsPopup`) - the T&C rework, slice 3 (2026-12-03).
  *
  * The sentences are the owner's, word for word ("T&C application development instruction", §2 and
- * §3.3). The brief's design (owner, 2026-12-03): three boxes - Accept all, Terms and Privacy
+ * §3.3). The brief's design (owner, 2026-12-03): three boxes - Agree, Terms and Privacy
  * (required) and Marketing communications (optional) - with the document names inside the Terms and
- * Privacy sentence as the links. Figma: Independent Minty, section "T&C rework - the brief's version".
+ * Privacy sentence as the links. The user's markup of 2026-12-08: "Accept all" reads "Agree" with no
+ * sentence, the two boxes it ticks sit indented under it, "(required)" is written out instead of a
+ * red *, and there is no "tick to continue" hint. Figma: Independent Minty, page "Redesign · Xero &
+ * Accounting Setup", section "T&C UI · as built".
  */
 
 import { BETA_TRANSITION, PRIVACY, TERMS, type DocumentKind } from "@/lib/legal/document";
@@ -22,35 +25,28 @@ export const DOCUMENT_NAMES: Record<DocumentKind, string> = {
 export const DOCUMENT_ORDER: DocumentKind[] = [BETA_TRANSITION, TERMS, PRIVACY];
 
 export const CONSENT_COPY = {
-  acceptAll: "Accept all",
+  agree: "Agree",
   required: "Terms and Privacy",
   requiredMark: "(required)",
   marketing: "Marketing communications",
   optionalMark: "(optional)",
   marketingText:
     "I agree to Minty using my name and email address to send me news, product updates, tips and offers about Minty products and services by email. I can change my preference or opt out at any time, without charge.",
-  hint: "Tick Terms and Privacy to continue.",
 } as const;
 
-/** The two sentences that name the documents: with the Beta Transition Terms for a beta account. */
-export function consentSentences(beta: boolean): { acceptAll: string; required: string } {
-  const terms = beta
-    ? "the Beta Transition Terms and Minty Terms and Conditions"
-    : "the Minty Terms and Conditions";
-  return {
-    acceptAll: `I accept ${terms}, acknowledge that I have read the Minty Privacy Policy, and agree to receive marketing communications from Minty as described below.`,
-    required: beta
-      ? `I accept ${terms}, and acknowledge that I have read the Minty Privacy Policy.`
-      : `I accept ${terms} and acknowledge that I have read the Minty Privacy Policy.`,
-  };
+/** The Terms and Privacy sentence: with the Beta Transition Terms for a beta account. */
+export function requiredSentence(beta: boolean): string {
+  return beta
+    ? "I accept the Beta Transition Terms and Minty Terms and Conditions, and acknowledge that I have read the Minty Privacy Policy."
+    : "I accept the Minty Terms and Conditions and acknowledge that I have read the Minty Privacy Policy.";
 }
 
 export type Ticks = { required: boolean; marketing: boolean };
 
-/** Accept all is ticked exactly when both boxes are. */
+/** Agree is ticked exactly when both boxes are. */
 export const allTicked = (ticks: Ticks) => ticks.required && ticks.marketing;
 
-/** Ticking Accept all ticks both boxes; unticking it unticks both. */
+/** Ticking Agree ticks both boxes; unticking it unticks both. */
 export function toggleAll(ticks: Ticks): Ticks {
   const on = !allTicked(ticks);
   return { required: on, marketing: on };

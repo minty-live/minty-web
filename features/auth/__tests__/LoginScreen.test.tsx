@@ -81,7 +81,10 @@ async function agreeInPopup(agreeLabel: string, { marketing = false } = {}) {
   const agree = within(popup).getByRole("button", { name: agreeLabel });
   await within(popup).findByRole("checkbox", { name: /^Terms and Privacy/ });
   expect(agree).toBeDisabled(); // nothing ticked yet
-  expect(within(popup).getByText("Tick Terms and Privacy to continue.")).toBeInTheDocument();
+  // The user, 2026-12-08: the cat above the heading, Agree as the first box, no hint line.
+  expect(popup.querySelector('img[src*="minty-terms"]')).toHaveAttribute("alt", "");
+  expect(within(popup).getByRole("checkbox", { name: "Agree" })).not.toBeChecked();
+  expect(within(popup).queryByText(/to continue\./)).toBeNull();
   await userEvent.click(within(popup).getByRole("checkbox", { name: /^Terms and Privacy/ }));
   if (marketing)
     await userEvent.click(

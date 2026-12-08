@@ -2,10 +2,11 @@
 
 /**
  * The sign-up's terms popup (the T&C rework, slice 3, 2026-12-03; the owner chose a popup over boxes
- * on the page): the form asks for the name and email only, and Continue opens this over it. Accept
- * all, Terms and Privacy (required) and Marketing communications (optional), the document names
- * in the sentence opening each document full screen. The agree button stays disabled
- * until Terms and Privacy is ticked. Back closes it and saves nothing - the account is created only
+ * on the page): the form asks for the name and email only, and Continue opens this over it. The cat
+ * holding the Terms, then Agree with Terms and Privacy (required) and Marketing communications
+ * (optional) indented under it (the user, 2026-12-08), the document names in the sentence opening
+ * each document full screen. The agree button stays disabled until Terms and Privacy is ticked
+ * (no hint line). Back closes it and saves nothing - the account is created only
  * after agreeing. Xero and invitation sign-ups open the same popup.
  *
  * The documents are read first (accounts-api names the live versions, this app holds the text):
@@ -17,7 +18,8 @@ import { useEffect, useId, useState } from "react";
 import { ModalFrame } from "@/components/ui/ModalFrame";
 import { ConsentBoxes } from "@/components/ui/legal/ConsentBoxes";
 import { LegalViewer } from "@/components/ui/legal/LegalViewer";
-import { CONSENT_COPY, type Ticks } from "@/components/ui/legal/consent";
+import { TermsPicture } from "@/components/ui/legal/TermsPicture";
+import { type Ticks } from "@/components/ui/legal/consent";
 import { PRIVACY, TERMS, type DocumentKind } from "@/lib/legal/document";
 
 import { signUpDocuments, type SignUpDocuments } from "@/features/auth/api/signIn";
@@ -50,7 +52,6 @@ export function SignUpTermsPopup({
   onBack: () => void;
 }) {
   const titleId = useId();
-  const hintId = useId();
   const [docs, setDocs] = useState<SignUpDocuments | null>(null);
   const [failed, setFailed] = useState(false);
   const [reading, setReading] = useState(0);
@@ -95,6 +96,7 @@ export function SignUpTermsPopup({
         className="max-h-[calc(100dvh-2rem)] max-w-[480px] overflow-y-auto rounded-2xl bg-surface-raised p-6 shadow-[0px_20px_25px_-5px_rgba(0,0,0,0.25)]"
       >
         <div className="flex flex-col gap-4">
+          <TermsPicture height={120} />
           <div className="flex flex-col gap-2">
             <h2 id={titleId} className="text-[16px] font-bold text-text-primary">
               {xero ? POPUP_COPY.xeroTitle : POPUP_COPY.title}
@@ -126,16 +128,10 @@ export function SignUpTermsPopup({
               type="button"
               className={AUTH_PRIMARY}
               disabled={!docs || !ticks.required || busy}
-              aria-describedby={ticks.required ? undefined : hintId}
               onClick={agree}
             >
               {xero ? POPUP_COPY.xeroAgree : POPUP_COPY.agree}
             </button>
-            {ticks.required ? null : (
-              <p id={hintId} className="text-[12.5px] text-text-muted">
-                {CONSENT_COPY.hint}
-              </p>
-            )}
             <button type="button" className={AUTH_GHOST} disabled={busy} onClick={onBack}>
               {POPUP_COPY.back}
             </button>

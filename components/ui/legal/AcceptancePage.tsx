@@ -9,8 +9,9 @@
  * application development instruction" §3.3.
  *
  * - A document's name opens it full screen (`LegalViewer`); closing it keeps the ticks.
- * - Accept and continue stays disabled until Terms and Privacy is ticked (directly or by Accept
- *   all), with the reason beside it. It records every owed document and the marketing choice
+ * - The cat holding the Terms sits above the heading (the user, 2026-12-08).
+ * - Accept and continue stays disabled until Terms and Privacy is ticked (directly or by Agree);
+ *   no hint line under it (the user, 2026-12-08). It records every owed document and the marketing choice
  *   together (`acceptDocuments`) - access comes only after that save succeeds; a failure says so
  *   and lets them try again (§3.8). A document that changed meanwhile is read again.
  * - Not now signs out; nothing is deleted (§3.5).
@@ -24,9 +25,10 @@ import type { DocumentKind, LegalDocumentBody } from "@/lib/legal/document";
 import { logOut } from "@/lib/logout";
 import { acceptDocuments, type OwedTerms } from "@/lib/terms";
 
-import { CONSENT_COPY, type Ticks } from "./consent";
+import { type Ticks } from "./consent";
 import { ConsentBoxes } from "./ConsentBoxes";
 import { LegalViewer } from "./LegalViewer";
+import { TermsPicture } from "./TermsPicture";
 
 export const ACCEPTANCE_COPY = {
   betaTitle: "Minty is moving from beta to the full service",
@@ -67,7 +69,6 @@ export function AcceptancePage({
   agree = acceptDocuments,
 }: AcceptancePageProps) {
   const titleId = useId();
-  const hintId = useId();
   const [ticks, setTicks] = useState<Ticks>({
     required: false,
     marketing: owed.marketing === true,
@@ -113,6 +114,7 @@ export function AcceptancePage({
         aria-labelledby={titleId}
         className="flex h-fit w-full max-w-[560px] flex-col gap-5 rounded-2xl border border-border-subtle bg-surface-card p-6 sm:p-10"
       >
+        <TermsPicture height={140} />
         <div className="flex flex-col gap-2">
           <h1 id={titleId} className="text-[20px] font-bold leading-tight text-text-primary">
             {beta ? ACCEPTANCE_COPY.betaTitle : ACCEPTANCE_COPY.updateTitle}
@@ -133,16 +135,10 @@ export function AcceptancePage({
             type="button"
             className={PRIMARY}
             disabled={!ticks.required || saving}
-            aria-describedby={ticks.required ? undefined : hintId}
             onClick={() => void accept()}
           >
             {saving ? ACCEPTANCE_COPY.accepting : ACCEPTANCE_COPY.accept}
           </button>
-          {ticks.required ? null : (
-            <p id={hintId} className="text-[12.5px] text-text-muted">
-              {CONSENT_COPY.hint}
-            </p>
-          )}
           {error ? (
             <p role="alert" className="text-[13px] text-danger">
               {error}

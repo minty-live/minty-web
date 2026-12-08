@@ -1,6 +1,6 @@
 // The Terms gate over every page (the T&C rework, slice 3, 2026-12-03): owed, the acceptance page
-// stands alone - the page behind is not drawn. The owner's brief: Accept all / Terms and Privacy
-// (required) / Marketing (optional), the document names in the sentence opening each document full
+// stands alone - the page behind is not drawn. The owner's brief: Agree / Terms and Privacy
+// (required) / Marketing (optional) - the last two indented under Agree (the user, 2026-12-08) - the document names in the sentence opening each document full
 // screen (closing keeps the ticks; a name never ticks the box);
 // Accept and continue stays disabled until Terms and Privacy is ticked and records every owed
 // document and the marketing choice together; Not now logs out; a 409 reads them again. A beta
@@ -20,7 +20,7 @@ vi.mock("next/navigation", () => ({ usePathname: () => nav.pathname }));
 
 import { TERMS_CHECK_COPY, TermsGate } from "@/components/ui/TermsGate";
 import { ACCEPTANCE_COPY } from "@/components/ui/legal/AcceptancePage";
-import { CONSENT_COPY, DOCUMENT_NAMES } from "@/components/ui/legal/consent";
+import { DOCUMENT_NAMES } from "@/components/ui/legal/consent";
 import { VIEWER_COPY } from "@/components/ui/legal/LegalViewer";
 import { mintyFetch } from "@/lib/apiClient";
 import { getAuth, setAuth } from "@/lib/auth";
@@ -130,17 +130,24 @@ describe("TermsGate", () => {
     _resetHandoffForTests();
   });
 
-  it("owed: the acceptance page alone - the boxes, the names as links, Accept disabled with its reason", async () => {
+  it("owed: the acceptance page alone - the cat, the boxes, the names as links, Accept disabled", async () => {
     await owe();
     expect(screen.queryByText("Olive Shop")).toBeNull(); // the page behind is not drawn
+    // The cat holding the Terms above the heading (the user, 2026-12-08); decorative.
+    expect(document.querySelector('img[src*="minty-terms"]')).toHaveAttribute("alt", "");
     expect(documentLinks()).toEqual(["Minty Terms and Conditions", "Minty Privacy Policy"]);
-    // Terms and Privacy is mandatory: a red * to see, "(required)" to hear, aria-required.
-    expect(screen.getByText("*")).toHaveClass("text-status-danger-ink");
+    // Agree is the tick alone, with no sentence (the user, 2026-12-08).
+    expect(box("Agree")).toHaveAccessibleName("Agree");
+    // Terms and Privacy is mandatory: "(required)" to see and hear - no red * (the user,
+    // 2026-12-08) - and aria-required.
+    expect(screen.queryByText("*")).toBeNull();
+    expect(screen.getByText("(required)")).toBeInTheDocument();
     expect(box("Terms and Privacy")).toHaveAccessibleName(/^Terms and Privacy ?\(required\)/); // jsdom drops the space
     expect(box("Terms and Privacy")).toHaveAttribute("aria-required", "true");
     expect(box("Marketing communications")).not.toHaveAttribute("aria-required");
     expect(acceptButton()).toBeDisabled();
-    expect(screen.getByText(CONSENT_COPY.hint)).toBeInTheDocument();
+    // No "Tick Terms and Privacy to continue." line under it (the user, 2026-12-08).
+    expect(screen.queryByText(/to continue\./)).toBeNull();
     expect(box("Marketing communications")).not.toBeChecked();
     expect(calledUrls()).toEqual([
       expect.stringContaining("/api/me/terms"),
@@ -153,7 +160,6 @@ describe("TermsGate", () => {
     await owe();
     await userEvent.click(box("Terms and Privacy"));
     expect(acceptButton()).toBeEnabled();
-    expect(screen.queryByText(CONSENT_COPY.hint)).toBeNull();
     serve({ ok: true });
     await userEvent.click(acceptButton());
     expect(await screen.findByText("Olive Shop")).toBeInTheDocument();
@@ -167,15 +173,15 @@ describe("TermsGate", () => {
     });
   });
 
-  it("Accept all ticks both boxes, and sends marketing Yes; unticking it unticks both", async () => {
+  it("Agree ticks both boxes, and sends marketing Yes; unticking it unticks both", async () => {
     await owe();
-    await userEvent.click(box("Accept all"));
+    await userEvent.click(box("Agree"));
     expect(box("Terms and Privacy")).toBeChecked();
     expect(box("Marketing communications")).toBeChecked();
-    await userEvent.click(box("Accept all"));
+    await userEvent.click(box("Agree"));
     expect(box("Terms and Privacy")).not.toBeChecked();
     expect(acceptButton()).toBeDisabled();
-    await userEvent.click(box("Accept all"));
+    await userEvent.click(box("Agree"));
     serve({ ok: true });
     await userEvent.click(acceptButton());
     await screen.findByText("Olive Shop");
