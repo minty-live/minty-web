@@ -180,7 +180,9 @@ test.describe("the entity list", () => {
       await page.setViewportSize({ width, height: 800 });
       await expect(companies.getByText("Setup in progress")).toBeVisible();
       await expect(
-        companies.getByText("You can open it once its setup is finished."),
+        companies.getByText(
+          "You can open it once its setup is finished. For updates, contact Rebecca Park.",
+        ),
       ).toBeVisible();
       await expect(companies.getByRole("link", { name: /^Scenario/ })).toHaveCount(0);
       await expect(companies.getByRole("link")).toHaveCount(INVITED.entities.length - 1);

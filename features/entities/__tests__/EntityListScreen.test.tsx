@@ -138,7 +138,9 @@ describe("EntityListScreen", () => {
     const row = list().getByText("Scenario", { exact: true }).closest("li") as HTMLElement;
     expect(row.querySelector("a")).toBeNull();
     expect(
-      within(row).getByText("You can open it once its setup is finished."),
+      within(row).getByText(
+        "You can open it once its setup is finished. For updates, contact Rebecca Park.",
+      ),
     ).toBeInTheDocument();
     expect(row.querySelector("[aria-disabled='true']")).not.toBeNull();
     // every other company still leads into it

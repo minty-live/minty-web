@@ -34,7 +34,7 @@ import {
   NOT_OPENED_YET,
   RESTORE,
   SETUP_IN_PROGRESS,
-  SETUP_LOCKED_HINT,
+  setupLockedHint,
   trialLabel,
   XERO_CONNECTED,
 } from "@/features/entities/lib/entityRows";
@@ -320,7 +320,7 @@ function LockedSetupCard({ row }: { row: EntityRow }) {
             <CompanyBadges row={row} />
           </span>
         </span>
-        <p className="mt-1 text-sm font-normal text-text-muted">{SETUP_LOCKED_HINT}</p>
+        <p className="mt-1 text-sm font-normal text-text-muted">{setupLockedHint(row)}</p>
       </div>
     </li>
   );

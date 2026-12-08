@@ -95,7 +95,9 @@ export const SUPERUSER: EntityListAnswer = {
  */
 export const INVITED: EntityListAnswer = {
   ...LIST,
-  entities: LIST.entities.map((e) => (e.status === "onboarding" ? { ...e, can_set_up: false } : e)),
+  entities: LIST.entities.map((e) =>
+    e.status === "onboarding" ? { ...e, can_set_up: false, setup_contact: "Rebecca Park" } : e,
+  ),
 };
 
 export const FIXTURES = { LIST, EMPTY, SUPERUSER, INVITED } as const;

@@ -15,6 +15,7 @@ import {
   isArchived,
   isLockedSetup,
   isSettingUp,
+  setupLockedHint,
   lastAccessedLabel,
   lastOpenedLabel,
   sortRows,
@@ -37,6 +38,13 @@ describe("entityRows", () => {
     expect(isLockedSetup(mine)).toBe(false);
     expect(isLockedSetup({ ...mine, can_set_up: true })).toBe(false);
     expect(isLockedSetup(theirs)).toBe(true);
+    // whom to contact: the subscriber when the API names one, else the first sentence alone
+    expect(setupLockedHint(theirs)).toBe(
+      "You can open it once its setup is finished. For updates, contact Rebecca Park.",
+    );
+    expect(setupLockedHint({ ...theirs, setup_contact: null })).toBe(
+      "You can open it once its setup is finished.",
+    );
     // a company past onboarding is never locked, whatever the flag says
     expect(isLockedSetup({ ...rest[0], can_set_up: false })).toBe(false);
     expect(isLockedSetup({ ...ARCHIVED_ROW, status: "onboarding", can_set_up: false })).toBe(false);

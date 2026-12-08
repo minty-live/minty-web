@@ -14,6 +14,12 @@ export const SEARCH_PLACEHOLDER = "Search company";
 export const SETUP_IN_PROGRESS = "Setup in progress";
 /** Under a company someone else is still setting up (owner, 2026-12-08). */
 export const SETUP_LOCKED_HINT = "You can open it once its setup is finished.";
+
+/** The hint, with whom to contact - the subscriber accounts-api names - when it names one. */
+export function setupLockedHint(row: EntityRow): string {
+  const who = row.setup_contact?.trim();
+  return who ? `${SETUP_LOCKED_HINT} For updates, contact ${who}.` : SETUP_LOCKED_HINT;
+}
 export const NOT_OPENED_YET = "Not opened yet";
 export const XERO_CONNECTED = "Connected to Xero";
 export const NO_MATCH = "No companies found.";

@@ -48,6 +48,11 @@ export type EntityRow = {
    * the row, unclickable. True for every company past onboarding; an older API omits it.
    */
   can_set_up?: boolean;
+  /**
+   * Whom to contact about a setup the caller may not open (the user, 2026-12-08): the company's
+   * subscriber's name, else their address; null on every other row, or when nobody holds it.
+   */
+  setup_contact?: string | null;
 };
 
 /** Flask's flash categories, already read the way its own toasts read them. */
