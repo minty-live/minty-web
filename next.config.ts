@@ -1,41 +1,14 @@
 import type { NextConfig } from "next";
-import { copyFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { copyPdfjsAssets } from "@minty/shared/next";
 
 /**
- * The invoice preview's pdf.js worker (features/subscription/components/PdfPages.tsx), served by
- * this app at /pdfjs/pdf.worker.min.mjs: same-origin, never a CDN, and always the installed
- * pdfjs-dist's own. Copied here because next.config is what both `next dev` and `next build`
- * evaluate first; public/pdfjs/ is gitignored. The worker ONLY - our invoices embed every font
- * they use (Identity-H), so pdf.js needs neither its cMaps nor its standard fonts.
- *
- * The one file is overwritten, never the folder removed first (on Windows a running dev server
- * may hold it), and left alone when it is already the installed one. A failure does not stop the
- * server, but it is LOUD: without the worker the preview cannot draw a page.
+ * pdf.js's worker, cMaps and standard fonts into /public/pdfjs (gitignored), served same-origin:
+ * the invoice preview (features/subscription/components/PdfPages.tsx) needs only the worker, but
+ * the chat's preview of an attached PDF (@minty/shared/pdfPreview, user 2026-12-08) draws any PDF,
+ * whose fonts may not be embedded. Here because next.config is what both `next dev` and `next build`
+ * evaluate first.
  */
-function copyPdfjsWorker(): void {
-  const from = join(process.cwd(), "node_modules", "pdfjs-dist", "build", "pdf.worker.min.mjs");
-  const dir = join(process.cwd(), "public", "pdfjs");
-  const to = join(dir, "pdf.worker.min.mjs");
-  if (!existsSync(from)) {
-    console.error(
-      `[next.config] The invoice preview cannot render: ${from} is missing - is pdfjs-dist installed? Run npm ci.`,
-    );
-    return;
-  }
-  try {
-    if (existsSync(to) && readFileSync(to).equals(readFileSync(from))) return;
-    mkdirSync(dir, { recursive: true });
-    copyFileSync(from, to);
-  } catch (err) {
-    console.error(
-      "[next.config] The invoice preview cannot render: pdf.js's worker could not be copied to public/pdfjs/.",
-      err,
-    );
-  }
-}
-
-copyPdfjsWorker();
+copyPdfjsAssets();
 
 /**
  * Sent with every response (the URL security round, 2026-10-05). Same values in minty-web,

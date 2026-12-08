@@ -1,4 +1,4 @@
-// The Minty cat at a phone's width, over a STUBBED Flask: tucked to a tab on the edge at first
+// The Minty cat at a phone's width, over a STUBBED Flask: tucked to a round tab on its spot at first
 // (owner, 2026-11-11), the tab bringing it back with its pop-up open, "Talk to Minty", and the
 // scripted chat ending in accounts-api's `POST /api/me/contact`, whose side is its
 // hub/tests/test_me_routes.py.
@@ -60,13 +60,15 @@ test.describe("the Minty cat", () => {
     await page.setViewportSize({ width: 360, height: 760 });
     await handoff(page, creds(), "/entities");
 
-    // tucked by default: only the tab on the right edge
+    // tucked by default: only the round tab, on the entity list's old "+" spot - 24px in from the
+    // right and the bottom, never on the screen's edge (owner, 2026-12-08)
     const tab = page.getByRole("button", { name: "Bring Minty back" });
     await expect(tab).toBeVisible();
     await expect(page.getByRole("button", { name: "Talk to Minty" })).toHaveCount(0);
     const box = (await tab.boundingBox())!;
     expect(box.width).toBeGreaterThanOrEqual(44);
-    expect(360 - (box.x + box.width)).toBeLessThan(1);
+    expect(Math.round(360 - (box.x + box.width))).toBe(24);
+    expect(Math.round(760 - (box.y + box.height))).toBe(24);
 
     // the tab brings the cat back with its pop-up open; the entity list adds no line to it
     await tab.click();
@@ -77,7 +79,10 @@ test.describe("the Minty cat", () => {
     await page.getByRole("menuitem", { name: "Talk to Minty" }).click();
 
     const chat = page.getByRole("dialog", { name: "Talk to Minty" });
-    await expect(chat.getByText("Hi Olive! What can I help you with?")).toBeVisible();
+    // straight into Contact Support (user, 2026-12-08)
+    await expect(
+      chat.getByText("Hi Olive! I'll take a few details so the team can reply."),
+    ).toBeVisible();
     // a phone gets the whole screen, with nothing scrolling sideways
     // measured once the window has finished rising out of the cat
     await expect.poll(async () => (await chat.boundingBox())!.width).toBe(360);
@@ -85,7 +90,6 @@ test.describe("the Minty cat", () => {
       360,
     );
 
-    await chat.getByRole("button", { name: "Contact Support" }).click();
     // one question at a time; the name is a one-tap answer (the viewer's)
     await chat.getByRole("button", { name: "Olive Vine" }).click();
     const email = chat.getByLabel("Your email");
