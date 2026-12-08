@@ -7,12 +7,15 @@
  * is written out, not a red *; the two boxes Agree ticks sit indented under it): the document names
  * inside the Terms and Privacy sentence are the links, each opening that document (`onView` - the
  * caller's `LegalViewer`, full screen over the page, never a new tab). Clicking a name opens the
- * document and never ticks the box. The acceptance page and the sign-up popup both draw it; the
- * caller owns the ticks. Words and rules: `consent.ts`.
+ * document and never ticks the box. Each description (and so its links) is closed until the
+ * chevron at the box's right is clicked (the user, 2026-12-08) - a button beside the label, so it
+ * never ticks the box. The acceptance page and the sign-up popup both draw it; the caller owns the
+ * ticks. Words and rules: `consent.ts`.
  */
 
-import type { ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 
+import { Icon } from "@/components/ui/Icon";
 import { Tick } from "@/components/ui/Tick";
 import type { DocumentKind } from "@/lib/legal/document";
 
@@ -38,28 +41,49 @@ function Box({
   mark?: string;
   /** A mandatory box: `aria-required` on the tick box (its mark says "(required)"). */
   required?: boolean;
-  /** The sentence under the title; Agree has none. */
+  /** The sentence under the title, closed until the chevron opens it; Agree has none. */
   text?: ReactNode;
   checked: boolean;
   onChange: () => void;
 }) {
+  const [open, setOpen] = useState(false);
+  const textId = useId();
   // minty-web's own tick box (`Tick`: the Minty Action fill, a white tick), inside the label, so the
-  // title and the sentence name it.
+  // title and the sentence name it. The chevron sits outside the label, over its top right corner
+  // beside the title: opening never ticks, and an open sentence keeps the box's full width.
   return (
-    <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-border-default bg-surface-card p-3.5">
-      <span className="mt-0.5 inline-flex">
-        <Tick checked={checked} disabled={false} required={required} onChange={onChange} />
-      </span>
-      <span className="min-w-0">
-        <span className="block text-[14px] font-semibold text-text-primary">
-          {title}
-          {mark ? <span className="font-normal text-text-secondary"> {mark}</span> : null}
+    <div className="relative rounded-xl border border-border-default bg-surface-card">
+      <label className="flex cursor-pointer items-start gap-3 p-3.5">
+        <span className="mt-0.5 inline-flex">
+          <Tick checked={checked} disabled={false} required={required} onChange={onChange} />
         </span>
-        {text ? (
-          <span className="mt-1 block text-[13px] leading-normal text-text-secondary">{text}</span>
-        ) : null}
-      </span>
-    </label>
+        <span className="min-w-0 flex-1">
+          <span
+            className={`block text-[14px] font-semibold text-text-primary ${text ? "pr-8" : ""}`}
+          >
+            {title}
+            {mark ? <span className="font-normal text-text-secondary"> {mark}</span> : null}
+          </span>
+          {text && open ? (
+            <span id={textId} className="mt-1 block text-[13px] leading-normal text-text-secondary">
+              {text}
+            </span>
+          ) : null}
+        </span>
+      </label>
+      {text ? (
+        <button
+          type="button"
+          aria-label={`${title} details`}
+          aria-expanded={open}
+          aria-controls={open ? textId : undefined}
+          onClick={() => setOpen((o) => !o)}
+          className="absolute top-1 right-1 inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-lg text-text-muted hover:bg-surface-sunk focus-visible:outline focus-visible:outline-2 focus-visible:outline-border-focus"
+        >
+          <Icon name={open ? "chevron-up" : "chevron-down"} size={20} />
+        </button>
+      ) : null}
+    </div>
   );
 }
 
@@ -88,7 +112,7 @@ function withLinks(
           e.stopPropagation();
           onView(kind);
         }}
-        className="cursor-pointer font-semibold text-text-link underline underline-offset-2 hover:no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-border-focus"
+        className="cursor-pointer text-left font-semibold text-text-link underline underline-offset-2 hover:no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-border-focus"
       >
         {part}
       </button>

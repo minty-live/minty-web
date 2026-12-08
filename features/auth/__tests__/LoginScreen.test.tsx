@@ -302,10 +302,14 @@ describe("LoginScreen", () => {
     expect(calls("/auth/email/request-code")).toEqual([]); // no code before agreeing
 
     // A document's name opens it full screen over the popup; closing keeps the popup as it was.
+    // The description is closed until its chevron is clicked (the user, 2026-12-08).
     const popup = await screen.findByRole("dialog", { name: /Before we send your code/ });
-    await userEvent.click(
-      await within(popup).findByRole("button", { name: "Minty Privacy Policy" }),
-    );
+    const termsDetails = await within(popup).findByRole("button", {
+      name: "Terms and Privacy details",
+    });
+    expect(within(popup).queryByRole("button", { name: "Minty Privacy Policy" })).toBeNull();
+    await userEvent.click(termsDetails);
+    await userEvent.click(within(popup).getByRole("button", { name: "Minty Privacy Policy" }));
     const viewer = await screen.findByRole("dialog", { name: "Minty Privacy Policy" });
     expect(viewer).toHaveTextContent("The Privacy Policy.");
     await userEvent.click(within(viewer).getByRole("button", { name: /Back to accepting/ }));

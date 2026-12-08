@@ -28,7 +28,7 @@ run" below).
       until Terms and Privacy is ticked; a document's name in the sentence opens it full screen
       (never ticking the box) and closing keeps the ticks; the Terms and Privacy versions and the marketing choice ride with `verify-code`.
 - [ ] Owing a document: the acceptance page alone (no menu); a beta account sees the Beta Transition
-      Terms first and the deadline line (only when set); _Not now_ signs out.
+      Terms first and the deadline line (only when set); _Cancel_ signs out.
 - [ ] Xero sign-in navigates to Flask's `/xero_auth`, not an in-app form.
 - [ ] A flash from Flask (e.g. "you don't have permission to look there") arrives signed in
       `?flash=` and shows once as a toast; reloading the same URL does not show it again.

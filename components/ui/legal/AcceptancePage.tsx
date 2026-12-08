@@ -14,7 +14,7 @@
  *   no hint line under it (the user, 2026-12-08). It records every owed document and the marketing choice
  *   together (`acceptDocuments`) - access comes only after that save succeeds; a failure says so
  *   and lets them try again (§3.8). A document that changed meanwhile is read again.
- * - Not now signs out; nothing is deleted (§3.5).
+ * - Cancel ("Not now" until the user's word, 2026-12-08) signs out; nothing is deleted (§3.5).
  * - The deadline line shows only when accounts-api names a deadline.
  */
 
@@ -38,7 +38,7 @@ export const ACCEPTANCE_COPY = {
   updateLead: "Before you continue into Minty, please review and accept the updated terms.",
   accept: "Accept and continue",
   accepting: "Saving…",
-  notNow: "Not now",
+  cancel: "Cancel",
   failed: "We couldn't save your answer just now. Please try again.",
   deadline: (date: string) =>
     `Please complete your transition by ${date}. If you don't accept the required terms by this date, your account will not transition to the full Minty service and your existing data may subsequently be permanently deleted and may not be recoverable.`,
@@ -145,7 +145,7 @@ export function AcceptancePage({
             </p>
           ) : null}
           <button type="button" className={GHOST} disabled={saving} onClick={() => void logOut()}>
-            {ACCEPTANCE_COPY.notNow}
+            {ACCEPTANCE_COPY.cancel}
           </button>
         </div>
         {beta && owed.deadline ? (

@@ -33,8 +33,9 @@ form asks for the name and email only; Continue opens `features/auth/components/
 (the owner's brief, with the user's markup of 2026-12-08: the cat holding the Terms
 (`public/legal/minty-terms.png`, `TermsPicture`) above the heading; **Agree** - a tick with no
 sentence, ticking both boxes below - then Terms and Privacy _(required)_ (written out, no red `*`;
-still `aria-required`) and Marketing communications _(optional)_ indented under it; the document
-names in the Terms and Privacy sentence as the links). Its agree button stays disabled until Terms
+still `aria-required`) and Marketing communications _(optional)_ indented under it, each
+description - with the document names in the Terms and Privacy sentence as the links - closed
+until its chevron is clicked (a button beside the tick's label, `aria-expanded`; it never ticks)). Its agree button stays disabled until Terms
 and Privacy is ticked, with no hint line under it; it sends the code (_Agree and send code_) or, for a held Xero
 login, makes the account (_Agree and create account_), with both versions and the marketing choice
 riding along (`terms_version`, `privacy_version`, `marketing`). Back saves nothing. A new invitee
@@ -143,12 +144,13 @@ moving from beta to the full service", and the deadline line when accounts-api n
 else reads "We've updated our terms". The cat holding the Terms sits above the heading; the
 boxes are Agree (no sentence; ticks both), then Terms and Privacy (required) and Marketing
 communications (optional, starting at the person's choice so far) indented under it, as on the
-sign-up popup (the user's markup, 2026-12-08: no red `*`, no hint line); the owed documents' names in the
-Terms and Privacy sentence are the links (full screen, `LegalViewer`; closing keeps the ticks, and a
+sign-up popup (the user's markup, 2026-12-08: no red `*`, no hint line, each description closed
+until its chevron is clicked); the owed documents' names in the Terms and Privacy sentence are the
+links (full screen, `LegalViewer`; closing keeps the ticks, and a
 name never ticks the box). _Accept and continue_
 stays disabled until Terms and Privacy is ticked and records every owed document and the marketing
 choice in one call (`lib/terms.ts::acceptDocuments`); a failed save says so and grants nothing;
-_Not now_ signs out. The owner's words are in `components/ui/legal/consent.ts`.
+_Cancel_ (was _Not now_; the user, 2026-12-08) signs out. The owner's words are in `components/ui/legal/consent.ts`.
 
 **Two reads since 2026-10-12** ([legal.md](legal.md)): Flask says WHICH version is owed and what
 its fingerprint is; this app then reads that version's text from its own registry

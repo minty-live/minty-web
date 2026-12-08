@@ -3,7 +3,7 @@
 // (required) / Marketing (optional) - the last two indented under Agree (the user, 2026-12-08) - the document names in the sentence opening each document full
 // screen (closing keeps the ticks; a name never ticks the box);
 // Accept and continue stays disabled until Terms and Privacy is ticked and records every owed
-// document and the marketing choice together; Not now logs out; a 409 reads them again. A beta
+// document and the marketing choice together; Cancel logs out; a 409 reads them again. A beta
 // account reads "moving from beta" and owes the Beta Transition Terms too. Asked once per token,
 // never on the open pages, and again whenever a call is refused for the Terms. It FAILS CLOSED: a
 // check that cannot be made says so - Try again or Sign out - and the page is not drawn.
@@ -106,6 +106,8 @@ async function owe(status: OwedTerms = OWED) {
 
 const box = (name: string) => screen.getByRole("checkbox", { name: new RegExp(`^${name}`) });
 const acceptButton = () => screen.getByRole("button", { name: ACCEPTANCE_COPY.accept });
+/** The chevron that opens or closes a box's description (closed by default, the user 2026-12-08). */
+const details = (name: string) => screen.getByRole("button", { name: `${name} details` });
 /** The document names that are links in the Terms and Privacy sentence, in order. */
 const documentLinks = () =>
   screen
@@ -135,7 +137,21 @@ describe("TermsGate", () => {
     expect(screen.queryByText("Olive Shop")).toBeNull(); // the page behind is not drawn
     // The cat holding the Terms above the heading (the user, 2026-12-08); decorative.
     expect(document.querySelector('img[src*="minty-terms"]')).toHaveAttribute("alt", "");
+    // Both descriptions start closed (the user, 2026-12-08): no sentence, no links, until the
+    // chevron is clicked - and the chevron never ticks the box.
+    expect(details("Terms and Privacy")).toHaveAttribute("aria-expanded", "false");
+    expect(details("Marketing communications")).toHaveAttribute("aria-expanded", "false");
+    expect(documentLinks()).toEqual([]);
+    expect(screen.queryByText(/I agree to Minty using my name/)).toBeNull();
+    await userEvent.click(details("Terms and Privacy"));
+    expect(details("Terms and Privacy")).toHaveAttribute("aria-expanded", "true");
+    expect(box("Terms and Privacy")).not.toBeChecked();
     expect(documentLinks()).toEqual(["Minty Terms and Conditions", "Minty Privacy Policy"]);
+    await userEvent.click(details("Marketing communications"));
+    expect(screen.getByText(/I agree to Minty using my name/)).toBeInTheDocument();
+    expect(box("Marketing communications")).not.toBeChecked();
+    await userEvent.click(details("Terms and Privacy"));
+    expect(documentLinks()).toEqual([]);
     // Agree is the tick alone, with no sentence (the user, 2026-12-08).
     expect(box("Agree")).toHaveAccessibleName("Agree");
     // Terms and Privacy is mandatory: "(required)" to see and hear - no red * (the user,
@@ -195,6 +211,7 @@ describe("TermsGate", () => {
 
   it("a beta account: moving from beta, the Beta Transition Terms first, and the deadline line", async () => {
     await owe(BETA);
+    await userEvent.click(details("Terms and Privacy"));
     expect(documentLinks()).toEqual([
       "Beta Transition Terms",
       "Minty Terms and Conditions",
@@ -223,6 +240,7 @@ describe("TermsGate", () => {
 
   it("a name in the sentence opens the document full screen without ticking; closing keeps the ticks", async () => {
     await owe();
+    await userEvent.click(details("Terms and Privacy"));
     await userEvent.click(screen.getByRole("button", { name: "Minty Terms and Conditions" }));
     await screen.findByRole("dialog", { name: "Minty Terms and Conditions" });
     expect(box("Terms and Privacy")).not.toBeChecked(); // the link never ticks the box
@@ -269,10 +287,11 @@ describe("TermsGate", () => {
     expect(acceptButton()).toBeEnabled();
   });
 
-  it("Not now logs out - nothing is recorded", async () => {
+  it("Cancel logs out - nothing is recorded", async () => {
     await owe();
     const submit = vi.spyOn(HTMLFormElement.prototype, "submit").mockImplementation(() => {});
-    await userEvent.click(screen.getByRole("button", { name: ACCEPTANCE_COPY.notNow }));
+    // "Cancel", the user's word (2026-12-08; was "Not now").
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(submit).toHaveBeenCalledTimes(1);
     expect((submit.mock.contexts[0] as HTMLFormElement).getAttribute("action")).toBe(
       `${env.ACCOUNTS_API_URL}/logout`,
