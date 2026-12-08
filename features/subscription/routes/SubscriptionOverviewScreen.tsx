@@ -40,7 +40,7 @@ import {
 import { OVERVIEW_BACK, OVERVIEW_TITLE } from "@/features/subscription/lib/billing";
 import { PORTAL_BACK } from "@/features/subscription/lib/paths";
 
-// A primitive, not the auth object: a fresh object per read makes the store loop (PortalChrome).
+// A primitive, not the auth object: a fresh object per read makes the store loop.
 const noSubscribe = () => () => {};
 const readEntityId = () => getAuth()?.entityId ?? "";
 const serverEmpty = () => "";

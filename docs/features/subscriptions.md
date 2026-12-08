@@ -617,7 +617,9 @@ re-homed and redrawn to Figma section "04 · Manage Subscriptions — the payer 
   here would read as 'you pay for nothing', which is a worse lie than an error you can retry
   from". The API's 501 stub reads as a sentence here too; any other failure shows the API's own.
 - **Chrome**: minty-payment-request-web's header (`routes/PortalChrome.tsx` over `components/ui/AppHeader`)
-  over the design's 1298px column. **The header's left is the page's own back line** (2026-09-29,
+  over the design's 1298px column. **No company name at the header's right** (the user,
+  2026-12-08: these pages cover every company the person pays for; before, the cookie's company,
+  or "Subscriptions" without one). **The header's left is the page's own back line** (2026-09-29,
   the user: no more chevron header): "‹ Entity List" and the "Subscriptions" title are gone, and
   _‹ Back_ - every app's header back since 2026-11-27 (`@minty/shared`'s `HeaderBack`: grey, the
   arrow and the word teal on hover, only the word underlined; before it a plain underlined line) -
