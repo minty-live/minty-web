@@ -111,7 +111,10 @@ const PINNED_HASHES: Record<string, string | null> = {
   // The 28 Nov 2026 documents (Daily Minty Limited), converted from the owner's Word files on
   // 2026-12-01 with every character checked against them. Nobody has agreed to these yet: until
   // a consent row names one, a correction may still replace the file and this pin together.
-  "terms/2026-11-28": "9becec320755cc43acec99244f2497f19fd9e7bea57234592cf4e71e7e8bac30",
+  // terms/2026-11-28 was re-pinned in place on 2026-12-08 (owner, dev period): the owner's final
+  // draft added the Subscriber (its definition in 1, four paragraphs in 4). Test acceptances
+  // recorded before that keep the earlier fingerprint and are not asked again.
+  "terms/2026-11-28": "e2d5e2606a42e3aba2e7f9c2aac9c8da2ac342e712039ec70cf305dec9de0cf7",
   "privacy/2026-11-28": "7cbb14ef7bc71e70aad7fd45af40cde50298939a1b0be8b5835cdf5c3fbad034",
   "cookies/2026-11-28": "c9c9df5c9afb0a48c11973ae782d999727c524440757ee1e70cf3d626d6f1b09",
   // Converted from the owner's "Beta conversion term (28 Nov 2026)" Word file on 2026-12-02, every

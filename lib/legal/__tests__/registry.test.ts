@@ -32,7 +32,7 @@ const TERMS_BETA_1_SHA256 = "c90a335ed1b5b8cf5d8f5dc6702117418878594053ef3c0720b
 
 /** The 28 Nov 2026 documents (Daily Minty Limited), pinned 2026-12-01. */
 const PINNED_2026_11_28 = {
-  [TERMS]: "9becec320755cc43acec99244f2497f19fd9e7bea57234592cf4e71e7e8bac30",
+  [TERMS]: "e2d5e2606a42e3aba2e7f9c2aac9c8da2ac342e712039ec70cf305dec9de0cf7",
   [PRIVACY]: "7cbb14ef7bc71e70aad7fd45af40cde50298939a1b0be8b5835cdf5c3fbad034",
   [COOKIES]: "c9c9df5c9afb0a48c11973ae782d999727c524440757ee1e70cf3d626d6f1b09",
 } as const;

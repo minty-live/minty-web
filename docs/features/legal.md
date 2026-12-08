@@ -43,7 +43,10 @@ components/ui/LegalDocumentPage.tsx      what those six pages render
   2026 Terms, Privacy and Cookie Policies (Daily Minty Limited) were converted from the owner's
   Word files on 2026-12-01, every character checked against them, and pinned the same day.
   Nobody has agreed to them yet, so until a consent row names one, a correction may still replace
-  the file and its pin together.
+  the file and its pin together. `terms/2026-11-28` was corrected that way on 2026-12-08 (owner,
+  dev period): the owner's final draft added the Subscriber (its definition in 1, four paragraphs
+  in 4), re-pinned `e2d5e260…` in both registries. Test acceptances recorded before then keep the
+  old fingerprint and are not asked again (owed = by version).
 - **The renderer escapes before applying markup**, and understands only `# `, `## `, `- ` and
   `**bold**`. That is the whole reason `LegalViewer` (`components/ui/legal/`) may use
   `dangerouslySetInnerHTML`. Do not reorder the two steps and do not reach for a Markdown
