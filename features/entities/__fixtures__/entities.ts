@@ -89,7 +89,16 @@ export const SUPERUSER: EntityListAnswer = {
   is_superuser: true,
 };
 
-export const FIXTURES = { LIST, EMPTY, SUPERUSER } as const;
+/**
+ * The same list for someone the company invited while its setup is still in progress (owner,
+ * 2026-12-08): the Scenario row is theirs to see, not to open.
+ */
+export const INVITED: EntityListAnswer = {
+  ...LIST,
+  entities: LIST.entities.map((e) => (e.status === "onboarding" ? { ...e, can_set_up: false } : e)),
+};
+
+export const FIXTURES = { LIST, EMPTY, SUPERUSER, INVITED } as const;
 export type EntityFixture = keyof typeof FIXTURES;
 
 export function isEntityFixture(name: string | null | undefined): name is EntityFixture {

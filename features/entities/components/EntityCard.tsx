@@ -27,12 +27,14 @@ import {
   canArchive,
   enterHref,
   isArchived,
+  isLockedSetup,
   isSettingUp,
   lastAccessedLabel,
   lastOpenedLabel,
   NOT_OPENED_YET,
   RESTORE,
   SETUP_IN_PROGRESS,
+  SETUP_LOCKED_HINT,
   trialLabel,
   XERO_CONNECTED,
 } from "@/features/entities/lib/entityRows";
@@ -299,6 +301,31 @@ function AiCard({
   );
 }
 
+/**
+ * A company someone else is still setting up (owner, 2026-12-08): the browsing row's name and
+ * badges, never a link and no arrow, and why it does not open.
+ */
+function LockedSetupCard({ row }: { row: EntityRow }) {
+  return (
+    <li className="relative">
+      <SetupPill row={row} />
+      {/* Grey, flat and no pointer (the user, 2026-12-08): it reads as not to be clicked. */}
+      <div
+        aria-disabled="true"
+        className="grid min-h-[56px] w-full cursor-not-allowed grid-cols-[minmax(0,1fr)] items-center gap-x-2 rounded-[12px] border border-border-subtle bg-surface-sunk px-4 py-3 font-semibold text-text-muted"
+      >
+        <span className="flex min-w-0 flex-wrap-reverse items-center gap-x-2 gap-y-1">
+          <span className="min-w-0 break-words text-[17px]">{row.name}</span>
+          <span className="ml-auto flex shrink-0 flex-wrap items-center justify-end gap-1.5 opacity-60 grayscale">
+            <CompanyBadges row={row} />
+          </span>
+        </span>
+        <p className="mt-1 text-sm font-normal text-text-muted">{SETUP_LOCKED_HINT}</p>
+      </div>
+    </li>
+  );
+}
+
 function ArchivedCard({
   row,
   onRestore,
@@ -356,6 +383,7 @@ export function EntityCard({
   if (isArchived(row)) return <ArchivedCard row={row} onRestore={onRestore} />;
   if (ai) return <AiCard row={row} ai={ai.row} onManage={ai.onManage} />;
   if (managing) return <ManageCard row={row} onArchive={onArchive} />;
+  if (isLockedSetup(row)) return <LockedSetupCard row={row} />;
   return (
     // The pill hangs off this wrapper, not the link, so it is hidden with the card it labels.
     <li className="relative">

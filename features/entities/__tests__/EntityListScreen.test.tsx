@@ -15,7 +15,13 @@ import { env } from "@/lib/env";
 import { _resetHandoffForTests } from "@/lib/handoff";
 import { _setViewerLoaderForTests } from "@/lib/viewer";
 
-import { ARCHIVED_ROW, EMPTY, LIST, SUPERUSER } from "@/features/entities/__fixtures__/entities";
+import {
+  ARCHIVED_ROW,
+  EMPTY,
+  INVITED,
+  LIST,
+  SUPERUSER,
+} from "@/features/entities/__fixtures__/entities";
 import type { EntityListAnswer } from "@/features/entities/api/entities";
 import { EntityListScreen } from "@/features/entities/routes/EntityListScreen";
 
@@ -120,6 +126,23 @@ describe("EntityListScreen", () => {
     // one read of the list; nothing else went to the network (the viewer is stubbed out)
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(String(fetchMock.mock.calls[0][0])).toBe(`${env.ACCOUNTS_API_URL}/api/me/entities`);
+  });
+
+  it("a company still being set up opens only for the person setting it up (owner, 2026-12-08)", async () => {
+    serve(INVITED);
+    show();
+
+    await waitFor(() => expect(list().getByText("Setup in progress")).toBeInTheDocument());
+    // the invitee sees the row - not a link, no way in, and why
+    expect(list().queryByRole("link", { name: /^Scenario/ })).toBeNull();
+    const row = list().getByText("Scenario", { exact: true }).closest("li") as HTMLElement;
+    expect(row.querySelector("a")).toBeNull();
+    expect(
+      within(row).getByText("You can open it once its setup is finished."),
+    ).toBeInTheDocument();
+    expect(row.querySelector("[aria-disabled='true']")).not.toBeNull();
+    // every other company still leads into it
+    expect(list().getAllByRole("link")).toHaveLength(INVITED.entities.length - 1);
   });
 
   it("searches as the person types, and says so when nothing matches", async () => {

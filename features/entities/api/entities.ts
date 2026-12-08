@@ -42,6 +42,12 @@ export type EntityRow = {
    * superuser holds no membership.
    */
   role?: string;
+  /**
+   * Whether the caller may open a company still in onboarding (owner, 2026-12-08): only the
+   * person who started the setup (its subscriber) or a superuser. Everyone else it invited sees
+   * the row, unclickable. True for every company past onboarding; an older API omits it.
+   */
+  can_set_up?: boolean;
 };
 
 /** Flask's flash categories, already read the way its own toasts read them. */

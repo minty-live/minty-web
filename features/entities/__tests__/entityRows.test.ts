@@ -7,12 +7,13 @@ import { clearAuth, setAuth } from "@/lib/auth";
 import { env } from "@/lib/env";
 import { HUB_PATHS } from "@/lib/hubPaths";
 
-import { ARCHIVED_ROW, LIST } from "@/features/entities/__fixtures__/entities";
+import { ARCHIVED_ROW, INVITED, LIST } from "@/features/entities/__fixtures__/entities";
 import {
   createEntityHref,
   enterHref,
   filterRows,
   isArchived,
+  isLockedSetup,
   isSettingUp,
   lastAccessedLabel,
   lastOpenedLabel,
@@ -26,6 +27,19 @@ describe("entityRows", () => {
 
   it("mounts where the shell says it does", () => {
     expect(ENTITIES_BASE_PATH).toBe(HUB_PATHS.entities);
+  });
+
+  it("a setup is locked to everyone but the person who started it (owner, 2026-12-08)", () => {
+    const [mine, ...rest] = LIST.entities;
+    const [theirs] = INVITED.entities;
+    expect(mine.status).toBe("onboarding");
+    // an older API sends no can_set_up: the row opens, as before
+    expect(isLockedSetup(mine)).toBe(false);
+    expect(isLockedSetup({ ...mine, can_set_up: true })).toBe(false);
+    expect(isLockedSetup(theirs)).toBe(true);
+    // a company past onboarding is never locked, whatever the flag says
+    expect(isLockedSetup({ ...rest[0], can_set_up: false })).toBe(false);
+    expect(isLockedSetup({ ...ARCHIVED_ROW, status: "onboarding", can_set_up: false })).toBe(false);
   });
 
   it("searches case-insensitively, anywhere in the name, and ignores surrounding spaces", () => {

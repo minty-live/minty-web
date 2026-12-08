@@ -58,6 +58,12 @@ PM" in the viewer's zone, "By <name>" on hover, grey "Not opened yet" when nobod
 chevron. **The card's layout (owner, 2026-11-16):** one row - name, then the badges, clock and chevron -
 while the whole name fits beside them, at any width. A name too long for that is never cut short:
 it goes lower left (wrapping if it must), the badges and clock top right, the chevron lower right.
+**A company someone else is still setting up (owner, 2026-12-08):** only the person who started
+the setup (its subscriber) or a superuser may open it. accounts-api says so per row
+(`can_set_up: false`, `lib/entityRows.isLockedSetup`), and the card is drawn with no link and no
+chevron, with "You can open it once its setup is finished." under the name (`LockedSetupCard`). An
+invitee accepted into such a company lands on this list, never in the wizard. An older API that
+sends no `can_set_up` leaves the row a link.
 CSS alone (the row wraps in reverse, so the badges are what moves, and they move up). Search is Flask's: case-insensitive, anywhere in the name. The "+" and the empty
 state's _Create Entity_ go to Minty's `/entity/create` (the onboarding wizard).
 
@@ -149,7 +155,8 @@ form, so the links already out there still land. The plural `/entities` is the L
 nothing lives below it (`HUB_PATHS.company` vs `HUB_PATHS.entities`, `lib/hubPaths.ts`).
 
 Clicking a row goes through Minty's `/entity/<id>/enter` to its router, `/entity/<co>/modules`
-(Minty `routes/modules.py::module_selector`): a company still onboarding resumes its wizard, one
+(Minty `routes/modules.py::module_selector`): a company still onboarding resumes its wizard (for
+the person who started it; anyone else is sent back to this list), one
 module switched on goes straight into it, and **two come back here**, to "Choose Module Type"
 (`features/entities/routes/ModuleChoiceScreen.tsx`) with a token scoped to the company. It was
 minty-payment-request-web's `/module-selection` until 2026-10-05 and looks as it did: the mark,

@@ -12,6 +12,8 @@ import type { EntityRow } from "@/features/entities/api/entities";
 export const PAGE_TITLE = "Select Company";
 export const SEARCH_PLACEHOLDER = "Search company";
 export const SETUP_IN_PROGRESS = "Setup in progress";
+/** Under a company someone else is still setting up (owner, 2026-12-08). */
+export const SETUP_LOCKED_HINT = "You can open it once its setup is finished.";
 export const NOT_OPENED_YET = "Not opened yet";
 export const XERO_CONNECTED = "Connected to Xero";
 export const NO_MATCH = "No companies found.";
@@ -96,6 +98,16 @@ export function isSettingUp(row: EntityRow): boolean {
   return row.status === "onboarding" && !isArchived(row);
 }
 
+/**
+ * A company still being set up by someone else (owner, 2026-12-08): only the person who started
+ * the setup (or a superuser) may open it - accounts-api says so per row (`can_set_up`), and
+ * refuses the way in for anyone else as well. Its row is drawn, never a link. An older API that
+ * sends no `can_set_up` leaves the row as it was.
+ */
+export function isLockedSetup(row: EntityRow): boolean {
+  return isSettingUp(row) && row.can_set_up === false;
+}
+
 /** The row offers Archive in a superuser's manage mode: any company not archived yet. */
 export function canArchive(row: EntityRow): boolean {
   return !isArchived(row);
@@ -109,7 +121,8 @@ export function isArchived(row: EntityRow): boolean {
 /**
  * Into the company: Minty's `/entity/<id>/enter` signs the person in on the token and hands on
  * to the company's module selector - which sends a company still in onboarding back into the
- * wizard, and otherwise to its module (or the module selection when both are on).
+ * wizard (its creator's only: `isLockedSetup`), and otherwise to its module (or the module
+ * selection when both are on).
  */
 export function enterHref(row: EntityRow): string {
   return mintyEnterCompanyUrl(row.id);

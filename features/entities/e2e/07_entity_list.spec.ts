@@ -16,7 +16,7 @@ import {
   requireApp,
   storedScope,
 } from "../../../e2e/helpers";
-import { ARCHIVED_ROW, LIST, SUPERUSER } from "../__fixtures__/entities";
+import { ARCHIVED_ROW, INVITED, LIST, SUPERUSER } from "../__fixtures__/entities";
 import type { EntityListAnswer } from "../api/entities";
 
 const STUB_CREDS = {
@@ -165,6 +165,26 @@ test.describe("the entity list", () => {
     // not connected: no badge
     const ten = main.getByRole("link", { name: /Scenario 10/ });
     await expect(ten.getByRole("img", { name: /Xero/ })).toHaveCount(0);
+  });
+
+  test("a company someone else is setting up is shown, never opened, at phone to desktop widths", async ({
+    page,
+  }) => {
+    // Owner, 2026-12-08: only the person who started the setup finishes it.
+    await stubFlask(page, INVITED);
+    await page.setViewportSize({ width: 360, height: 800 });
+    await handoff(page, creds(), "/entities");
+    const main = page.getByRole("main");
+    const companies = main.getByRole("list", { name: "Your companies" });
+    for (const width of [360, 768, 1440]) {
+      await page.setViewportSize({ width, height: 800 });
+      await expect(companies.getByText("Setup in progress")).toBeVisible();
+      await expect(
+        companies.getByText("You can open it once its setup is finished."),
+      ).toBeVisible();
+      await expect(companies.getByRole("link", { name: /^Scenario/ })).toHaveCount(0);
+      await expect(companies.getByRole("link")).toHaveCount(INVITED.entities.length - 1);
+    }
   });
 
   test("setup in progress first, then A→Z, kept while searching, at phone to desktop widths", async ({
