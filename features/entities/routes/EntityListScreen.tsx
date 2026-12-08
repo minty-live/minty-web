@@ -9,9 +9,10 @@
  * width on a phone) and its spacing: the doors, the search box and the companies' rows.
  *
  * Under the header the screen scrolls as one, so the scrollbar is the screen's own right edge;
- * the header stays, the search box stays at the top while the rows scroll under it, and the
- * "+" is held to the bottom-right corner - except on the empty page, whose own button says it.
- * (The "+" was "Create company" in the Minty cat's pop-up 2026-11-05 to 2026-11-11; owner.)
+ * the header stays, and the search box stays at the top while the rows scroll under it.
+ * "+ Create company" sits at the column's right edge between the doors and the search (owner,
+ * 2026-12-08; a floating "+" in the bottom-right corner before, now the Minty cat's spot) - except
+ * on the empty page, whose own button says it.
  *
  * Archived companies (2026-11-10, superusers only): "Archive companies" under the search - the
  * list's manage mode, where each company offers Archive, asked first - the
@@ -28,6 +29,9 @@
  *
  * Refresh (2026-11-20, superusers): reads the list again without reloading the page - companies
  * made, archived or changed elsewhere since - the rows staying until the new list arrives.
+ *
+ * Sort by (owner, 2026-12-08): under the search at the right - Last viewed (the person's own
+ * visits; the default), Created date, A - Z, Z - A - remembered in this browser.
  */
 
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
@@ -45,6 +49,7 @@ import {
   EntityListLoading,
   EntityListNoMatch,
   SelectCompanyHeader,
+  SortSelect,
 } from "@/features/entities/components/EntityListParts";
 import { useEntityList, type UseEntityListArgs } from "@/features/entities/hooks/useEntityList";
 import {
@@ -84,10 +89,19 @@ export function EntityListScreen(args: UseEntityListArgs) {
           ) : (
             <div className="flex flex-col gap-4">
               <DoorsHero />
+              {/* raised its own height and gap into the doors' spare box: the search keeps Flask's 65 px */}
+              <div className="-mt-[60px] flex justify-end">
+                <AddEntityButton />
+              </div>
               {list.isSuperuser ? (
                 <ArchivedFilterSwitch value={list.archived} onChange={list.setArchived} />
               ) : null}
               <CompanySearch value={list.query} onChange={list.setQuery} />
+              {list.status === "ready" ? (
+                <div className="-mt-2">
+                  <SortSelect value={list.sort} onChange={list.setSort} />
+                </div>
+              ) : null}
               {list.status === "ready" && list.isSuperuser ? (
                 <div className="-mt-2 flex flex-wrap justify-end gap-2">
                   {list.canManage ? (
@@ -155,7 +169,6 @@ export function EntityListScreen(args: UseEntityListArgs) {
           )}
         </main>
       </div>
-      {empty ? null : <AddEntityButton />}
       {list.aiOpen ? (
         <AiGrantDialog id={list.aiOpen.id} onClose={list.closeAi} onChanged={list.aiChanged} />
       ) : null}

@@ -1,10 +1,16 @@
 /**
  * One company on the select-company list - Flask's row (`templates/entity/index.html`), moved
- * as it looks: the "Setup in progress" pill over its top edge, the name, then the free-trial
- * badge, one badge per module that is on, the Xero badge (a connected company; its organisation
- * on hover, 2026-11-16), the last-opened clock and the chevron, on one row while the name fits;
- * a longer name goes lower left with the badges top right and the chevron lower right (owner,
+ * as it looks: the "Setup in progress" pill over its top edge, the name and, on a trial, its
+ * countdown, then both module badges and the chevron, on one row while the name fits; a longer
+ * name goes lower left with the badges top right and the chevron lower right (owner,
  * 2026-11-16). The whole row leads into the company.
+ *
+ * Owner, 2026-12-08: both module badges always - in their colours when the module is activated,
+ * grey when it is not; no Xero mark and no last-opened clock (that history is to move to the
+ * company's user settings); and the trial countdown ("Trial ending in 7 days") in place of the
+ * Free Trial tag, a link into Manage subscriptions for whoever that list shows the company to.
+ * The row is a "stretched link" so the countdown can be a link of its own: the company's link
+ * is the name, its ::after covering the whole card, and the countdown sits above it.
  *
  * In the list's manage mode (2026-11-10, "Archive companies") a row is not a link: just its name,
  * and Archive on each company not archived yet (`canArchive`) - a superuser's mode only, asked
@@ -12,10 +18,11 @@
  *
  * An archived company (a superuser's list only) is not a link: it never opens until it is
  * restored. It carries a Neutral "Archived" pill where "Setup in progress" would sit, and a
- * Restore button in place of the clock and chevron.
+ * Restore button in place of the badges and chevron.
  */
 
 import Image from "next/image";
+import Link from "next/link";
 
 import type { AiCompanyRow } from "@/features/entities/api/aiAllowances";
 import type { EntityRow } from "@/features/entities/api/entities";
@@ -29,131 +36,127 @@ import {
   isArchived,
   isLockedSetup,
   isSettingUp,
-  lastAccessedLabel,
-  lastOpenedLabel,
-  NOT_OPENED_YET,
+  manageSubscriptionHref,
   RESTORE,
   SETUP_IN_PROGRESS,
   setupLockedHint,
-  trialLabel,
-  XERO_CONNECTED,
+  trialCountdown,
 } from "@/features/entities/lib/entityRows";
 
-const CLOCK_PATH =
-  "m612-292 56-56-148-148v-184h-80v216l172 172ZM480-80q-83 0-156-31.5T197-197q-54-54-85.5-127T80-480q0-83 31.5-156T197-763q54-54 127-85.5T480-880q83 0 156 31.5T763-763q54 54 85.5 127T880-480q0 83-31.5 156T763-197q-54 54-127 85.5T480-80Z";
-
-function ClockGlyph() {
-  return (
-    <svg className="h-4 w-4" viewBox="0 -960 960 960" fill="currentColor" aria-hidden>
-      <path d={CLOCK_PATH} />
-    </svg>
-  );
-}
-
 /**
- * The free-trial badge: the design's own tag artwork (Figma "Group 345", the SVG Flask kept as
- * a symbol) in its pill, every measure the @2x spec's times 28/63 - the ratio that makes the
- * pill exactly as tall as the module badges beside it.
+ * One module's badge (owner, 2026-12-08): always drawn - on its wash disc in its colours when the
+ * module is activated (in `row.modules`, trials included), grey when it is not (`data-off`).
  */
-function TrialBadge({ label }: { label: string }) {
+function ModuleBadge({
+  on,
+  name,
+  wash,
+  icon,
+}: {
+  on: boolean;
+  name: string;
+  /** The disc's wash role while on - a role, so it deepens in Dark (2026-12-04). */
+  wash: string;
+  icon: (off: string) => React.ReactNode;
+}) {
   return (
     <span
-      className="inline-flex h-[28px] shrink-0 items-center justify-center rounded-[14.889px] bg-action-primary/15 pb-[4.222px] pl-[11.778px] pr-[6.444px] pt-[4.222px]"
+      className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full ${on ? wash : "bg-border-subtle"}`}
       role="img"
-      title={label}
-      aria-label={label}
+      title={on ? name : `${name} - not activated`}
+      aria-label={on ? `${name} module` : `${name} module (not activated)`}
+      data-off={on ? undefined : ""}
     >
-      <Image
-        className="block h-[19.556px] w-[68.444px]"
-        src="/entities/free-trial-tag.svg"
-        alt=""
-        width={154}
-        height={44}
-        unoptimized
-      />
+      {icon(on ? "" : "opacity-50 grayscale")}
     </span>
   );
 }
+
+/** Petty Cash, then Payment Request - the same on every kind of row, so they never drift apart. */
+function CompanyBadges({ row }: { row: EntityRow }) {
+  return (
+    <>
+      <ModuleBadge
+        on={row.modules.includes("PETTY_CASH")}
+        name="Petty Cash"
+        wash="bg-module-pettycash-wash"
+        icon={(off) => (
+          <Image
+            className={`h-4 w-4 object-contain ${off}`}
+            src="/entities/cash_reg.webp"
+            alt=""
+            width={678}
+            height={569}
+            unoptimized
+          />
+        )}
+      />
+      {/* The sidebar's Payment Request icon (@minty/shared SideMenu) on its wash disc. */}
+      <ModuleBadge
+        on={row.modules.includes("PAYMENT_REQUEST")}
+        name="Payment Request"
+        wash="bg-module-payment-wash"
+        icon={(off) => (
+          <Image
+            className={`h-7 w-7 ${off}`}
+            src="/menu/payment-request.svg"
+            alt=""
+            width={76}
+            height={76}
+            unoptimized
+          />
+        )}
+      />
+    </>
+  );
+}
+
+const COUNTDOWN =
+  "inline-flex h-7 shrink-0 items-center rounded-full bg-action-primary/15 px-2.5 text-[12px] font-semibold text-text-link";
 
 /**
- * Connected to Xero (2026-11-16): the mark Settings > Integration draws, at the module badges'
- * size, and the organisation's name alone in the same hover card as the clock's ("Connected to
- * Xero" only when no name was sent) - two companies may share a name (owner, 2026-11-16), their
- * organisations tell them apart. A disconnected company keeps its organisation but gets no badge.
+ * "Trial ending in 7 days" after the name, for the whole trial (owner, 2026-12-08), in place of
+ * the Free Trial tag. On the browsing row (`link`) it leads to Manage subscriptions with the
+ * company brought into view, for whoever that list shows the company to; everywhere else, and for
+ * everyone else, it is text. Its hit area reaches 44px tall.
  */
-function XeroBadge({ row }: { row: EntityRow }) {
-  if (row.status !== "connected") return null;
-  const org = row.xero_org_name?.trim() || null;
-  return (
-    <span className="group relative inline-flex">
-      <span
-        className="inline-flex h-7 w-7"
-        role="img"
-        aria-label={org ? `Xero: ${org}` : XERO_CONNECTED}
-      >
-        <Image
-          className="h-7 w-7"
-          src="/settings/xero-mark.svg"
-          alt=""
-          width={40}
-          height={40}
-          unoptimized
-        />
-      </span>
-      <span
-        className="pointer-events-none absolute bottom-full right-0 z-20 mb-2 hidden w-max max-w-[16rem] rounded-lg border border-border-default bg-surface-raised px-3 py-1.5 text-right shadow-md group-hover:block"
-        aria-hidden
-      >
-        <span className="block break-words text-[12px] leading-snug text-text-muted">
-          {org ?? XERO_CONNECTED}
-        </span>
-      </span>
-    </span>
-  );
-}
-
-function LastOpened({ row }: { row: EntityRow }) {
-  const when = lastAccessedLabel(row.last_accessed_at);
-  if (!when) {
+function TrialCountdown({ row, link = false }: { row: EntityRow; link?: boolean }) {
+  const text = trialCountdown(row);
+  if (!text) return null;
+  if (link && row.can_manage_subscription) {
     return (
-      <span
-        className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-border-subtle text-text-muted"
-        role="img"
-        title={NOT_OPENED_YET}
-        aria-label={NOT_OPENED_YET}
+      <Link
+        href={manageSubscriptionHref(row)}
+        className={`${COUNTDOWN} relative z-10 transition-colors before:absolute before:inset-x-0 before:-inset-y-2 before:content-[''] hover:bg-action-primary/25 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus`}
       >
-        <ClockGlyph />
-      </span>
+        {text}
+      </Link>
     );
   }
+  return <span className={COUNTDOWN}>{text}</span>;
+}
+
+/**
+ * The name and, on a trial, its countdown beside it - wrapping under the name when narrow. `link`:
+ * the browsing row's, where the countdown may lead to Manage subscriptions.
+ */
+function NameAndCountdown({
+  row,
+  name,
+  link = false,
+}: {
+  row: EntityRow;
+  name?: React.ReactNode;
+  link?: boolean;
+}) {
   return (
-    <span className="group relative inline-flex">
-      <span
-        className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-accent-avatar-bg text-accent-avatar-ink"
-        role="img"
-        aria-label={lastOpenedLabel(when, row.last_accessed_by)}
-      >
-        <ClockGlyph />
-      </span>
-      <span
-        className="pointer-events-none absolute bottom-full right-0 z-20 mb-2 hidden whitespace-nowrap rounded-lg border border-border-default bg-surface-raised px-3 py-1.5 text-right shadow-md group-hover:block"
-        aria-hidden
-      >
-        <span className="block text-[12px] leading-snug text-text-muted">{when}</span>
-        {row.last_accessed_by ? (
-          <span className="block text-[12px] leading-snug text-text-muted">
-            By {row.last_accessed_by}
-          </span>
-        ) : null}
-      </span>
+    <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+      {name ?? <span className="min-w-0 break-words text-[17px]">{row.name}</span>}
+      <TrialCountdown row={row} link={link} />
     </span>
   );
 }
 
-/**
- * A company's badges - free trial, its modules, Xero, last opened - the same on the browsing row
- * and on Archive companies' row (owner, 2026-11-19), so they never drift apart.
- */
 /** "Setup in progress", hung over the row's top edge - on the browsing row and in both modes. */
 function SetupPill({ row }: { row: EntityRow }) {
   return isSettingUp(row) ? (
@@ -161,53 +164,6 @@ function SetupPill({ row }: { row: EntityRow }) {
       {SETUP_IN_PROGRESS}
     </span>
   ) : null;
-}
-
-function CompanyBadges({ row }: { row: EntityRow }) {
-  const trial = trialLabel(row);
-  return (
-    <>
-      {trial ? <TrialBadge label={trial} /> : null}
-      {row.modules.includes("PETTY_CASH") ? (
-        <span
-          className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-module-pettycash-wash"
-          role="img"
-          title="Petty Cash"
-          aria-label="Petty Cash module"
-        >
-          <Image
-            className="h-4 w-4 object-contain"
-            src="/entities/cash_reg.webp"
-            alt=""
-            width={678}
-            height={569}
-            unoptimized
-          />
-        </span>
-      ) : null}
-      {row.modules.includes("PAYMENT_REQUEST") ? (
-        // The sidebar's Payment Request icon (@minty/shared SideMenu) on its wash disc - drawn
-        // here, not in the SVG, so it deepens in Dark like Petty Cash's (2026-12-04).
-        <span
-          className="inline-flex h-7 w-7 rounded-full bg-module-payment-wash"
-          role="img"
-          title="Bills"
-          aria-label="Bills module"
-        >
-          <Image
-            className="h-7 w-7"
-            src="/menu/payment-request.svg"
-            alt=""
-            width={76}
-            height={76}
-            unoptimized
-          />
-        </span>
-      ) : null}
-      <XeroBadge row={row} />
-      <LastOpened row={row} />
-    </>
-  );
 }
 
 function ManageCard({ row, onArchive }: { row: EntityRow; onArchive?: (row: EntityRow) => void }) {
@@ -218,7 +174,7 @@ function ManageCard({ row, onArchive }: { row: EntityRow; onArchive?: (row: Enti
         {/* The browsing row's layout (owner, 2026-11-19): the name, then its badges - which move
             up when the name needs the width - and Archive at the end. */}
         <span className="flex min-w-0 flex-1 flex-wrap-reverse items-center gap-x-2 gap-y-1">
-          <span className="min-w-0 break-words text-[17px]">{row.name}</span>
+          <NameAndCountdown row={row} />
           <span className="ml-auto flex shrink-0 flex-wrap items-center justify-end gap-1.5">
             <CompanyBadges row={row} />
           </span>
@@ -262,7 +218,12 @@ function AiCard({
       <div className="flex min-h-[56px] w-full flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-[12px] border border-border-subtle bg-surface-card px-4 py-3 text-text-primary shadow-md">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap-reverse items-center gap-x-2 gap-y-1">
-            <span className="min-w-0 break-words text-[17px] font-semibold">{row.name}</span>
+            <NameAndCountdown
+              row={row}
+              name={
+                <span className="min-w-0 break-words text-[17px] font-semibold">{row.name}</span>
+              }
+            />
             <span className="ml-auto flex shrink-0 flex-wrap items-center justify-end gap-1.5">
               <CompanyBadges row={row} />
             </span>
@@ -315,7 +276,7 @@ function LockedSetupCard({ row }: { row: EntityRow }) {
         className="grid min-h-[56px] w-full cursor-not-allowed grid-cols-[minmax(0,1fr)] items-center gap-x-2 rounded-[12px] border border-border-subtle bg-surface-sunk px-4 py-3 font-semibold text-text-muted"
       >
         <span className="flex min-w-0 flex-wrap-reverse items-center gap-x-2 gap-y-1">
-          <span className="min-w-0 break-words text-[17px]">{row.name}</span>
+          <NameAndCountdown row={row} />
           <span className="ml-auto flex shrink-0 flex-wrap items-center justify-end gap-1.5 opacity-60 grayscale">
             <CompanyBadges row={row} />
           </span>
@@ -385,41 +346,44 @@ export function EntityCard({
   if (managing) return <ManageCard row={row} onArchive={onArchive} />;
   if (isLockedSetup(row)) return <LockedSetupCard row={row} />;
   return (
-    // The pill hangs off this wrapper, not the link, so it is hidden with the card it labels.
-    <li className="relative">
+    // The pill hangs off this wrapper, not the card, so it is hidden with the card it labels. The
+    // company's link is the name; its ::after covers the whole card (a "stretched link"), so the
+    // trial countdown can be a link of its own above it (owner, 2026-12-08).
+    <li className="group relative">
       <SetupPill row={row} />
-      <a
-        href={enterHref(row)}
-        className="grid min-h-[56px] w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 rounded-[12px] border border-border-subtle bg-surface-card px-4 py-3 font-semibold text-text-primary shadow-md transition-[background-color,transform,box-shadow] hover:-translate-y-0.5 hover:bg-surface-sunk hover:shadow-lg"
-      >
+      <div className="grid min-h-[56px] w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 rounded-[12px] border border-border-subtle bg-surface-card px-4 py-3 font-semibold text-text-primary shadow-md transition-[background-color,transform,box-shadow] group-hover:-translate-y-0.5 group-hover:bg-surface-sunk group-hover:shadow-lg">
         {/* Owner, 2026-11-16: one row while the whole name fits beside the badges; a name too
             long for that goes lower left (whole, wrapped, never cut short), the badges top right
             and the arrow lower right. CSS alone: the row wraps in reverse, so the badges are what
-            moves, and they move up. The name comes first in the markup, so it leads the link's name. */}
+            moves, and they move up. */}
         <span className="flex min-w-0 flex-wrap-reverse items-center gap-x-2 gap-y-1">
-          <span className="min-w-0 break-words text-[17px]">{row.name}</span>
+          <NameAndCountdown
+            row={row}
+            link
+            name={
+              <a
+                href={enterHref(row)}
+                className="min-w-0 break-words text-[17px] after:absolute after:inset-0 after:rounded-[12px] after:content-[''] focus-visible:outline-none focus-visible:after:outline focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-border-focus"
+              >
+                {row.name}
+              </a>
+            }
+          />
           <span className="ml-auto flex shrink-0 flex-wrap items-center justify-end gap-1.5">
             <CompanyBadges row={row} />
           </span>
         </span>
         {/* As tall as the badges, at the bottom: beside a one-row card's middle, by a stacked
             card's name. */}
-        <span className="flex h-7 items-center self-end">
-          <svg
-            width="20"
-            height="20"
-            viewBox="0 0 20 20"
-            fill="none"
-            aria-hidden
-            className="text-text-primary"
-          >
+        <span className="flex h-7 items-center self-end" aria-hidden>
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none" className="text-text-primary">
             <path
               d="M10.8234 9.99945L6.98561 13.8395L8.07324 14.9434L13.0142 9.99945L8.07324 5.05555L6.98561 6.15938L10.8234 9.99945Z"
               fill="currentColor"
             />
           </svg>
         </span>
-      </a>
+      </div>
     </li>
   );
 }

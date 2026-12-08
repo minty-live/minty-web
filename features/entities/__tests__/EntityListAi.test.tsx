@@ -316,8 +316,10 @@ describe("AI allowances on Select Company", () => {
     expect(five.getByText("Used up")).toBeInTheDocument();
     expect(five.getByText("0% left")).toBeInTheDocument();
     // the row keeps its badges (owner, 2026-11-19), the same as browsing
-    expect(five.getByRole("img", { name: "Free trial: Petty Cash" })).toBeInTheDocument();
+    expect(five.getByText("Trial ending in 7 days")).toBeInTheDocument();
     expect(five.getByRole("img", { name: "Petty Cash module" })).toBeInTheDocument();
+    // as text here: the mode's row is no way out of the mode
+    expect(five.queryByRole("link", { name: "Trial ending in 7 days" })).toBeNull();
     expect(list().getByText("Setup in progress")).toBeInTheDocument();
     // no way into the company while the mode is on: Manage instead
     expect(list().queryByRole("link", { name: /Scenario 5/ })).toBeNull();

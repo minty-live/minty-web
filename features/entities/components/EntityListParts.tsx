@@ -1,11 +1,12 @@
 /**
  * The select-company page's other pieces: the header (the payments app's header bar - the Minty
  * mark at the left, the title in the middle, the person's initials, which open My Profile, and
- * the ≡ on the right), the doors, the search box, the "+" for a new company, and the states the
- * list can be in (loading, failed, no companies at all, nothing matching the search).
+ * the ≡ on the right), the doors, the search box, "+ Create company", the "Sort by" picker, and
+ * the states the list can be in (loading, failed, no companies at all, nothing matching the search).
  */
 
 import Image from "next/image";
+import { useId } from "react";
 
 import { AppHeader } from "@/components/ui/AppHeader";
 
@@ -21,6 +22,10 @@ import {
   NO_MATCH,
   PAGE_TITLE,
   SEARCH_PLACEHOLDER,
+  SORT_LABEL,
+  SORT_ORDERS,
+  isSortOrder,
+  type SortOrder,
 } from "@/features/entities/lib/entityRows";
 
 export function SelectCompanyHeader() {
@@ -124,25 +129,65 @@ export function ArchivedFilterSwitch({
 }
 
 /**
- * The floating "+": a new company, through Minty's /entity/create and the onboarding wizard.
- * Held to the SCREEN's bottom-right corner, clear of a phone's home bar, over the scrolling list.
- * (In the Minty cat's pop-up as "Create company" 2026-11-05 to 2026-11-11; the owner brought it back.)
+ * "+ Create company": a new company, through Minty's /entity/create and the onboarding wizard.
+ * A green button at the column's right edge, between the doors and the search, scrolling with
+ * the doors (owner, 2026-12-08). It was a floating "+" in the screen's bottom-right corner until
+ * then - where the Minty cat now sits - and "Create company" in the cat's pop-up 2026-11-05 to
+ * 2026-11-11.
  */
 export function AddEntityButton() {
   return (
     <a
       href={createEntityHref()}
-      aria-label={CREATE_COMPANY}
-      title={CREATE_COMPANY}
-      className="fixed bottom-[max(1.5rem,env(safe-area-inset-bottom,0px))] right-6 z-10 flex h-14 w-14 items-center justify-center rounded-full bg-action-primary shadow-xl transition-[background-color,transform] hover:-translate-y-0.5 hover:bg-action-primary-hover sm:right-8 lg:right-10"
+      className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-action-primary px-4 text-sm font-semibold text-action-on-primary shadow-md transition-colors hover:bg-action-primary-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus"
     >
-      <svg width="34" height="34" viewBox="0 0 34 34" fill="none" aria-hidden>
+      <svg width="13" height="14" viewBox="0 0 13 14" fill="none" aria-hidden>
         <path
-          d="M16.0714 16.0714V10.5H17.9286V16.0714H23.5V17.9286H17.9286V23.5H16.0714V17.9286H10.5V16.0714H16.0714Z"
+          d="M5.57143 5.69643V0.125H7.42857V5.69643H13V7.55357H7.42857V13.125H5.57143V7.55357H0V5.69643H5.57143Z"
           className="fill-action-on-primary"
         />
       </svg>
+      {CREATE_COMPANY}
     </a>
+  );
+}
+
+/** The settings tabs' select (`company-settings`' `ROLE_SELECT`), drawn here in the same roles. */
+const SORT_SELECT =
+  "h-11 min-w-0 cursor-pointer rounded-lg border border-border-input bg-surface-card px-3 text-sm text-text-primary focus:border-border-focus focus:outline-none focus:ring-2 focus:ring-border-focus/25";
+
+/**
+ * "Sort by" (owner, 2026-12-08): Last viewed, Created date, A - Z, Z - A - under the search at the
+ * column's right edge, its label beside it. A native select: keyboard- and screen-reader-complete.
+ */
+export function SortSelect({
+  value,
+  onChange,
+}: {
+  value: SortOrder;
+  onChange: (next: SortOrder) => void;
+}) {
+  const id = useId();
+  return (
+    <div className="flex items-center justify-end gap-2">
+      <label htmlFor={id} className="text-sm text-text-secondary">
+        {SORT_LABEL}
+      </label>
+      <select
+        id={id}
+        value={value}
+        onChange={(e) => {
+          if (isSortOrder(e.target.value)) onChange(e.target.value);
+        }}
+        className={SORT_SELECT}
+      >
+        {SORT_ORDERS.map(([order, label]) => (
+          <option key={order} value={order}>
+            {label}
+          </option>
+        ))}
+      </select>
+    </div>
   );
 }
 

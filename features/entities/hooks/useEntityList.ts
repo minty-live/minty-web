@@ -10,7 +10,8 @@
  * - `flash` (Flask's signed hand-over, `?flash=`) comes back from the API as `notices` - each
  *   is toasted once, and the parameter is dropped from the URL so a reload says nothing. It is
  *   read ONCE, at mount: dropping it from the URL must not read the list a second time.
- * - Order: "Setup in progress" first, then A→Z (`sortRows`), not Flask's most-recently-opened.
+ * - Order (owner, 2026-12-08): the person's pick of Last viewed (their own visits, the default),
+ *   Created date, A - Z or Z - A (`sortRows`), remembered in this browser (`lib/sortChoice.ts`).
  * - Search is Flask's `filterCompanies`: case-insensitive, anywhere in the name, as typed.
  * - `fixture`: dev-only, `?fixture=LIST|EMPTY` (`__fixtures__/entities.ts`).
  * - Archived companies (2026-11-10): only a superuser archives. They turn on the list's manage
@@ -57,8 +58,10 @@ import {
   LOAD_FAILED,
   RESTORED,
   sortRows,
+  type SortOrder,
 } from "@/features/entities/lib/entityRows";
 import { ENTITIES_BASE_PATH } from "@/features/entities/lib/paths";
+import { setSortChoice, useSortChoice } from "@/features/entities/lib/sortChoice";
 
 export type UseEntityListArgs = { flash?: string | null; fixture?: string | null };
 
@@ -170,9 +173,10 @@ export function useEntityList({ flash = null, fixture = null }: UseEntityListArg
       : loaded.error
         ? "error"
         : "ready";
+  const sort = useSortChoice();
   const all = useMemo<EntityRow[]>(
-    () => (status === "ready" ? sortRows(loaded?.answer?.entities ?? []) : []),
-    [status, loaded],
+    () => (status === "ready" ? sortRows(loaded?.answer?.entities ?? [], sort) : []),
+    [status, loaded, sort],
   );
   const rows = useMemo(() => filterRows(all, query), [all, query]);
   const retry = useCallback(() => setAttempt((n) => n + 1), []);
@@ -250,6 +254,9 @@ export function useEntityList({ flash = null, fixture = null }: UseEntityListArg
     hasEntities: all.length > 0 || (isSuperuser && archived !== "all"),
     query,
     setQuery,
+    /** The list's order, the person's pick, kept in this browser. */
+    sort,
+    setSort: useCallback((next: SortOrder) => setSortChoice(next), []),
     retry,
     /** Read the list again (and the AI allowances in AI mode), the rows staying meanwhile. */
     refreshing,

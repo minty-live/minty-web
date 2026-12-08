@@ -53,6 +53,23 @@ export type EntityRow = {
    * subscriber's name, else their address; null on every other row, or when nobody holds it.
    */
   setup_contact?: string | null;
+  /** ISO instant (UTC) the company was created - the "Created date" sort. An older API omits it. */
+  created_at?: string;
+  /**
+   * ISO instant (UTC) of the CALLER's own last visit, or null when they never opened it - the
+   * "Last viewed" sort (owner, 2026-12-08). Not `last_accessed_at`, anyone's. An older API omits it.
+   */
+  last_viewed_at?: string | null;
+  /**
+   * The earliest trial end on the company's calendar (YYYY-MM-DD), or null without a trial - the
+   * row's countdown (owner, 2026-12-08).
+   */
+  trial_ends_on?: string | null;
+  /**
+   * Whether Manage subscriptions lists the company for the caller (its payer, or an admin or
+   * accountant of it): the countdown is then a link there. An older API omits it: text only.
+   */
+  can_manage_subscription?: boolean;
 };
 
 /** Flask's flash categories, already read the way its own toasts read them. */

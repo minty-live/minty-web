@@ -84,45 +84,72 @@ describe("EntityListScreen", () => {
       `${env.ACCOUNTS_API_URL}/entity/e-scenario-5/enter` +
         `?next=${encodeURIComponent("/entity/e-scenario-5/modules")}`,
     );
-    const card = within(five);
-    expect(card.getByRole("img", { name: "Free trial: Petty Cash" })).toBeInTheDocument();
+    const card = within(five.closest("li") as HTMLElement);
+    // the trial countdown in place of the Free Trial tag (owner, 2026-12-08), after the name, a
+    // link of its own into Manage subscriptions with this company brought into view
+    expect(card.queryByRole("img", { name: /^Free trial/ })).toBeNull();
+    const countdown = card.getByRole("link", { name: "Trial ending in 7 days" });
+    expect(countdown).toHaveAttribute("href", "/subscription/subscriptions?entity=e-scenario-5");
+    expect(five).not.toContainElement(countdown);
+    expect(
+      card
+        .getByText("Digitalisation - Scenario 5 - Free trial + Active")
+        .compareDocumentPosition(countdown) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    // both modules on: both icons in their colours
     expect(card.getByRole("img", { name: "Petty Cash module" })).toBeInTheDocument();
     // the sidebar's Payment Request icon
     expect(
-      card.getByRole("img", { name: "Bills module" }).querySelector("img")?.getAttribute("src"),
+      card
+        .getByRole("img", { name: "Payment Request module" })
+        .querySelector("img")
+        ?.getAttribute("src"),
     ).toBe("/menu/payment-request.svg");
     // both module discs are drawn by their wash roles, so they deepen in Dark (2026-12-04)
     expect(card.getByRole("img", { name: "Petty Cash module" })).toHaveClass(
       "bg-module-pettycash-wash",
     );
-    expect(card.getByRole("img", { name: "Bills module" })).toHaveClass("bg-module-payment-wash");
-    expect(card.getByRole("img", { name: /^Last opened .+ by Olive Vine$/ })).toBeInTheDocument();
-    // connected to Xero (2026-11-16): the badge names the organisation, on hover and to a reader
-    const xero = card.getByRole("img", { name: "Xero: Digitalisation Ltd (HK)" });
-    expect(xero.querySelector("img")?.getAttribute("src")).toBe("/settings/xero-mark.svg");
-    expect(
-      within(xero.parentElement as HTMLElement).getByText("Digitalisation Ltd (HK)"),
-    ).toBeInTheDocument();
-    // a name is the whole hover card - no "Connected to Xero" beside it
-    expect(within(xero.parentElement as HTMLElement).queryByText("Connected to Xero")).toBeNull();
-    // connected with no organisation name sent: "Connected to Xero"; not connected: no badge
-    const ten = within(list().getByRole("link", { name: /Scenario 10/ }));
-    expect(ten.queryByRole("img", { name: /Xero/ })).toBeNull();
-    const eight = within(list().getByRole("link", { name: /Scenario 8/ }));
-    expect(eight.getByRole("img", { name: "Connected to Xero" })).toBeInTheDocument();
-
-    // setup in progress: the pill over the card, the grey clock of a company nobody opened yet
-    expect(list().getByText("Setup in progress")).toBeInTheDocument();
-    const scenario = list().getByRole("link", { name: /^Scenario/ });
-    expect(within(scenario).getByRole("img", { name: "Not opened yet" })).toBeInTheDocument();
-    expect(list().getAllByRole("link")).toHaveLength(LIST.entities.length);
-
-    // the floating "+" is back (owner, 2026-11-11); the cat no longer offers "Create company"
-    expect(screen.queryByRole("menuitem", { name: "Create company" })).toBeNull();
-    expect(screen.getByRole("link", { name: "Create company" })).toHaveAttribute(
-      "href",
-      `${env.ACCOUNTS_API_URL}/entity/create`,
+    expect(card.getByRole("img", { name: "Payment Request module" })).toHaveClass(
+      "bg-module-payment-wash",
     );
+    // no Xero mark and no last-opened clock any more (owner, 2026-12-08)
+    expect(list().queryByRole("img", { name: /Xero|Last opened|Not opened yet/ })).toBeNull();
+
+    // a module not activated: its icon still there, grey (owner, 2026-12-08)
+    const ten = within(
+      list()
+        .getByRole("link", { name: /Scenario 10/ })
+        .closest("li")!,
+    );
+    expect(ten.getByRole("img", { name: "Petty Cash module" })).not.toHaveAttribute("data-off");
+    const bills = ten.getByRole("img", { name: "Payment Request module (not activated)" });
+    expect(bills).toHaveAttribute("data-off");
+    expect(bills.querySelector("img")?.getAttribute("src")).toBe("/menu/payment-request.svg");
+    // a trial nobody here may manage: the countdown as text, the row still opens the company
+    const six = within(
+      list()
+        .getByRole("link", { name: /Scenario 6/ })
+        .closest("li")!,
+    );
+    expect(six.getByText("Trial ending tomorrow")).toBeInTheDocument();
+    expect(six.queryByRole("link", { name: /Trial ending/ })).toBeNull();
+
+    // setup in progress: the pill over the card
+    expect(list().getByText("Setup in progress")).toBeInTheDocument();
+    // one way into each company, plus the two countdowns that may be managed
+    expect(list().getAllByRole("link", { name: /^(?!Trial)/ })).toHaveLength(LIST.entities.length);
+    expect(list().getAllByRole("link", { name: /^Trial ending/ })).toHaveLength(2);
+
+    // "Create company" is a labelled button in the column, above the search (owner, 2026-12-08;
+    // the floating "+" in the corner before); the cat does not offer it
+    expect(screen.queryByRole("menuitem", { name: "Create company" })).toBeNull();
+    const create = within(screen.getByRole("main")).getByRole("link", { name: "Create company" });
+    expect(create).toHaveAttribute("href", `${env.ACCOUNTS_API_URL}/entity/create`);
+    expect(create).toHaveTextContent(/^Create company$/);
+    expect(
+      create.compareDocumentPosition(screen.getByRole("textbox", { name: "Search company" })) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
     // one read of the list; nothing else went to the network (the viewer is stubbed out)
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(String(fetchMock.mock.calls[0][0])).toBe(`${env.ACCOUNTS_API_URL}/api/me/entities`);
@@ -144,7 +171,49 @@ describe("EntityListScreen", () => {
     ).toBeInTheDocument();
     expect(row.querySelector("[aria-disabled='true']")).not.toBeNull();
     // every other company still leads into it
-    expect(list().getAllByRole("link")).toHaveLength(INVITED.entities.length - 1);
+    expect(list().getAllByRole("link", { name: /^(?!Trial)/ })).toHaveLength(
+      INVITED.entities.length - 1,
+    );
+  });
+
+  it("sorts by Last viewed at first, re-sorts on a pick and remembers it in this browser (owner, 2026-12-08)", async () => {
+    localStorage.removeItem("minty-entity-sort");
+    serve(LIST);
+    show();
+    await screen.findByRole("list", { name: "Your companies" });
+    const sort = screen.getByRole("combobox", { name: "Sort by" });
+    const first = () => list().getAllByRole("link")[0];
+
+    expect(sort).toHaveDisplayValue("Last viewed");
+    expect(first()).toHaveAccessibleName(/Scenario 5 - Free trial/);
+
+    await userEvent.selectOptions(sort, "Z - A");
+    expect(first()).toHaveAccessibleName(/^Scenario/);
+    expect(localStorage.getItem("minty-entity-sort")).toBe("za");
+
+    // kept while searching
+    await userEvent.type(screen.getByRole("textbox", { name: "Search company" }), "scenario 1");
+    expect(list().getAllByRole("link")).toHaveLength(1);
+    localStorage.removeItem("minty-entity-sort");
+  });
+
+  it("opens on the sort this browser remembered", async () => {
+    localStorage.setItem("minty-entity-sort", "created");
+    serve(LIST);
+    show();
+    await screen.findByRole("list", { name: "Your companies" });
+    expect(screen.getByRole("combobox", { name: "Sort by" })).toHaveDisplayValue("Created date");
+    expect(list().getAllByRole("link")[0]).toHaveAccessibleName(/^Scenario/);
+    localStorage.removeItem("minty-entity-sort");
+  });
+
+  it("falls back to Last viewed when the remembered sort is not one of the four", async () => {
+    localStorage.setItem("minty-entity-sort", "newest");
+    serve(LIST);
+    show();
+    await screen.findByRole("list", { name: "Your companies" });
+    expect(screen.getByRole("combobox", { name: "Sort by" })).toHaveDisplayValue("Last viewed");
+    localStorage.removeItem("minty-entity-sort");
   });
 
   it("searches as the person types, and says so when nothing matches", async () => {

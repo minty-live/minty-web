@@ -77,23 +77,29 @@ test.describe("the entity list", () => {
 
     const main = page.getByRole("main");
     await expect(page.getByRole("heading", { level: 1, name: "Select Company" })).toBeVisible();
-    const cards = main.getByRole("list", { name: "Your companies" }).getByRole("link");
+    // the companies' own links (a trial's countdown is a link of its own, owner 2026-12-08)
+    const cards = main
+      .getByRole("list", { name: "Your companies" })
+      .getByRole("link", { name: /^(?!Trial)/ });
     await expect(cards).toHaveCount(LIST.entities.length);
     const five = main.getByRole("link", { name: /Scenario 5 - Free trial \+ Active/ });
     await expect(five).toHaveAttribute(
       "href",
       /\/entity\/e-scenario-5\/enter\?next=%2Fentity%2Fe-scenario-5%2Fmodules$/,
     );
-    await expect(five.getByRole("img", { name: "Free trial: Petty Cash" })).toBeVisible();
+    await expect(main.getByRole("link", { name: "Trial ending in 7 days" })).toBeVisible();
     await expect(main.getByText("Setup in progress")).toBeVisible();
-    // the "+" is held to the screen's corner, outside `main` (back from the Minty cat's
-    // pop-up, owner 2026-11-11)
-    const add = page.getByRole("link", { name: "Create company" });
+    // "Create company" sits in the column above the search, at its right edge (owner,
+    // 2026-12-08; the floating "+" in the screen's corner before)
+    const add = main.getByRole("link", { name: "Create company" });
     await expect(add).toHaveAttribute("href", `${ACCOUNTS_API_URL}/entity/create`);
-    const viewport = page.viewportSize()!;
+    await expect(add).toHaveText("Create company");
     const addBox = (await add.boundingBox())!;
-    expect(viewport.width - (addBox.x + addBox.width)).toBeLessThan(64);
-    expect(viewport.height - (addBox.y + addBox.height)).toBeLessThan(64);
+    const searchBox = (await main.getByRole("textbox", { name: "Search company" }).boundingBox())!;
+    expect(addBox.y + addBox.height).toBeLessThanOrEqual(searchBox.y);
+    expect(Math.abs(addBox.x + addBox.width - (searchBox.x + searchBox.width))).toBeLessThanOrEqual(
+      1,
+    );
 
     await main.getByRole("textbox", { name: "Search company" }).fill("both active");
     await expect(cards).toHaveCount(1);
@@ -101,43 +107,40 @@ test.describe("the entity list", () => {
     await expect(main.getByText("No companies found.")).toBeVisible();
   });
 
-  test("a company connected to Xero wears the badge, its organisation on hover, phone first", async ({
+  test("both module icons on every row, grey when off; the trial countdown leads to Manage subscriptions; phone first", async ({
     page,
   }) => {
     await stubFlask(page);
     await page.setViewportSize({ width: 360, height: 800 });
     await handoff(page, creds(), "/entities");
     const main = page.getByRole("main");
-    const five = main.getByRole("link", { name: /Scenario 5 - Free trial \+ Active/ });
-    const badge = five.getByRole("img", { name: "Xero: Digitalisation Ltd (HK)" });
-    for (const width of [360, 768, 1440]) {
-      // the pointer left over from the last width could sit on a card's edge, where its hover
-      // lift moves the card off the pointer and back every frame
-      await page.mouse.move(0, 0);
-      await page.setViewportSize({ width, height: 800 });
-      await expect(badge).toBeVisible();
-      await badge.hover();
-      const card = five.getByText("Digitalisation Ltd (HK)");
-      await expect(card).toBeVisible();
-      const box = (await card.boundingBox())!;
-      expect(box.x).toBeGreaterThanOrEqual(0);
-      expect(box.x + box.width).toBeLessThanOrEqual(width);
-      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
-        true,
-      );
-      if (process.env.E2E_SHOTS) {
-        await page.screenshot({ path: `${process.env.E2E_SHOTS}/xero-badge-${width}.png` });
-      }
-    }
+    const rowOf = (name: RegExp) =>
+      main.getByRole("listitem").filter({ has: page.getByRole("link", { name }) });
+    const five = rowOf(/Scenario 5 - Free trial \+ Active/);
+    const ten = rowOf(/Scenario 10/);
+    // owner, 2026-12-08: both icons always - grey when the module is not activated - and no Xero
+    // mark or last-opened clock
+    await expect(ten.getByRole("img", { name: "Petty Cash module" })).toBeVisible();
+    await expect(
+      ten.getByRole("img", { name: "Payment Request module (not activated)" }),
+    ).toBeVisible();
+    await expect(five.getByRole("img", { name: "Payment Request module" })).toBeVisible();
+    await expect(main.getByRole("img", { name: /Xero|Last opened|Not opened yet/ })).toHaveCount(0);
+    // a trial nobody here may manage: the countdown is text
+    await expect(rowOf(/Scenario 6/).getByText("Trial ending tomorrow")).toBeVisible();
+    await expect(rowOf(/Scenario 6/).getByRole("link", { name: /^Trial/ })).toHaveCount(0);
+
     // owner, 2026-11-16: one line while the name fits beside the badges; a name too long for that
     // goes lower left (whole, wrapped, never cut short), the badges top right, the arrow lower right
-    const name = five.getByText("Digitalisation - Scenario 5 - Free trial + Active");
-    const arrowOf = (card: typeof five) => card.locator("svg[aria-hidden]").last();
+    const name = five.getByRole("link", { name: /Scenario 5/ });
+    const badge = five.getByRole("img", { name: "Payment Request module" });
+    const arrowOf = (card: typeof five) => card.locator("svg").last();
     for (const [width, stacked] of [
       [360, true],
       [768, true],
       [1440, false],
     ] as const) {
+      await page.mouse.move(0, 0);
       await page.setViewportSize({ width, height: 800 });
       const nameBox = (await name.boundingBox())!;
       const badgeBox = (await badge.boundingBox())!;
@@ -154,17 +157,29 @@ test.describe("the entity list", () => {
         expect(middle).toBeGreaterThan(nameBox.y);
         expect(middle).toBeLessThan(nameBox.y + nameBox.height);
       }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+        true,
+      );
     }
     // a short name stays on one line even on a phone
     await page.setViewportSize({ width: 360, height: 800 });
-    const short = main.getByRole("link", { name: /^Scenario/ });
+    const short = rowOf(/^Scenario/);
     const shortName = (await short.getByText("Scenario", { exact: true }).boundingBox())!;
-    const clock = (await short.getByRole("img", { name: "Not opened yet" }).boundingBox())!;
-    expect(clock.y + clock.height / 2).toBeGreaterThan(shortName.y);
-    expect(clock.y + clock.height / 2).toBeLessThan(shortName.y + shortName.height);
-    // not connected: no badge
-    const ten = main.getByRole("link", { name: /Scenario 10/ });
-    await expect(ten.getByRole("img", { name: /Xero/ })).toHaveCount(0);
+    const icon = (await short.getByRole("img", { name: "Petty Cash module" }).boundingBox())!;
+    expect(icon.y + icon.height / 2).toBeGreaterThan(shortName.y);
+    expect(icon.y + icon.height / 2).toBeLessThan(shortName.y + shortName.height);
+
+    // the rest of the card still opens the company; the countdown opens Manage subscriptions
+    // with this company brought into view (owner, 2026-12-08)
+    const countdown = five.getByRole("link", { name: "Trial ending in 7 days" });
+    await expect(countdown).toHaveAttribute(
+      "href",
+      "/subscription/subscriptions?entity=e-scenario-5",
+    );
+    const hit = (await countdown.boundingBox())!;
+    expect(hit.height).toBeGreaterThanOrEqual(28);
+    await countdown.click();
+    await expect(page).toHaveURL(/\/subscription\/subscriptions\?entity=e-scenario-5$/);
   });
 
   test("a company someone else is setting up is shown, never opened, at phone to desktop widths", async ({
@@ -185,39 +200,78 @@ test.describe("the entity list", () => {
         ),
       ).toBeVisible();
       await expect(companies.getByRole("link", { name: /^Scenario/ })).toHaveCount(0);
-      await expect(companies.getByRole("link")).toHaveCount(INVITED.entities.length - 1);
+      await expect(companies.getByRole("link", { name: /^(?!Trial)/ })).toHaveCount(
+        INVITED.entities.length - 1,
+      );
     }
   });
 
-  test("setup in progress first, then A→Z, kept while searching, at phone to desktop widths", async ({
+  test("sorted by Last viewed at first; A - Z and Z - A on a pick, remembered, kept while searching, phone to desktop", async ({
     page,
   }) => {
     await stubFlask(page);
     await page.setViewportSize({ width: 360, height: 800 });
+    await page.addInitScript(() => {
+      if (!sessionStorage.getItem("sort-reset")) {
+        localStorage.removeItem("minty-entity-sort");
+        sessionStorage.setItem("sort-reset", "1");
+      }
+    });
     await handoff(page, creds(), "/entities");
     const main = page.getByRole("main");
-    const cards = main.getByRole("list", { name: "Your companies" }).getByRole("link");
+    const cards = main
+      .getByRole("list", { name: "Your companies" })
+      .getByRole("link", { name: /^(?!Trial)/ });
+    const sort = main.getByRole("combobox", { name: "Sort by" });
     const order = async () =>
       (await cards.allInnerTexts()).map((t) => t.match(/Scenario( \d+)?/)![0]);
+
+    // Last viewed (the person's own visits; owner, 2026-12-08): a setup in progress is not pinned
+    await expect(sort).toHaveValue("last_viewed");
+    expect(await order()).toEqual([
+      "Scenario 5",
+      "Scenario",
+      "Scenario 6",
+      "Scenario 2",
+      "Scenario 8",
+      "Scenario 9",
+      "Scenario 10",
+    ]);
+    // under the search, at the column's right edge
+    const sortBox = (await sort.boundingBox())!;
+    const searchBox = (await main.getByRole("textbox", { name: "Search company" }).boundingBox())!;
+    expect(sortBox.y).toBeGreaterThanOrEqual(searchBox.y + searchBox.height);
+    expect(
+      Math.abs(sortBox.x + sortBox.width - (searchBox.x + searchBox.width)),
+    ).toBeLessThanOrEqual(1);
+
+    const az = [
+      "Scenario 2",
+      "Scenario 5",
+      "Scenario 6",
+      "Scenario 8",
+      "Scenario 9",
+      "Scenario 10",
+      "Scenario",
+    ];
+    await sort.selectOption({ label: "A - Z" });
     for (const width of [360, 768, 1440]) {
       await page.setViewportSize({ width, height: 800 });
       await expect(cards).toHaveCount(LIST.entities.length);
-      expect(await order()).toEqual([
-        "Scenario",
-        "Scenario 2",
-        "Scenario 5",
-        "Scenario 6",
-        "Scenario 8",
-        "Scenario 9",
-        "Scenario 10",
-      ]);
+      expect(await order()).toEqual(az);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
         true,
       );
     }
+    await sort.selectOption({ label: "Z - A" });
+    expect(await order()).toEqual([...az].reverse());
+
+    // remembered in this browser: the next visit opens on Z - A
+    await page.reload();
+    await expect(sort).toHaveValue("za");
     await main.getByRole("textbox", { name: "Search company" }).fill("trial");
     await expect(cards).toHaveCount(3);
-    expect(await order()).toEqual(["Scenario 2", "Scenario 5", "Scenario 6"]);
+    expect(await order()).toEqual(["Scenario 6", "Scenario 5", "Scenario 2"]);
   });
 
   test("a superuser: All / Active / Archived, an archived row restored on asking, phone first", async ({
@@ -365,7 +419,8 @@ test.describe("the entity list", () => {
     expect(Math.round(column.width)).toBe(1024);
     expect(Math.abs(column.x - (width - (column.x + column.width)))).toBeLessThan(2);
 
-    // Flask's spacing: the doors, 65 px, the search box, 24 px, the rows
+    // Flask's spacing: the doors, 65 px, the search box; then (owner, 2026-12-08) 16 px, the
+    // "Sort by" picker, 16 px, the rows
     const doors = (await main.locator('img[src="/entities/select_company.webp"]').boundingBox())!;
     const search = main.getByRole("textbox", { name: "Search company" });
     const box = (await search.boundingBox())!;
@@ -374,7 +429,9 @@ test.describe("the entity list", () => {
       [0, 1].map(async (i) => (await rows.nth(i).boundingBox())!),
     );
     expect(Math.round(box.y - (doors.y + doors.height))).toBe(65);
-    expect(Math.round(first.y - (box.y + box.height))).toBe(24);
+    const picker = (await main.getByRole("combobox", { name: "Sort by" }).boundingBox())!;
+    expect(Math.round(picker.y - (box.y + box.height))).toBe(16);
+    expect(Math.round(first.y - (picker.y + picker.height))).toBe(16);
     expect(Math.round(first.width)).toBe(976);
     expect(Math.round(second.x)).toBe(Math.round(first.x));
     expect(second.y).toBeGreaterThan(first.y + first.height);
@@ -411,7 +468,7 @@ test.describe("the entity list", () => {
     await stubFlask(page);
     await handoff(page, creds(), "/entities");
 
-    // exact: every card's clock is named "... by Olive Vine" too
+    // exact: nothing else on the page is named "Olive Vine, My Profile"
     const badge = page
       .getByRole("banner")
       .getByRole("button", { name: "Olive Vine, My Profile", exact: true });

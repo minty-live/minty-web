@@ -33,11 +33,14 @@ Flask drew the list as a phone-shaped card fixed in the middle of the screen. He
   Flask's box (at least 160 px tall, 120 from 640 — taller than the picture, which is what leaves
   65 px above the search box, 76 on a phone), the search box, then the rows 24 px under it.
 - **The screen scrolls as one** under the header, so the scrollbar is the screen's own right
-  edge; **the search box stays** at the top while the rows scroll under it; the "+" is held to
-  the screen's bottom-right corner, left out on the empty page, whose own _Create Entity_ says it.
-  From 2026-11-05 to 2026-11-11 the "+" was "Create company" in the Minty cat's pop-up; the owner
-  brought the button back (the cat, tucked to a tab by default since `@minty/shared` v0.18, no
-  longer offers it).
+  edge; **the search box stays** at the top while the rows scroll under it.
+- **"+ Create company"** is a green button at the column's right edge, between the doors and the
+  search (above the superuser's All / Active / Archived switch), scrolling with the doors (owner,
+  2026-12-08). It is left out on the empty page, whose own _Create Entity_ says it. Until
+  2026-12-08 it was a floating "+" in the screen's bottom-right corner, which is now the Minty
+  cat's spot (`@minty/shared` v0.56); from 2026-11-05 to 2026-11-11 it was "Create company" in the
+  cat's pop-up. The main column's `pb-40` stays: it is the room that lets the last row scroll clear
+  of the cat, since this list scrolls inside itself.
 
 Tried and dropped the same day: a grid of cards, then the rows in a 70% column — the user asked
 for Flask's widths and spacing instead.
@@ -46,18 +49,33 @@ for Flask's widths and spacing instead.
 
 One read: Flask's `GET /api/me/entities` (`blueprints/entity/routes/me_api.py`), the SAME
 builder the Jinja list draws from (`services/entity_list.build_entity_list`); a superuser sees
-every company. Flask sends them onboarding first, then most recently opened; minty-web re-sorts
-(`lib/entityRows.sortRows`, user's choice 2026-10-05): "Setup in progress" first, then A→Z by
-name (case-insensitive, "Scenario 2" before "Scenario 10"). Flask's own Jinja list keeps its order. Per card (`components/EntityCard`):
-the "Setup in progress" pill, the name, the free-trial badge (the design's own tag, named
-"Free trial: <modules>"), one badge per module that is on, the Xero badge for a `connected`
-company (the Xero mark; on hover the organisation's name alone, `xero_org_name` - "Connected to Xero"
-only when none was sent - and "Xero: <name>" to a screen reader; 2026-11-16, since two companies may share a name; a disconnected company
-keeps its organisation but gets none), the last-opened clock ("9 Jun 5:42
-PM" in the viewer's zone, "By <name>" on hover, grey "Not opened yet" when nobody has) and the
-chevron. **The card's layout (owner, 2026-11-16):** one row - name, then the badges, clock and chevron -
-while the whole name fits beside them, at any width. A name too long for that is never cut short:
-it goes lower left (wrapping if it must), the badges and clock top right, the chevron lower right.
+every company. accounts-api sends them onboarding first, then most recently opened; minty-web
+re-sorts (`lib/entityRows.sortRows`). **Sort by (owner, 2026-12-08):** a picker under the search
+at the column's right edge (`components/EntityListParts.SortSelect`, a native select, "Sort by"
+beside it) - **Last viewed** (the default: the person's OWN latest visit first, the row's
+`last_viewed_at` from accounts-api's `entity_view`, minty-db v0.26 - not `last_accessed_at`, which is
+anyone's; never viewed last), **Created date** (newest first, `created_at`), **A - Z** and
+**Z - A** (case-insensitive, "Scenario 2" before "Scenario 10"; ties and the never-viewed go A - Z).
+Every row sorts together - "Setup in progress" is no longer pinned first (it was, 2026-10-05 to
+2026-12-08) - and archived companies (a superuser's "All") still go last. The pick is remembered in
+this browser (`lib/sortChoice.ts`, `localStorage` `minty-entity-sort`; unknown or unreadable =
+Last viewed) and kept while searching. Per card (`components/EntityCard`, owner 2026-12-08):
+the "Setup in progress" pill, the name, on a trial its **countdown** right after the name ("Trial
+ending in 7 days", "Trial ending tomorrow", "Trial ends today" - the whole trial, calendar days from
+the viewer's today to accounts-api's `trial_ends_on`; in place of the old Free Trial tag), then
+**both module badges always** - Petty Cash, then Payment Request, in their colours when the module is
+activated (in `modules`, trials included) and grey when it is not ("... module (not activated)") -
+and the chevron. The countdown is a link to Manage subscriptions with the company brought into view
+(`/subscription/subscriptions?entity=<id>`) where accounts-api says that list shows the company to
+the person (`can_manage_subscription`: its payer, or an admin or accountant of it); for everyone
+else, and on the Archive, AI and locked-setup rows, it is text. So the row can hold a second link,
+the company's link is its name, whose `::after` covers the whole card (a "stretched link"). **No
+Xero badge and no last-opened clock since 2026-12-08 (owner):** that history is to move to the
+company's user settings or a user log history (known-gaps); accounts-api still sends
+`last_accessed_at`/`_by` and `xero_org_name`. **The card's layout (owner, 2026-11-16):** one row -
+name, then the badges and chevron - while the whole name fits beside them, at any width. A name too
+long for that is never cut short: it goes lower left (wrapping if it must), the badges top right,
+the chevron lower right.
 **A company someone else is still setting up (owner, 2026-12-08):** only the person who started
 the setup (its subscriber) or a superuser may open it. accounts-api says so per row
 (`can_set_up: false`, `lib/entityRows.isLockedSetup`), and the card is drawn with no link and no
@@ -69,7 +87,7 @@ state's _Create Entity_ go to Minty's `/entity/create` (the onboarding wizard).
 
 **A card leads into its company** through Minty's `/entity/<id>/enter?next=/entity/<id>/modules`
 (`lib/mintyEntry.ts::mintyEnterCompanyUrl`): `/enter` goes on with the accounts-api session (or
-signs the person in first - no token in the address since gap 4, 2026-11-09), and the module selector checks the membership, records the visit on the clock and picks
+signs the person in first - no token in the address since gap 4, 2026-11-09), and the module selector checks the membership, records the visit (`last_accessed_at`, and the person's own `entity_view` for Last viewed) and picks
 the module (or resumes the wizard for a company still in onboarding).
 
 ## AI allowances (2026-11-18, a list mode since 2026-11-19)
