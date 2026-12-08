@@ -1,7 +1,7 @@
 // /login/confirm: the code from the hand-over's address; Flask's answer decides (wrong code, the
 // lockout), and a verified code leaves for Flask's hand-off - never for another site.
 
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -14,6 +14,9 @@ import {
   type ConfirmContext,
 } from "@/features/auth/lib/handover";
 import { CONFIRM_COPY, ConfirmScreen } from "@/features/auth/routes/ConfirmScreen";
+
+/** How long a code lives, in seconds - accounts-api's `OTP_EXPIRY_SECONDS`. */
+const CODE_TTL = 180;
 
 const replace = vi.fn();
 // One router for every render, as Next's is - a new object each time would re-run every effect
@@ -141,6 +144,62 @@ describe("ConfirmScreen", () => {
     window.history.replaceState({}, "", "/login/confirm");
     render(<ConfirmScreen />);
     await waitFor(() => expect(replace).toHaveBeenCalledWith("/login"));
+  });
+
+  describe("the clocks", () => {
+    // One second at a time: each tick's state change schedules the next tick.
+    const tick = (seconds: number) => {
+      for (let i = 0; i < seconds; i += 1) act(() => vi.advanceTimersByTime(1000));
+    };
+
+    beforeEach(() => vi.useFakeTimers());
+    afterEach(() => vi.useRealTimers());
+
+    it("counts the code's 3 minutes down; Resend waits 60 s; then the expired line", () => {
+      saveConfirmContext(CONTEXT);
+      render(<ConfirmScreen />);
+      expect(screen.getByRole("timer")).toHaveTextContent(`${CONFIRM_COPY.expiresIn} 3:00`);
+      expect(screen.getByText(`${CONFIRM_COPY.resend} in 60s`)).toBeInTheDocument();
+      tick(1);
+      expect(screen.getByRole("timer")).toHaveTextContent(`${CONFIRM_COPY.expiresIn} 2:59`);
+      tick(58);
+      expect(screen.getByText(`${CONFIRM_COPY.resend} in 1s`)).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: CONFIRM_COPY.resend })).toBeNull();
+      expect(screen.queryByText(CONFIRM_COPY.expired)).toBeNull();
+      tick(1);
+      expect(screen.getByRole("button", { name: CONFIRM_COPY.resend })).toBeEnabled();
+      expect(screen.getByRole("timer")).toHaveTextContent(`${CONFIRM_COPY.expiresIn} 2:00`);
+      tick(CODE_TTL - 61);
+      expect(screen.getByRole("timer")).toHaveTextContent(`${CONFIRM_COPY.expiresIn} 0:01`);
+      expect(screen.queryByRole("alert")).toBeNull();
+      tick(1);
+      expect(screen.queryByRole("timer")).toBeNull();
+      expect(screen.getByRole("alert")).toHaveTextContent(CONFIRM_COPY.expired);
+    });
+
+    it("Resend sends a new code and starts both clocks again", async () => {
+      saveConfirmContext(CONTEXT);
+      fetchMock.mockResolvedValueOnce(json({ status: "success", message: "Sent." }));
+      render(<ConfirmScreen />);
+      fireEvent.change(screen.getByLabelText("Digit 1"), { target: { value: "1" } });
+      tick(CODE_TTL);
+      expect(screen.getByRole("alert")).toHaveTextContent(CONFIRM_COPY.expired);
+
+      await act(async () => {
+        fireEvent.click(screen.getByRole("button", { name: CONFIRM_COPY.resend }));
+      });
+      const [url, init] = fetchMock.mock.calls[0];
+      expect(String(url)).toMatch(/\/auth\/email\/request-code$/);
+      expect(JSON.parse(String(init?.body))).toEqual({ email: CONTEXT.email, mode: "login" });
+      expect(screen.getByLabelText("Digit 1")).toHaveValue("");
+      expect(screen.queryByRole("alert")).toBeNull();
+      expect(screen.getByText(`${CONFIRM_COPY.resend} in 60s`)).toBeInTheDocument();
+      expect(screen.getByRole("timer")).toHaveTextContent(`${CONFIRM_COPY.expiresIn} 3:00`);
+      tick(CODE_TTL - 1);
+      expect(screen.queryByRole("alert")).toBeNull();
+      tick(1);
+      expect(screen.getByRole("alert")).toHaveTextContent(CONFIRM_COPY.expired);
+    });
   });
 
   it("an invitation offers no other address", async () => {

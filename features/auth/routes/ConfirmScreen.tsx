@@ -6,9 +6,11 @@
  * `/login` in this tab's storage (lib/handover.ts); `?email=` alone (an old link, another tab)
  * still serves a plain log-in. Without either, back to `/login`.
  *
- * Flask owns every rule: the code lives 60 s, a new one can be asked for after 60 s, and five
- * wrong tries lock the address for 15 minutes (429). The counters here only say so; Verify is
- * NOT disabled when the local clock runs out - Flask's answer decides, in Flask's words.
+ * accounts-api owns every rule (the user, 2026-12-08): the code lives 3 minutes, a new one can be
+ * asked for after 60 s, a new one replaces the earlier one at once, and five wrong tries lock the
+ * address for 15 minutes (429). The counters here only say so - the code's countdown is shown and
+ * starts again with every resend; Verify is NOT disabled when the local clock runs out -
+ * accounts-api's answer decides, in its own words.
  */
 
 import { useRouter } from "next/navigation";
@@ -35,8 +37,9 @@ import {
 } from "@/features/auth/lib/handover";
 import { AUTH_PATHS } from "@/features/auth/lib/paths";
 
+/** accounts-api's `RESEND_COOLDOWN_SECONDS` and `OTP_EXPIRY_SECONDS` (hub/email_signin.py). */
 const RESEND_COOLDOWN_SECONDS = 60;
-const CODE_TTL_SECONDS = 60;
+const CODE_TTL_SECONDS = 180;
 /** Display only - Flask counts the real tries and locks after five. */
 const MAX_ATTEMPTS = 5;
 
@@ -49,7 +52,12 @@ export const CONFIRM_COPY = {
   locked: "Too many tries! I’ve locked this account for a bit—check back soon?",
   noAttempts: "No attempts left — please resend the code.",
   expired: "This code has expired. Please request a new one.",
+  expiresIn: "Code expires in",
 } as const;
+
+/** 180 -> "3:00", 59 -> "0:59". */
+export const clock = (seconds: number) =>
+  `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 
 const emptyCode = () => Array.from({ length: CODE_LENGTH }, () => "");
 
@@ -172,6 +180,11 @@ export function ConfirmScreen() {
       />
       <form className="flex flex-col gap-4" onSubmit={(e) => void verify(e)} noValidate>
         <CodeInput digits={digits} onChange={setDigits} disabled={verifying || locked} />
+        {secondsLeft > 0 && attemptsLeft > 0 && !locked ? (
+          <p className="text-center text-[13px] text-ink-soft" role="timer" aria-live="off">
+            {CONFIRM_COPY.expiresIn} <span className="tabular-nums">{clock(secondsLeft)}</span>
+          </p>
+        ) : null}
         {attemptsLeft < MAX_ATTEMPTS && attemptsLeft > 0 && !locked ? (
           <p className="text-center text-[13px] text-ink-soft">
             {attemptsLeft} {attemptsLeft === 1 ? "attempt" : "attempts"} remaining

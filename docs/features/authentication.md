@@ -10,7 +10,10 @@ the verifying half `minty-subscription-api/docs/features/authentication.md`.
 Log in and invitations (`?invite=&email=&fn=&ln=`) on `/login`, sign up on **`/signup`** (its own
 route since 2026-10-09, like log in; `/login?mode=signup` 307s there in `proxy.ts`), the code
 on `/login/confirm` - Flask's `/` + `/register` and minty-onboarding-web's `/auth` pages until
-2026-10-05; those forward here (Flask's `hub_login_url`, onboarding's `next.config.ts`). The page
+2026-10-05; those forward here (Flask's `hub_login_url`, onboarding's `next.config.ts`).
+`/login/confirm` shows the code's countdown ("Code expires in 2:59") and offers Resend 60 s after each
+send; a resend makes accounts-api replace the earlier code at once and starts both clocks again
+(codes live 3 minutes - the user, 2026-12-08; the screen mirrors accounts-api's constants). The page
 is a client of Flask's identity, nothing more: `POST /auth/email/request-code` (log-in mode asks
 Flask to refuse an address with no account), `POST /auth/email/verify-code` (a new address's
 account is made there, with the names and the Terms version agreed), and the verify's answer is
@@ -223,5 +226,5 @@ the handoff stores a cookie that lives as long as the token; an unsafe `next` is
 spec arrives with the Terms answered "nothing owed" (`e2e/helpers.ts::handoff`). Flask's side:
 Minty's `tests/test_hub_terms.py`. Sign-in: `features/auth/__tests__/{LoginScreen,ConfirmScreen}.test.tsx`
 (log-in mode, sign-up's terms popup, the invitation, Xero, the flashes; the code,
-the lockout, the hand-off refused off Flask's origin) and `features/auth/e2e/10_login.spec.ts`;
+the lockout, the hand-off refused off Flask's origin, the code's 3-minute countdown and the 60 s resend clock) and `features/auth/e2e/10_login.spec.ts`;
 Flask's side `tests/test_hub_sign_in.py` and `tests/test_otp_identity_gate.py`.
