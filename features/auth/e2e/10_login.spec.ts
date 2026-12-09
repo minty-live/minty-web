@@ -9,8 +9,8 @@ import { BASE_URL, ACCOUNTS_API_URL, requireApp } from "../../../e2e/helpers";
 
 type Asked = { path: string; body: unknown }[];
 
-// The Terms the sign-up panel shows are NOT stubbed: since 2026-10-12 they are this app's own
-// (app/api/legal/[kind]/[version] out of lib/legal/documents/), and the real document is long
+// The Terms the sign-up panel shows are NOT stubbed: they are @minty/shared/legal's (v0.57)
+// (served by app/api/legal/[kind]/[version]), and the real document is long
 // enough to scroll at any width. Flask only names the live version, over `/legal/current`.
 
 async function stubFlask(page: Page): Promise<Asked> {

@@ -19,7 +19,7 @@
 
 import { mintyFetch } from "@/lib/apiClient";
 import { getAuth } from "@/lib/auth";
-import { isDocumentKind, type DocumentKind } from "@/lib/legal/document";
+import { isDocumentKind, type DocumentKind } from "@minty/shared/legal";
 import { onTermsRefused } from "@/lib/termsRefused";
 
 export type TermsDocument = {

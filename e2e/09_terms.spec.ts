@@ -6,8 +6,8 @@
 // Flask (Minty's tests/test_hub_terms.py covers that side). Nothing here is ever sent to a real
 // Flask: the shared e2e account owes an acceptance nobody may give on it.
 //
-// The DOCUMENT is not stubbed: since 2026-10-12 it is this app's own, served by
-// app/api/legal/[kind]/[version] out of lib/legal/documents/, so the panel shows the real Terms -
+// The DOCUMENT is not stubbed: it is @minty/shared/legal's (v0.57; this app's own 2026-10-12..12-09), served by
+// app/api/legal/[kind]/[version], so the panel shows the real Terms -
 // 29 sections, long enough to scroll at any size - and the hash posted back is the real
 // fingerprint. The stub reads it from the app first, so the two always agree, which is the
 // condition the gate checks before it draws anything.
@@ -273,7 +273,7 @@ test.describe("the Terms gate", () => {
 // --------------------------------------------------------------------------------------------
 // THE CROSS-REPO GATE
 //
-// `MANIFEST` in Minty's legal/registry.py and `PINNED_HASHES` in lib/legal/registry.server.ts
+// `MANIFEST` in accounts-api's hub/registry.py and `PINNED_HASHES` in @minty/shared's src/legal/registry.ts
 // are the same table held in two repos, and nothing local can compare them: this app has no
 // copy of Minty's, and Minty has no copy of the documents. Two RUNNING services can be
 // compared, so this is the only real guard against the two drifting apart - make it a required

@@ -13,7 +13,7 @@
  * fingerprint.
  */
 
-import type { DocumentKind } from "@/lib/legal/document";
+import type { DocumentKind } from "@minty/shared/legal";
 
 /** The marketing site's Legal centre. */
 export const LEGAL_CENTRE = "https://www.dailyminty.com/legal";
@@ -28,3 +28,21 @@ export const LEGAL_PATHS = {
   /** The document as JSON - `app/api/legal/[kind]/[version]`, this app's own route handler. */
   api: (kind: DocumentKind, version = "current") => `/api/legal/${kind}/${version}`,
 } as const;
+
+/**
+ * The Legal centre page of a document, or null while www does not publish it. The Beta Transition
+ * Terms are not on www until the owner says to publish them (minty-www's `enabled` flag), so they
+ * alone still open this app's viewer (the user, 2026-12-09).
+ */
+export function legalCentreUrl(kind: DocumentKind): string | null {
+  switch (kind) {
+    case "terms":
+      return LEGAL_PATHS.terms;
+    case "privacy":
+      return LEGAL_PATHS.privacy;
+    case "cookies":
+      return LEGAL_PATHS.cookies;
+    default:
+      return null;
+  }
+}

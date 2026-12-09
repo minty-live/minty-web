@@ -11,14 +11,14 @@
  * app's colours (one palette). ✕ Back to accepting, Escape and the browser's or phone's back close
  * it (the viewer adds one history entry, so back closes the viewer, never the page underneath).
  *
- * The html is `lib/legal/render.ts`'s: it escapes the Markdown before applying its four constructs,
+ * The html is `@minty/shared/legal`'s `renderMarkdown`: it escapes the Markdown before applying its four constructs,
  * which is why it may be injected. Only an `id` per section heading is added here, from that
  * already-escaped text, for the Contents.
  */
 
 import { useCallback, useEffect, useId, useMemo, useRef } from "react";
 
-import type { LegalDocumentBody } from "@/lib/legal/document";
+import type { LegalDocumentBody } from "@minty/shared/legal";
 
 import { DOCUMENT_NAMES } from "./consent";
 
@@ -191,7 +191,7 @@ export function LegalViewer({
             </p>
             <article
               className="break-words text-[15px] text-text-secondary [&_h1]:mb-5 [&_h1]:text-[26px] [&_h1]:font-bold [&_h1]:leading-tight [&_h1]:text-text-primary lg:[&_h1]:text-[30px] [&_h2]:mt-9 [&_h2]:mb-3 [&_h2]:scroll-mt-4 [&_h2]:text-[18px] [&_h2]:font-semibold [&_h2]:text-text-primary [&_li]:mb-1.5 [&_li]:leading-relaxed [&_p]:mb-3 [&_p]:leading-[1.7] [&_strong]:font-semibold [&_ul]:mb-4 [&_ul]:ml-5 [&_ul]:list-disc"
-              // lib/legal/render.ts escapes the source before applying any markup; only heading ids
+              // @minty/shared/legal's renderMarkdown escapes the source before applying any markup; only heading ids
               // are added above, from that escaped text.
               dangerouslySetInnerHTML={{ __html: html }}
             />

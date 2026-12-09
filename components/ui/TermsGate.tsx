@@ -34,7 +34,7 @@ import { AcceptancePage } from "@/components/ui/legal/AcceptancePage";
 import { getAuth } from "@/lib/auth";
 import { isOpenPath } from "@/lib/hubPaths";
 import { fetchLegalDocument } from "@/lib/legal/client";
-import type { DocumentKind, LegalDocumentBody } from "@/lib/legal/document";
+import type { DocumentKind, LegalDocumentBody } from "@minty/shared/legal";
 import { logOut } from "@/lib/logout";
 import { fetchTerms, termsSettled, type OwedTerms } from "@/lib/terms";
 import { onTermsRefused } from "@/lib/termsRefused";

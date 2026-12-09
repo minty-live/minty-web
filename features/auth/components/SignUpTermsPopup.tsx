@@ -5,7 +5,8 @@
  * on the page): the form asks for the name and email only, and Continue opens this over it. The cat
  * holding the Terms, then Agree with Terms and Privacy (required) and Marketing communications
  * (optional) indented under it (the user, 2026-12-08), the document names in the sentence opening
- * each document full screen. The agree button stays disabled until Terms and Privacy is ticked
+ * the Legal centre on www.dailyminty.com in a new tab (the user, 2026-12-09), so the popup stays as
+ * it was. The agree button stays disabled until Terms and Privacy is ticked
  * (no hint line). Back closes it and saves nothing - the account is created only
  * after agreeing. Xero and invitation sign-ups open the same popup.
  *
@@ -17,10 +18,9 @@ import { useEffect, useId, useState } from "react";
 
 import { ModalFrame } from "@/components/ui/ModalFrame";
 import { ConsentBoxes } from "@/components/ui/legal/ConsentBoxes";
-import { LegalViewer } from "@/components/ui/legal/LegalViewer";
 import { TermsPicture } from "@/components/ui/legal/TermsPicture";
 import { type Ticks } from "@/components/ui/legal/consent";
-import { PRIVACY, TERMS, type DocumentKind } from "@/lib/legal/document";
+import { PRIVACY, TERMS } from "@minty/shared/legal";
 
 import { signUpDocuments, type SignUpDocuments } from "@/features/auth/api/signIn";
 import { AUTH_ERROR, AUTH_GHOST, AUTH_PRIMARY } from "@/features/auth/components/AuthShell";
@@ -56,7 +56,6 @@ export function SignUpTermsPopup({
   const [failed, setFailed] = useState(false);
   const [reading, setReading] = useState(0);
   const [ticks, setTicks] = useState<Ticks>({ required: false, marketing: false });
-  const [viewing, setViewing] = useState<DocumentKind | null>(null);
 
   useEffect(() => {
     let live = true;
@@ -84,61 +83,55 @@ export function SignUpTermsPopup({
     });
   };
 
-  const viewed = viewing && docs ? docs[viewing as typeof TERMS | typeof PRIVACY] : undefined;
-
   return (
-    <>
-      <ModalFrame
-        labelledBy={titleId}
-        busy={busy}
-        onDismiss={onBack}
-        dismissLabel={POPUP_COPY.back}
-        className="max-h-[calc(100dvh-2rem)] max-w-[480px] overflow-y-auto rounded-2xl bg-surface-raised p-6 shadow-[0px_20px_25px_-5px_rgba(0,0,0,0.25)]"
-      >
-        <div className="flex flex-col gap-4">
-          <TermsPicture height={120} />
-          <div className="flex flex-col gap-2">
-            <h2 id={titleId} className="text-[16px] font-bold text-text-primary">
-              {xero ? POPUP_COPY.xeroTitle : POPUP_COPY.title}
-            </h2>
-            <p className="text-[14px] leading-normal text-text-secondary">{POPUP_COPY.lead}</p>
-          </div>
-          {docs ? (
-            <ConsentBoxes
-              documents={[TERMS, PRIVACY]}
-              beta={false}
-              ticks={ticks}
-              onTicks={setTicks}
-              onView={setViewing}
-            />
-          ) : failed ? (
-            <div className="flex flex-col gap-3">
-              <p className={AUTH_ERROR} role="alert">
-                {POPUP_COPY.unavailable}
-              </p>
-              <button type="button" className={AUTH_GHOST} onClick={() => setReading((n) => n + 1)}>
-                {POPUP_COPY.retry}
-              </button>
-            </div>
-          ) : (
-            <p className="text-[14px] text-text-muted">{POPUP_COPY.loading}</p>
-          )}
-          <div className="flex flex-col gap-2">
-            <button
-              type="button"
-              className={AUTH_PRIMARY}
-              disabled={!docs || !ticks.required || busy}
-              onClick={agree}
-            >
-              {xero ? POPUP_COPY.xeroAgree : POPUP_COPY.agree}
-            </button>
-            <button type="button" className={AUTH_GHOST} disabled={busy} onClick={onBack}>
-              {POPUP_COPY.back}
-            </button>
-          </div>
+    <ModalFrame
+      labelledBy={titleId}
+      busy={busy}
+      onDismiss={onBack}
+      dismissLabel={POPUP_COPY.back}
+      className="max-h-[calc(100dvh-2rem)] max-w-[480px] overflow-y-auto rounded-2xl bg-surface-raised p-6 shadow-[0px_20px_25px_-5px_rgba(0,0,0,0.25)]"
+    >
+      <div className="flex flex-col gap-4">
+        <TermsPicture height={120} />
+        <div className="flex flex-col gap-2">
+          <h2 id={titleId} className="text-[16px] font-bold text-text-primary">
+            {xero ? POPUP_COPY.xeroTitle : POPUP_COPY.title}
+          </h2>
+          <p className="text-[14px] leading-normal text-text-secondary">{POPUP_COPY.lead}</p>
         </div>
-      </ModalFrame>
-      {viewed ? <LegalViewer document={viewed} onClose={() => setViewing(null)} /> : null}
-    </>
+        {docs ? (
+          <ConsentBoxes
+            documents={[TERMS, PRIVACY]}
+            beta={false}
+            ticks={ticks}
+            onTicks={setTicks}
+          />
+        ) : failed ? (
+          <div className="flex flex-col gap-3">
+            <p className={AUTH_ERROR} role="alert">
+              {POPUP_COPY.unavailable}
+            </p>
+            <button type="button" className={AUTH_GHOST} onClick={() => setReading((n) => n + 1)}>
+              {POPUP_COPY.retry}
+            </button>
+          </div>
+        ) : (
+          <p className="text-[14px] text-text-muted">{POPUP_COPY.loading}</p>
+        )}
+        <div className="flex flex-col gap-2">
+          <button
+            type="button"
+            className={AUTH_PRIMARY}
+            disabled={!docs || !ticks.required || busy}
+            onClick={agree}
+          >
+            {xero ? POPUP_COPY.xeroAgree : POPUP_COPY.agree}
+          </button>
+          <button type="button" className={AUTH_GHOST} disabled={busy} onClick={onBack}>
+            {POPUP_COPY.back}
+          </button>
+        </div>
+      </div>
+    </ModalFrame>
   );
 }

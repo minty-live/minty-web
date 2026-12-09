@@ -20,13 +20,14 @@ vi.mock("next/navigation", () => ({ usePathname: () => nav.pathname }));
 
 import { TERMS_CHECK_COPY, TermsGate } from "@/components/ui/TermsGate";
 import { ACCEPTANCE_COPY } from "@/components/ui/legal/AcceptancePage";
-import { DOCUMENT_NAMES } from "@/components/ui/legal/consent";
+import { CONSENT_COPY, DOCUMENT_NAMES } from "@/components/ui/legal/consent";
 import { VIEWER_COPY } from "@/components/ui/legal/LegalViewer";
 import { mintyFetch } from "@/lib/apiClient";
 import { getAuth, setAuth } from "@/lib/auth";
 import { env } from "@/lib/env";
 import { _resetHandoffForTests } from "@/lib/handoff";
-import type { DocumentKind, LegalDocumentBody } from "@/lib/legal/document";
+import type { DocumentKind, LegalDocumentBody } from "@minty/shared/legal";
+import { LEGAL_PATHS } from "@/lib/legal/paths";
 import { _resetTermsForTests, type OwedTerms, type TermsDocument } from "@/lib/terms";
 
 const TOKEN = "h.eyJ1c2VyX2lkIjoidTEifQ.s";
@@ -108,11 +109,11 @@ const box = (name: string) => screen.getByRole("checkbox", { name: new RegExp(`^
 const acceptButton = () => screen.getByRole("button", { name: ACCEPTANCE_COPY.accept });
 /** The chevron that opens or closes a box's description (closed by default, the user 2026-12-08). */
 const details = (name: string) => screen.getByRole("button", { name: `${name} details` });
-/** The document names that are links in the Terms and Privacy sentence, in order. */
+/** The document names in the Terms and Privacy sentence, in order: links to the Legal centre on
+ *  www (the user, 2026-12-09), and the Beta Transition Terms - not on www yet - a button. */
 const documentLinks = () =>
-  screen
-    .getAllByRole("button")
-    .map((b) => b.textContent ?? "")
+  Array.from(document.querySelectorAll("a, button"))
+    .map((el) => (el.textContent ?? "").replace(CONSENT_COPY.newTab, ""))
     .filter((name) => (Object.values(DOCUMENT_NAMES) as string[]).includes(name));
 const sentBody = (i: number) =>
   JSON.parse(String(fetchMock.mock.calls[i][1]?.body)) as Record<string, unknown>;
@@ -219,9 +220,13 @@ describe("TermsGate", () => {
     ]);
     expect(screen.getByText(ACCEPTANCE_COPY.deadline("31 January 2027"))).toBeInTheDocument();
     // The sentence reads whole around its links.
-    expect(box("Terms and Privacy").closest("label")).toHaveTextContent(
-      /I accept the Beta Transition Terms and Minty Terms and Conditions, and acknowledge/,
-    );
+    // (Each www link also carries "(opens in a new tab)" for screen readers.)
+    expect(
+      (box("Terms and Privacy").closest("label")?.textContent ?? "").replaceAll(
+        CONSENT_COPY.newTab,
+        "",
+      ),
+    ).toMatch(/I accept the Beta Transition Terms and Minty Terms and Conditions, and acknowledge/);
     await userEvent.click(box("Terms and Privacy"));
     serve({ ok: true });
     await userEvent.click(acceptButton());
@@ -238,20 +243,39 @@ describe("TermsGate", () => {
     expect(screen.queryByText(/Please complete your transition/)).toBeNull();
   });
 
-  it("a name in the sentence opens the document full screen without ticking; closing keeps the ticks", async () => {
+  it("the Terms and the Privacy Policy open the Legal centre on www in a new tab, never ticking", async () => {
+    // minty-web has no T&C page of its own (the user, 2026-12-09).
     await owe();
     await userEvent.click(details("Terms and Privacy"));
-    await userEvent.click(screen.getByRole("button", { name: "Minty Terms and Conditions" }));
-    await screen.findByRole("dialog", { name: "Minty Terms and Conditions" });
-    expect(box("Terms and Privacy")).not.toBeChecked(); // the link never ticks the box
+    const terms = screen.getByRole("link", { name: /^Minty Terms and Conditions/ });
+    const privacy = screen.getByRole("link", { name: /^Minty Privacy Policy/ });
+    expect(terms).toHaveAttribute("href", LEGAL_PATHS.terms);
+    expect(privacy).toHaveAttribute("href", LEGAL_PATHS.privacy);
+    for (const link of [terms, privacy]) {
+      expect(link).toHaveAttribute("target", "_blank");
+      expect(link.getAttribute("rel")).toContain("noopener");
+      expect(link).toHaveAccessibleName(expect.stringContaining("opens in a new tab"));
+    }
+    terms.addEventListener("click", (e) => e.preventDefault()); // jsdom cannot open a tab
+    await userEvent.click(terms);
+    expect(box("Terms and Privacy")).not.toBeChecked(); // a link never ticks the box
+    expect(screen.queryByRole("dialog")).toBeNull(); // and minty-web shows no copy of its own
+  });
+
+  it("the Beta Transition Terms, not on www yet, open the in-app viewer without ticking; closing keeps the ticks", async () => {
+    await owe(BETA);
+    await userEvent.click(details("Terms and Privacy"));
+    await userEvent.click(screen.getByRole("button", { name: "Beta Transition Terms" }));
+    await screen.findByRole("dialog", { name: "Beta Transition Terms" });
+    expect(box("Terms and Privacy")).not.toBeChecked(); // the name never ticks the box
     await userEvent.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     await userEvent.click(box("Terms and Privacy"));
-    await userEvent.click(screen.getByRole("button", { name: "Minty Privacy Policy" }));
-    const viewer = await screen.findByRole("dialog", { name: "Minty Privacy Policy" });
-    expect(within(viewer).getByText("The privacy text.")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Beta Transition Terms" }));
+    const viewer = await screen.findByRole("dialog", { name: "Beta Transition Terms" });
+    expect(within(viewer).getByText("The beta-transition text.")).toBeInTheDocument();
     expect(within(viewer).getByText(/2026-11-28/)).toBeInTheDocument();
-    expect(within(viewer).getByText(new RegExp(HASH.privacy))).toBeInTheDocument();
+    expect(within(viewer).getByText(new RegExp(HASH["beta-transition"]))).toBeInTheDocument();
     await userEvent.click(
       within(viewer).getByRole("button", { name: new RegExp(VIEWER_COPY.close) }),
     );

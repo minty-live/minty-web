@@ -11,7 +11,7 @@
  * Accounting Setup", section "T&C UI · as built".
  */
 
-import { BETA_TRANSITION, PRIVACY, TERMS, type DocumentKind } from "@/lib/legal/document";
+import { BETA_TRANSITION, PRIVACY, TERMS, type DocumentKind } from "@minty/shared/legal";
 
 /** Each document as the page names it. */
 export const DOCUMENT_NAMES: Record<DocumentKind, string> = {
@@ -30,6 +30,8 @@ export const CONSENT_COPY = {
   requiredMark: "(required)",
   marketing: "Marketing communications",
   optionalMark: "(optional)",
+  /** Read after a document link's name: it opens the Legal centre in a new tab. */
+  newTab: " (opens in a new tab)",
   marketingText:
     "I agree to Minty using my name and email address to send me news, product updates, tips and offers about Minty products and services by email. I can change my preference or opt out at any time, without charge.",
 } as const;

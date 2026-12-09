@@ -11,7 +11,7 @@
  * failure means (it logs and fails closed), and must never be handed a half-read document.
  */
 
-import { isDocumentKind, type DocumentKind, type LegalDocumentBody } from "@/lib/legal/document";
+import { isDocumentKind, type DocumentKind, type LegalDocumentBody } from "@minty/shared/legal";
 import { LEGAL_PATHS } from "@/lib/legal/paths";
 
 function readBody(body: unknown): LegalDocumentBody {

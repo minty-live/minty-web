@@ -301,21 +301,24 @@ describe("LoginScreen", () => {
     await userEvent.click(screen.getByRole("button", { name: LOGIN_COPY.continue }));
     expect(calls("/auth/email/request-code")).toEqual([]); // no code before agreeing
 
-    // A document's name opens it full screen over the popup; closing keeps the popup as it was.
-    // The description is closed until its chevron is clicked (the user, 2026-12-08).
+    // A document's name opens the Legal centre on www in a new tab (the user, 2026-12-09) - the
+    // popup stays as it was. The description is closed until its chevron is clicked (2026-12-08).
     const popup = await screen.findByRole("dialog", { name: /Before we send your code/ });
     const termsDetails = await within(popup).findByRole("button", {
       name: "Terms and Privacy details",
     });
-    expect(within(popup).queryByRole("button", { name: "Minty Privacy Policy" })).toBeNull();
+    expect(within(popup).queryByRole("link", { name: /^Minty Privacy Policy/ })).toBeNull();
     await userEvent.click(termsDetails);
-    await userEvent.click(within(popup).getByRole("button", { name: "Minty Privacy Policy" }));
-    const viewer = await screen.findByRole("dialog", { name: "Minty Privacy Policy" });
-    expect(viewer).toHaveTextContent("The Privacy Policy.");
-    await userEvent.click(within(viewer).getByRole("button", { name: /Back to accepting/ }));
-    await waitFor(() =>
-      expect(screen.queryByRole("dialog", { name: "Minty Privacy Policy" })).toBeNull(),
-    );
+    const privacy = within(popup).getByRole("link", { name: /^Minty Privacy Policy/ });
+    expect(privacy).toHaveAttribute("href", "https://www.dailyminty.com/legal/privacy");
+    expect(privacy).toHaveAttribute("target", "_blank");
+    expect(
+      within(popup).getByRole("link", { name: /^Minty Terms and Conditions/ }),
+    ).toHaveAttribute("href", "https://www.dailyminty.com/legal/terms");
+    privacy.addEventListener("click", (e) => e.preventDefault()); // jsdom cannot open a tab
+    await userEvent.click(privacy);
+    expect(screen.queryByRole("dialog", { name: "Minty Privacy Policy" })).toBeNull();
+    expect(within(popup).getByRole("checkbox", { name: /^Terms and Privacy/ })).not.toBeChecked();
 
     await agreeInPopup("Agree and send code");
 

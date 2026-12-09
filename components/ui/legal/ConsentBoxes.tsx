@@ -5,9 +5,10 @@
  * (optional) indented under it - as the owner's brief draws them (2026-12-03, replacing layout B's
  * separate review list) with the user's markup of 2026-12-08 (Agree has no sentence; "(required)"
  * is written out, not a red *; the two boxes Agree ticks sit indented under it): the document names
- * inside the Terms and Privacy sentence are the links, each opening that document (`onView` - the
- * caller's `LegalViewer`, full screen over the page, never a new tab). Clicking a name opens the
- * document and never ticks the box. Each description (and so its links) is closed until the
+ * inside the Terms and Privacy sentence are the links. The Terms and the Privacy Policy open the
+ * Legal centre on www.dailyminty.com in a new tab (the user, 2026-12-09: this app has no T&C page
+ * of its own); the Beta Transition Terms, not on www yet, open in the caller's `LegalViewer`
+ * (`onView`). Clicking a name never ticks the box. Each description (and so its links) is closed until the
  * chevron at the box's right is clicked (the user, 2026-12-08) - a button beside the label, so it
  * never ticks the box. The acceptance page and the sign-up popup both draw it; the caller owns the
  * ticks. Words and rules: `consent.ts`.
@@ -17,7 +18,8 @@ import { useId, useState, type ReactNode } from "react";
 
 import { Icon } from "@/components/ui/Icon";
 import { Tick } from "@/components/ui/Tick";
-import type { DocumentKind } from "@/lib/legal/document";
+import type { DocumentKind } from "@minty/shared/legal";
+import { legalCentreUrl } from "@/lib/legal/paths";
 
 import {
   CONSENT_COPY,
@@ -87,11 +89,18 @@ function Box({
   );
 }
 
-/** The sentence with each named document as a link to it (a button: it opens the viewer). */
+const LINK =
+  "cursor-pointer text-left font-semibold text-text-link underline underline-offset-2 hover:no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-border-focus";
+
+/**
+ * The sentence with each named document as a link to it: the Legal centre on www in a new tab
+ * (the user, 2026-12-09 - this app has no T&C page of its own), or - for a document www does not
+ * publish yet (the Beta Transition Terms) - a button that opens it in this app's viewer.
+ */
 function withLinks(
   sentence: string,
   documents: DocumentKind[],
-  onView: (kind: DocumentKind) => void,
+  onView?: (kind: DocumentKind) => void,
 ) {
   const byName = new Map(documents.map((kind) => [DOCUMENT_NAMES[kind], kind]));
   const names = [...byName.keys()].sort((a, b) => b.length - a.length);
@@ -102,6 +111,27 @@ function withLinks(
   return sentence.split(pattern).map((part, i) => {
     const kind = byName.get(part);
     if (!kind) return part;
+    const href = legalCentreUrl(kind);
+    if (href) {
+      return (
+        <a
+          key={i}
+          href={href}
+          target="_blank"
+          rel="noopener noreferrer"
+          // A link inside the box's label: follow it, never tick the box (a label does not
+          // activate its tick for a click on a link inside it; this keeps any handler above out).
+          onClick={(e) => e.stopPropagation()}
+          className={LINK}
+        >
+          {part}
+          <span className="sr-only">{CONSENT_COPY.newTab}</span>
+        </a>
+      );
+    }
+    if (!onView) {
+      throw new Error(`ConsentBoxes: ${kind} has no Legal centre page and no viewer was given`);
+    }
     return (
       <button
         key={i}
@@ -112,7 +142,7 @@ function withLinks(
           e.stopPropagation();
           onView(kind);
         }}
-        className="cursor-pointer text-left font-semibold text-text-link underline underline-offset-2 hover:no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-border-focus"
+        className={LINK}
       >
         {part}
       </button>
@@ -133,7 +163,8 @@ export function ConsentBoxes({
   beta: boolean;
   ticks: Ticks;
   onTicks: (next: Ticks) => void;
-  onView: (kind: DocumentKind) => void;
+  /** Opens a document www does not publish yet (the Beta Transition Terms) in this app's viewer. */
+  onView?: (kind: DocumentKind) => void;
 }) {
   return (
     <div className="flex flex-col gap-2.5">

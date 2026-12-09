@@ -1,25 +1,21 @@
 /**
- * One legal document as JSON - the only API this app serves, because it is the only data this app
- * owns (the Terms of Use and the Privacy Policy, since 2026-10-12).
- *
- * `/api/legal/terms/current` for the live wording, `/api/legal/terms/beta-1` for a named version.
- * The body is deliberately the shape Flask's deleted `GET /legal/content/<kind>` had, plus
- * `is_current`, so a reader coming from that contract is not surprised.
+ * One legal document as JSON (`/api/legal/terms/current` for the live wording,
+ * `/api/legal/terms/beta-1` for a named version). The text is `@minty/shared/legal`'s since v0.57
+ * (the user, 2026-12-09); this app has no legal page of its own - its tick boxes link to the Legal
+ * centre on www.dailyminty.com - but it still reads the documents here: the Terms gate checks each
+ * owed version's fingerprint against accounts-api's and sends it back on accept, sign-up does the
+ * same, and the Beta Transition Terms (not on www yet) open in this app's viewer.
  *
  * STATIC. `generateStaticParams` enumerates every kind x version plus the literal `current`, and
- * `dynamicParams = false` 404s anything else, so the JSON is rendered from the `.md` at BUILD
- * time and no request ever reads the filesystem. That also keeps `registry.server.ts` out of any
- * runtime path, which matters if this app is ever built with `output: "standalone"` - a runtime
- * `fs` read would need the documents traced into the bundle; a build-time one cannot.
+ * `dynamicParams = false` 404s anything else, so the JSON is rendered at BUILD time and the registry
+ * (`@minty/shared/legal/server`) is never on a request's path.
  *
- * Who reads it: `components/ui/TermsGate.tsx` (the document behind the gate panel) and
- * `features/auth/api/signIn.ts` (the sign-up tick box), both through `lib/legal/client.ts`. The
- * pages at `/terms` and `/privacy` do NOT - they are server components and read the registry
- * directly.
+ * Who reads it: `components/ui/TermsGate.tsx` and `features/auth/api/signIn.ts`, both through
+ * `lib/legal/client.ts`.
  */
 
-import { DOCUMENT_KINDS, isDocumentKind } from "@/lib/legal/document";
-import { allVersions, currentVersion, getDocument } from "@/lib/legal/registry.server";
+import { DOCUMENT_KINDS, isDocumentKind } from "@minty/shared/legal";
+import { allVersions, currentVersion, getDocument } from "@minty/shared/legal/server";
 
 export const dynamic = "force-static";
 export const dynamicParams = false;

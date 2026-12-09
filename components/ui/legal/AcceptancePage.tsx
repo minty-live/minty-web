@@ -8,7 +8,8 @@
  * owing a newer Terms or Privacy Policy reads "We've updated our terms". The owner's words: "T&C
  * application development instruction" §3.3.
  *
- * - A document's name opens it full screen (`LegalViewer`); closing it keeps the ticks.
+ * - A document's name opens the Legal centre on www in a new tab (the user, 2026-12-09); the Beta
+ *   Transition Terms, not on www yet, open full screen here (`LegalViewer`); closing keeps the ticks.
  * - The cat holding the Terms sits above the heading (the user, 2026-12-08).
  * - Accept and continue stays disabled until Terms and Privacy is ticked (directly or by Agree);
  *   no hint line under it (the user, 2026-12-08). It records every owed document and the marketing choice
@@ -21,7 +22,7 @@
 import { useId, useState } from "react";
 
 import { ApiError } from "@/lib/apiClient";
-import type { DocumentKind, LegalDocumentBody } from "@/lib/legal/document";
+import type { DocumentKind, LegalDocumentBody } from "@minty/shared/legal";
 import { logOut } from "@/lib/logout";
 import { acceptDocuments, type OwedTerms } from "@/lib/terms";
 

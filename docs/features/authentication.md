@@ -42,9 +42,9 @@ until its chevron is clicked (a button beside the tick's label, `aria-expanded`;
 and Privacy is ticked, with no hint line under it; it sends the code (_Agree and send code_) or, for a held Xero
 login, makes the account (_Agree and create account_), with both versions and the marketing choice
 riding along (`terms_version`, `privacy_version`, `marketing`). Back saves nothing. A new invitee
-gets the same popup. The documents are **this app's own** ([legal.md](legal.md)) - accounts-api
-names the live versions over `GET /legal/current`, the wording comes from `lib/legal/`; a document's name opens
-`components/ui/legal/LegalViewer` full screen over the popup. `/login` and `/signup` are open paths: no cookie, no Terms gate. The invite token leaves the address bar on arrival; the handover to the code's page
+gets the same popup. The documents are `@minty/shared/legal`'s (v0.57; [legal.md](legal.md)) - accounts-api
+names the live versions over `GET /legal/current`; a document's name opens the Legal centre on
+www.dailyminty.com in a new tab (the user, 2026-12-09), so the popup stays as it was. `/login` and `/signup` are open paths: no cookie, no Terms gate. The invite token leaves the address bar on arrival; the handover to the code's page
 is sessionStorage (`features/auth/lib/handover.ts`). Recipe: `features/auth/README.md`.
 
 **The look (owner, 2026-11-18):** the heading and its line are centred; the fields stay
@@ -149,8 +149,9 @@ boxes are Agree (no sentence; ticks both), then Terms and Privacy (required) and
 communications (optional, starting at the person's choice so far) indented under it, as on the
 sign-up popup (the user's markup, 2026-12-08: no red `*`, no hint line, each description closed
 until its chevron is clicked); the owed documents' names in the Terms and Privacy sentence are the
-links (full screen, `LegalViewer`; closing keeps the ticks, and a
-name never ticks the box). _Accept and continue_
+links - the Terms and the Privacy Policy open the Legal centre on www in a new tab (the user,
+2026-12-09), the Beta Transition Terms (not on www yet) open full screen in `LegalViewer`, closing
+keeps the ticks, and a name never ticks the box. _Accept and continue_
 stays disabled until Terms and Privacy is ticked and records every owed document and the marketing
 choice in one call (`lib/terms.ts::acceptDocuments`); a failed save says so and grants nothing;
 _Cancel_ (was _Not now_; the user, 2026-12-08) signs out. The owner's words are in `components/ui/legal/consent.ts`.

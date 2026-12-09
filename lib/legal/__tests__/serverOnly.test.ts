@@ -1,14 +1,15 @@
 /**
- * `lib/legal/registry.server.ts` must never reach a client component.
+ * The legal registry (`@minty/shared/legal/server`, v0.57) must never reach a client component.
  *
- * It opens files (`node:fs`) and hashes them (`node:crypto`). A `"use client"` file that imports
- * it breaks the browser bundle at build time - but only on the page that pulls that component in,
- * which is exactly the kind of failure that lands on someone else. The `.server.ts` suffix is a
- * convention Next does not enforce and the `server-only` package is not installed here, so this
- * reads the source instead. Same idea as `components/ui/__tests__/requiredFieldsMarked.test.ts`.
+ * It hashes with `node:crypto`. A `"use client"` file that imports it breaks the browser bundle at
+ * build time - but only on the page that pulls that component in, which is exactly the kind of
+ * failure that lands on someone else. Next does not enforce the `/server` subpath and the
+ * `server-only` package is not installed here, so this reads the source instead. Same idea as
+ * `components/ui/__tests__/requiredFieldsMarked.test.ts`.
  *
  * A client component reads a document through `lib/legal/client.ts` (which asks
- * `app/api/legal/[kind]/[version]`), never through the registry.
+ * `app/api/legal/[kind]/[version]`), never through the registry; the kinds and types come from the
+ * client-safe `@minty/shared/legal`.
  */
 
 import { readdirSync, readFileSync, statSync } from "node:fs";
@@ -44,8 +45,7 @@ describe("the legal registry stays on the server", () => {
   it("is imported by no client component", () => {
     // An IMPORT of it, not a mention: a comment naming the module (a component's props saying where
     // the document comes from) is documentation, not a dependency.
-    const imports =
-      /(?:from\s*|require\(\s*|import\(\s*)["'][^"']*lib\/legal\/registry\.server["']/;
+    const imports = /(?:from\s*|require\(\s*|import\(\s*)["']@minty\/shared\/legal\/server["']/;
     const offenders = files.filter((file) => {
       const text = readFileSync(file, "utf8");
       return /^\s*["']use client["']/m.test(text) && imports.test(text);

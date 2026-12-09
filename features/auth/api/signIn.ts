@@ -12,7 +12,7 @@ import { ApiError, HOUSE_FALLBACK } from "@/lib/apiClient";
 import { env } from "@/lib/env";
 import { withReturnOrigin } from "@/lib/handoff";
 import { fetchLegalDocument } from "@/lib/legal/client";
-import { PRIVACY, TERMS, type LegalDocumentBody } from "@/lib/legal/document";
+import { PRIVACY, TERMS, type LegalDocumentBody } from "@minty/shared/legal";
 
 import type { ConfirmContext } from "@/features/auth/lib/handover";
 
