@@ -23,6 +23,8 @@ const fake = vi.hoisted(() => ({
   elements: { submit: vi.fn() },
   /** What each <Elements> was mounted with - the sheet's carries onboarding's appearance. */
   options: [] as unknown[],
+  /** What each <AddressElement> was mounted with - its countries and where it starts. */
+  addressOptions: [] as unknown[],
 }));
 
 vi.mock("@stripe/stripe-js/pure", () => ({
@@ -49,7 +51,14 @@ vi.mock("@stripe/react-stripe-js", async () => {
       return <div data-testid="payment-element" />;
     },
     // A complete billing address, once - what the cardholder typed into Stripe's fields.
-    AddressElement: ({ onChange }: { onChange?: (event: unknown) => void }) => {
+    AddressElement: ({
+      options,
+      onChange,
+    }: {
+      options?: unknown;
+      onChange?: (event: unknown) => void;
+    }) => {
+      fake.addressOptions.push(options);
       const fired = useRef(false);
       useEffect(() => {
         if (fired.current) return;
@@ -101,6 +110,7 @@ describe("CardCaptureForm", () => {
     vi.stubGlobal("fetch", fetchMock);
     setAuth("h.eyJ1c2VyX2lkIjoidTEifQ.s", "", "");
     fake.options.length = 0;
+    fake.addressOptions.length = 0;
     fake.elements.submit.mockResolvedValue({});
     fake.stripe.confirmSetup.mockResolvedValue({
       setupIntent: { id: "seti_1", payment_method: "pm_visa4242" },
@@ -306,6 +316,23 @@ describe("CardCaptureForm", () => {
     await user.click(buttons.at(-1)!);
     expect(fake.stripe.confirmSetup).not.toHaveBeenCalled();
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("the address offers only the intent's countries, where Minty is offered (the user, 2026-12-09)", async () => {
+    sheet({ handle: { ...HANDLE, countries: ["HK", "SG", "AF"] }, country: "HK" });
+    await screen.findByTestId("address-element");
+    expect(fake.addressOptions.at(-1)).toMatchObject({
+      allowedCountries: ["HK", "SG", "AF"],
+      defaultValues: { address: { country: "HK" } },
+    });
+  });
+
+  it("never starts the address on a country the intent leaves out", async () => {
+    sheet({ handle: { ...HANDLE, countries: ["HK", "SG"] }, country: "FR" });
+    await screen.findByTestId("address-element");
+    const options = fake.addressOptions.at(-1) as Record<string, unknown>;
+    expect(options.allowedCountries).toEqual(["HK", "SG"]);
+    expect(options.defaultValues).toBeUndefined();
   });
 
   it("no publishable key means no form - the Stripe note, not an empty box", () => {

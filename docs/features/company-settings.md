@@ -104,7 +104,9 @@ under it (the frame draws only the name; General = name + country + currency, ow
 The name is an admin's to change; the country and currency an accountant's and up; saved with
 only what changed (`PATCH /api/me/company/integration`; the page model is Integration's,
 `hooks/useIntegrationTab.ts`). **This is the one place the country changes after the company is
-created** (owner, 2026-11-03). **The currency is fixed once onboarding ends** (the owner, 2026-12-09;
+created** (owner, 2026-11-03). Its list is the active countries only - not where GDPR or a
+GDPR-like law applies (the user, 2026-12-09), HK, SG, KR, AU, US first - plus the company's own;
+accounts-api refuses another inactive one (422). **The currency is fixed once onboarding ends** (the owner, 2026-12-09;
 `currency_fixed` in the read, with `currency_locked`): the picker is disabled with "This entity's
 currency can't be changed once setup is finished." under it, the currency is never sent (the API
 answers 409 `CURRENCY_FIXED`) and a country goes alone. **A company with no currency may set one here
@@ -190,9 +192,9 @@ Connect / Reconnect navigate to accounts-api's `/entity/<id>/enter?…&next=/xer
 ### Matching a Minty company's accounts to Xero (Settings Phase 2, 2026-11-11; SET-1b, frames 3-5)
 
 A company that keeps its books in Minty (`setup_mode` `minty`, `own_accounts` > 0 in the read) is
-asked first: **Connect to Xero** opens SET-1b, "One step before we connect / Your accounts live in
-Minty, so we don't know where each one belongs in Xero yet. After you sign in we'll ask you to match
-them up - N rows, a couple of minutes." Not now / **Sign in to Xero** (the same `/xero_reconnect`).
+asked first: **Connect to Xero** opens SET-1b, "One step before we connect / You will be asked to map
+your chart of accounts after connecting." Not Now / **Continue to integrate** (the same
+`/xero_reconnect`; copy owner 2026-12-09).
 Its connect never mirrors (accounts-api `xero/services/matching.py`): it lands on
 `/settings/integration/match` (`routes/MatchingScreen.tsx`, `CompanyMatchingPage`). While it isn't
 finished (`matching.accounts`, or after Finish `matching.contacts`) the card is a fifth state,
@@ -367,6 +369,8 @@ never from a role. Viewing is cashier and up; changing is accountant and up.
   '<name>' as a new account", which opens the fields for the company's own: Type, then Code - the
   next free code for the type filled in ("478 is the next free code for Expense. You can change
   it."; it follows the type until the person types a code) - Name (the typed name), Description.
+  The Type list has no Bank (the user, 2026-12-09: no bank account is made by hand - the API
+  refuses it too); editing a bank account still shows Bank, its type.
   Nothing picked says "Pick one of Minty's accounts, or type a name to add your own." The dropdown
   is `components/ui/Combo` - Petty Cash Settings' picker, shared since that day. **Rename** a
   contact; **Add a contact**.

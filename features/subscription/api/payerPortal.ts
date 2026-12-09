@@ -407,6 +407,9 @@ export type SetupIntentHandle = {
   client_secret: string;
   publishable_key: string;
   setup_intent: string;
+  /** The address form's countries (ISO alpha-2): only where Minty is offered (the user,
+   *  2026-12-09), in display order. Absent from an older API: Stripe's whole list then. */
+  countries?: string[];
 };
 
 export async function fetchPaymentMethods(signal?: AbortSignal): Promise<PayerPaymentMethods> {

@@ -92,17 +92,29 @@ const ADDRESS_ELEMENT_OPTIONS: StripeAddressElementOptions = {
 /**
  * The address form starting on `country` when there is one - left to itself Stripe guesses from
  * the browser's location, so a Hong Kong payer on a US-set browser met "United States". Stable
- * per country: a new options object each render would have Stripe update the element each time.
- * Anything but an ISO alpha-2 code leaves Stripe's guess alone.
+ * per country and list: a new options object each render would have Stripe update the element
+ * each time. Anything but an ISO alpha-2 code leaves Stripe's guess alone.
+ *
+ * `countries` (the setup intent's) limits the list to where Minty is offered (the user,
+ * 2026-12-09: not the EU, the UK or Switzerland); the API refuses any other. A start country
+ * outside that list is left out rather than handed to Stripe as one it may not show.
  */
-function useAddressOptions(country?: string | null): StripeAddressElementOptions {
-  return useMemo(
-    () =>
-      country && /^[A-Z]{2}$/.test(country)
-        ? { ...ADDRESS_ELEMENT_OPTIONS, defaultValues: { address: { country } } }
-        : ADDRESS_ELEMENT_OPTIONS,
-    [country],
-  );
+function useAddressOptions(
+  country?: string | null,
+  countries?: string[],
+): StripeAddressElementOptions {
+  return useMemo(() => {
+    const allowed = countries && countries.length > 0 ? countries : null;
+    const start =
+      country && /^[A-Z]{2}$/.test(country) && (!allowed || allowed.includes(country))
+        ? country
+        : null;
+    return {
+      ...ADDRESS_ELEMENT_OPTIONS,
+      ...(allowed ? { allowedCountries: allowed } : {}),
+      ...(start ? { defaultValues: { address: { country: start } } } : {}),
+    };
+  }, [country, countries]);
 }
 
 /** What the screens around the form may add to it (the new billing account's two fields). */
@@ -139,6 +151,8 @@ type SavedCallback = (
 
 type FormProps = {
   setupIntent: string;
+  /** The countries the address form may offer (the setup intent's). */
+  countries?: string[];
   firstCard: boolean;
   onSaved: SavedCallback;
   onCancel: () => void;
@@ -248,7 +262,7 @@ function useCardConfirm({ setupIntent, onSaved, beforeConfirm, account, onBusy }
 /** 08-Y / 08-E / 07-E. */
 function PageForm(props: FormProps) {
   const form = useCardConfirm(props);
-  const addressOptions = useAddressOptions(props.country);
+  const addressOptions = useAddressOptions(props.country, props.countries);
   return (
     <form onSubmit={form.submit} className="flex flex-col gap-4">
       {props.fields?.(form.busy)}
@@ -300,7 +314,7 @@ function PageForm(props: FormProps) {
  */
 function SheetForm(props: FormProps) {
   const form = useCardConfirm(props);
-  const addressOptions = useAddressOptions(props.country);
+  const addressOptions = useAddressOptions(props.country, props.countries);
   return (
     <form onSubmit={form.submit} noValidate className="mt-1">
       {props.fields?.(form.busy)}
@@ -399,6 +413,7 @@ export function CardCaptureForm({
     <Elements stripe={stripe} options={options}>
       <Form
         setupIntent={handle.setup_intent}
+        countries={handle.countries}
         firstCard={firstCard}
         onSaved={onSaved}
         onCancel={onCancel}

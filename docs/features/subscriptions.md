@@ -1436,7 +1436,9 @@ schema change), which 08-C writes.
   (720px, the 1.5px-edged fields, the grey "Address" caption, _Go Back_ / _Save billing account_,
   Minty filling a form beneath) with **Billing Company** and **Billing email** - ours, each
   refused past 255 characters under the field (the API's limit, in its words) - then the
-  **address in Stripe's own form** (`AddressElement`, billing mode, since 2026-09-25): Full
+  **address in Stripe's own form** (`AddressElement`, billing mode, since 2026-09-25; its countries
+  are the setup intent's `countries` since 2026-12-09 - only where Minty is offered, not the EU, the
+  EEA, the UK or Switzerland, and a card issued or billed there is refused 409): Full
   name, Country or region, the lines, and a town and postcode where the country has them,
   opened on the charged card's cardholder and address, offering the registry's countries, and
   themed to the frame's fields (46px, the 1.5px edge, 18px between rows - measured live beside
