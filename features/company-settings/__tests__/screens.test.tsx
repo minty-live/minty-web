@@ -578,6 +578,22 @@ describe("GeneralScreen", () => {
     expect(sent("PATCH /api/me/company/integration")).toEqual([{ country_code: "SG" }]);
   });
 
+  it("past onboarding: the currency is fixed and says so, Xero or not", async () => {
+    // the owner, 2026-12-09: the currency can't change once setup is finished
+    flask({
+      "GET /api/me/company/integration": () =>
+        json({ ...INTEGRATION, currency_locked: true, currency_fixed: true }),
+    });
+    showGeneral();
+
+    const currency = await screen.findByLabelText(/^Currency\s*\*?$/);
+    expect(currency).toBeDisabled();
+    expect(currency).toHaveAccessibleDescription(
+      "This entity's currency can't be changed once setup is finished.",
+    );
+    expect(screen.queryByText(/its currency stays the same as Xero's/)).toBeNull();
+  });
+
   it("not connected: the currency may be changed, with no Xero line", async () => {
     flask({ "GET /api/me/company/integration": () => json(INTEGRATION) });
     showGeneral();
@@ -737,7 +753,7 @@ describe("IntegrationScreen", () => {
   // what to change and is long, so it is a modal that stays until closed - never a toast.
   it("a connect refused for another currency opens a modal that says what to change", async () => {
     const SENTENCE =
-      "Acme Ltd uses USD in Xero, but Olive & Vine uses HKD in Minty, so it wasn't connected. Change the entity's currency to USD in Settings, under General, or connect a Xero organisation that uses HKD.";
+      "Acme Ltd uses USD in Xero, but Olive & Vine uses HKD in Minty, so it wasn't connected. Connect a Xero organisation that uses HKD.";
     flask({
       "GET /api/me/company/integration": () =>
         json({

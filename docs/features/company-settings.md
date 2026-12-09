@@ -103,16 +103,20 @@ The **Entity name** card - "The name people see for this entity" - with the coun
 under it (the frame draws only the name; General = name + country + currency, owner 2026-11-10).
 The name is an admin's to change; the country and currency an accountant's and up; saved with
 only what changed (`PATCH /api/me/company/integration`; the page model is Integration's,
-`hooks/useIntegrationTab.ts`). **This is the one place the country and currency change after the
-company is created** (owner, 2026-11-03; Petty Cash's Setup Required gate and the bill form's
-no-currency line link here): a country sent alone brings its own currency, and the currency
-rebuilds the company's notes and coins (`hub/cash_settings.py`). **While the company is connected to
+`hooks/useIntegrationTab.ts`). **This is the one place the country changes after the company is
+created** (owner, 2026-11-03). **The currency is fixed once onboarding ends** (the owner, 2026-12-09;
+`currency_fixed` in the read, with `currency_locked`): the picker is disabled with "This entity's
+currency can't be changed once setup is finished." under it, the currency is never sent (the API
+answers 409 `CURRENCY_FIXED`) and a country goes alone. **A company with no currency may set one here
+once** (Petty Cash's Setup Required gate and the bill form's no-currency line link here): the
+currency rebuilds the company's notes and coins (`hub/cash_settings.py`). In the wizard (status
+`onboarding`) a country sent alone brings its own currency. **While the company is connected to
 Xero the currency is locked** (the user, 2026-11-24; `currency_locked` in the read): the picker is
 disabled with "This entity is connected to Xero, so its currency stays the same as Xero's. To
 change it, disconnect Xero first." under it, a country goes alone without bringing its currency,
 the currency is never sent (the API answers 409), and a restored browser draft keeps the saved
 currency. Connect and Reconnect are refused at the callback when the organisation's base currency
-isn't the company's, with what to change: the hand-over's `dialog` notice opens `NoticeDialog` ("Xero wasn't connected",
+isn't the company's, naming the currency to look for ("…Connect a Xero organisation that uses HKD."): the hand-over's `dialog` notice opens `NoticeDialog` ("Xero wasn't connected",
 one Close button) on this tab or, after a first Connect, on the company list - never a 4 s toast. **Save changes** waits for a
 change and says "No changes to save yet" beside it; a refusal stays under the form. An emptied
 name is never sent: "The entity name is still empty. Add the entity name to continue." shows

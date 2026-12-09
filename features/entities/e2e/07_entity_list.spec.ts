@@ -461,7 +461,8 @@ test.describe("the entity list", () => {
     );
   });
 
-  test("the header's initials open My Profile over the list; the menu has no Settings, the cat above Logout", async ({
+  // My Profile is switched off for now (the user, 2026-12-09; MY_PROFILE_ON in app/layout.tsx): back with it.
+  test.skip("the header's initials open My Profile over the list; the menu has no Settings, the cat above Logout", async ({
     page,
   }) => {
     await stubFlask(page);
@@ -524,7 +525,7 @@ test.describe("the entity list", () => {
       page,
     }, testInfo) => {
       const sentence =
-        "Acme Ltd uses USD in Xero, but Olive & Vine uses HKD in Minty, so it wasn't connected. Change the entity's currency to USD in Settings, under General, or connect a Xero organisation that uses HKD.";
+        "Acme Ltd uses USD in Xero, but Olive & Vine uses HKD in Minty, so it wasn't connected. Connect a Xero organisation that uses HKD.";
       await page.setViewportSize({ width, height: width < 768 ? 740 : 900 });
       await stubFlask(page, { ...LIST, notices: [{ category: "dialog", message: sentence }] });
       await handoff(page, creds(), "/entities?flash=signed-hand-over");

@@ -7,7 +7,8 @@
  * to change; the country and currency an accountant's and up. Only what changed is sent; a currency
  * picked explicitly wins, and a country alone brings its own currency (the API's rule) - except
  * while the company is connected to Xero, when the currency stays Xero's and the picker says so
- * (`currency_locked`; the user, 2026-11-24). Enter
+ * (`currency_locked`; the user, 2026-11-24). Past onboarding the currency is fixed for good
+ * (`currency_fixed`, also locked; the owner, 2026-12-09) - a company with none may set it once. Enter
  * saves. "Save changes" waits for a change and says so beside it. An emptied name is never sent:
  * the field says so once Save is tried or the field is left, and the message goes as soon as a name
  * is typed.
@@ -46,6 +47,8 @@ export const GENERAL_COPY = {
   // the API's CURRENCY_LOCKED (accounts-api hub/company.py), word for word
   currencyLocked:
     "This entity is connected to Xero, so its currency stays the same as Xero's. To change it, disconnect Xero first.",
+  // the API's CURRENCY_FIXED (accounts-api hub/company.py), word for word (the owner, 2026-12-09)
+  currencyFixed: "This entity's currency can't be changed once setup is finished.",
 } as const;
 
 export function DetailsForm({
@@ -185,7 +188,7 @@ export function DetailsForm({
             </select>
             {page.currency_locked ? (
               <p id="company-currency-locked" className="mt-1.5 text-[12.5px] text-set-mute">
-                {GENERAL_COPY.currencyLocked}
+                {page.currency_fixed ? GENERAL_COPY.currencyFixed : GENERAL_COPY.currencyLocked}
               </p>
             ) : null}
           </div>

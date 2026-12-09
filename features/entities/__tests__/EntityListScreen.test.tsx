@@ -287,7 +287,7 @@ describe("EntityListScreen", () => {
 
   it("a refusal to act on (a Xero connect in another currency) is a modal, not a toast", async () => {
     const SENTENCE =
-      "Acme Ltd uses USD in Xero, but Olive & Vine uses HKD in Minty, so it wasn't connected. Change the entity's currency to USD in Settings, under General, or connect a Xero organisation that uses HKD.";
+      "Acme Ltd uses USD in Xero, but Olive & Vine uses HKD in Minty, so it wasn't connected. Connect a Xero organisation that uses HKD.";
     serve({ ...LIST, notices: [{ category: "dialog", message: SENTENCE }] });
     show("signed-hand-over");
 
