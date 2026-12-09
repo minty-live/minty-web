@@ -400,6 +400,48 @@ describe("an account", () => {
     ]);
   });
 
+  it("no Bank type for an account made here; a bank account being edited keeps it (the user, 2026-12-09)", async () => {
+    const read = accounts();
+    read.accounts.push({
+      ...read.accounts[1],
+      id: "a-hsbc",
+      code: "092",
+      name: "HSBC",
+      type: "bank",
+      type_label: "Bank",
+      source: "user",
+    });
+    api({
+      "GET /api/me/company/accounts": () => json(read),
+      "GET /api/me/company/contacts": () => json(contacts()),
+    });
+    show();
+    await loaded();
+    const user = userEvent.setup();
+    const chart = card("Chart of accounts");
+    const typeNames = (form: ReturnType<typeof within>) =>
+      within(form.getByLabelText(/Type/))
+        .getAllByRole("option")
+        .map((o) => o.textContent);
+
+    await user.click(await chart.findByRole("button", { name: /Add an account/ }));
+    const add = within(screen.getByRole("group", { name: "Add an account" }));
+    await user.type(add.getByRole("combobox", { name: /Account/ }), "Parking");
+    await user.click(add.getByRole("option", { name: "+ Add 'Parking' as a new account" }));
+    expect(typeNames(add)).toEqual(["Choose a type", "Expense"]);
+    await user.click(add.getByRole("button", { name: "Cancel" }));
+
+    await user.click(chart.getByRole("button", { name: "Edit 477 - Wages" }));
+    const wages = within(screen.getByRole("group", { name: "Edit Wages" }));
+    expect(typeNames(wages)).toEqual(["Choose a type", "Expense"]);
+    await user.click(wages.getByRole("button", { name: "Cancel" }));
+
+    await user.click(chart.getByRole("button", { name: "Edit 092 - HSBC" }));
+    const hsbc = within(screen.getByRole("group", { name: "Edit HSBC" }));
+    expect(typeNames(hsbc)).toEqual(["Choose a type", "Bank", "Expense"]);
+    expect(hsbc.getByLabelText(/Type/)).toHaveValue("bank");
+  });
+
   it("a refused Save shows the API's field sentence under the field and keeps the form", async () => {
     api({
       "GET /api/me/company/accounts": () => json(accounts()),

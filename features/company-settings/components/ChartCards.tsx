@@ -800,11 +800,14 @@ export function AccountForm({
                 onChange={(e) => set("type", e.target.value)}
               >
                 <option value="">Choose a type</option>
-                {read.types.map((t) => (
-                  <option key={t.value} value={t.value}>
-                    {t.label}
-                  </option>
-                ))}
+                {/* no bank account is made here; one already bank keeps it (the user, 2026-12-09) */}
+                {read.types
+                  .filter((t) => t.value !== "bank" || editing?.type === "bank")
+                  .map((t) => (
+                    <option key={t.value} value={t.value}>
+                      {t.label}
+                    </option>
+                  ))}
               </select>
               {problem("type")}
             </div>
