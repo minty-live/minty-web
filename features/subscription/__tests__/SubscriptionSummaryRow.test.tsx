@@ -18,7 +18,8 @@ import {
   SubscriptionSummaryRow,
   type SummaryRowHandlers,
 } from "@/features/subscription/components/SubscriptionSummaryRow";
-import { UNASSIGNED } from "@/features/subscription/components/ManagedByNotice";
+import { UNASSIGNED, contactSubscriber } from "@/features/subscription/components/ManagedByNotice";
+import { whole } from "@/features/subscription/__tests__/whole";
 import { AUTO_RENEW, TRIAL_TERMS } from "@/features/subscription/components/RowFooter";
 import {
   CONFIRM_CHANGE,
@@ -435,7 +436,7 @@ describe("a read-only row (can_manage false)", () => {
   it("names the subscriber and offers no tick, no Change and no ⋮", async () => {
     const on = showReadOnly("M44");
     expect(
-      screen.getByText(/Billing for this entity is managed by Olive Owner/),
+      screen.getByText(whole(contactSubscriber("Olive Owner", "olive@acme.test"))),
     ).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "olive@acme.test" })).toHaveAttribute(
       "href",

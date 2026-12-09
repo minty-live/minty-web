@@ -59,17 +59,17 @@ describe("NavMenu", () => {
     expect(menu.getByRole("button", { name: "Logout" })).toBeInTheDocument();
   });
 
-  // Owner, 2026-11-12: Manage subscriptions is for admins, accountants and subscribers -
-  // accounts-api's `user.can_view_subscriptions`, which the host passes on.
-  it("a cashier who pays for nothing is not offered Manage subscriptions", async () => {
+  // The user, 2026-12-09: Manage subscriptions is for every member, cashier and up, and
+  // subscribers - accounts-api's `user.can_view_subscriptions`, which the host passes on.
+  it("a member with no role who pays for nothing is not offered Manage subscriptions", async () => {
     setAuth(TOKEN, "", "");
     at("/entities");
     _setViewerLoaderForTests(() =>
-      Promise.resolve({ name: "Cass Cashier", initials: "CC", can_view_subscriptions: false }),
+      Promise.resolve({ name: "Bea Base", initials: "BB", can_view_subscriptions: false }),
     );
     render(<NavMenu />);
     const menu = await openMenu();
-    await waitFor(() => expect(menu.getByText("CC")).toBeInTheDocument());
+    await waitFor(() => expect(menu.getByText("BB")).toBeInTheDocument());
     expect(menu.getByRole("link", { name: "Select Entity" })).toBeInTheDocument();
     expect(menu.queryByRole("link", { name: "Manage subscriptions" })).toBeNull();
   });

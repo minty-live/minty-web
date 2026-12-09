@@ -18,6 +18,8 @@ import {
   subscriptionsPage,
 } from "@/features/subscription/__fixtures__/subscriptions";
 import type { PayerSubscriptions } from "@/features/subscription/api/payerPortal";
+import { contactSubscriber } from "@/features/subscription/components/ManagedByNotice";
+import { whole } from "@/features/subscription/__tests__/whole";
 import { CALCULATING_MS } from "@/features/subscription/hooks/useEntitySummary";
 import { modulesPath } from "@/features/subscription/lib/paths";
 import { ManageSubscriptionsScreen } from "@/features/subscription/routes/ManageSubscriptionsScreen";
@@ -256,7 +258,9 @@ describe("ManageSubscriptionsScreen", { timeout: 30_000 }, () => {
     await userEvent.click(screen.getByRole("button", { name: `Open ${viewed.entity_name}` }));
     const panel = await screen.findByRole("region", { name: "Subscription Summary" }, AFTER_BEAT);
     const item = within(panel.closest("li")!);
-    expect(item.getByText(/Billing for this entity is managed by Olive Owner/)).toBeInTheDocument();
+    expect(
+      item.getByText(whole(contactSubscriber("Olive Owner", "olive@acme.test"))),
+    ).toBeInTheDocument();
     expect(item.queryByRole("checkbox")).toBeNull();
     expect(within(panel).queryByRole("button", { name: "Change" })).toBeNull();
     // the subscriber's card is never asked for

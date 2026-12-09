@@ -19,7 +19,8 @@ import {
   type FixtureFrame,
 } from "@/features/subscription/__fixtures__/modulePage";
 import type { ModulePage } from "@/features/subscription/api/moduleSettings";
-import { UNASSIGNED } from "@/features/subscription/components/ManagedByNotice";
+import { UNASSIGNED, contactSubscriber } from "@/features/subscription/components/ManagedByNotice";
+import { whole } from "@/features/subscription/__tests__/whole";
 import { ModuleSettingsScreen } from "@/features/subscription/routes/ModuleSettingsScreen";
 
 const push = vi.fn();
@@ -474,7 +475,7 @@ describe("ModuleSettingsScreen", () => {
     // the header's hamburger and the settings rail are not the page's
     expect(main.queryByRole("button")).toBeNull();
     expect(
-      screen.getByText(/Billing for this entity is managed by Priya Chan/),
+      screen.getByText(whole(contactSubscriber("Priya Chan", "priya@example.com"))),
     ).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "priya@example.com" })).toHaveAttribute(
       "href",

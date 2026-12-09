@@ -130,8 +130,8 @@ export const sidebarHost: SidebarHost = {
     if (typeof user?.name !== "string" || typeof user.initials !== "string") return null;
     // the email is the Talk to Minty chat's one-tap answer (@minty/shared v0.14)
     const email = typeof user.email === "string" && user.email ? user.email : undefined;
-    // whether the menu offers Manage subscriptions: admins, accountants and subscribers
-    // (accounts-api, @minty/shared v0.19; owner 2026-11-12)
+    // whether the menu offers Manage subscriptions: every member, cashier and up, and
+    // subscribers (accounts-api, @minty/shared v0.19; the user 2026-12-09)
     return {
       name: user.name,
       initials: user.initials,

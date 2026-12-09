@@ -426,8 +426,9 @@ started=<code>` and let the list rebuild the row from the company's page model a
   change modules. "No payer yet" is the ordinary state of a company on a free trial since
   2026-10-08, not a moment during onboarding, so until billing is confirmed EVERY admin sees the
   buttons - and the trial's button is _Activate Subscription_.
-- **Who sees what on Manage Subscriptions (owner, 2026-11-12).**
-  - **Who sees a company:** every admin and accountant of it sees it on the list, whoever pays. The
+- **Who sees what on Manage Subscriptions (owner, 2026-11-12; widened by the user, 2026-12-09).**
+  - **Who sees a company:** every member of it, cashier and up, sees it on the list, whoever pays
+    (admins and accountants only until 2026-12-09; a member with no role still sees nothing). The
     API marks each row `can_manage`.
   - **Only the subscriber changes a company (owner, 2026-11-13).** The subscriber is its creator,
     or whoever it was handed to (`entities.subscriber_user_id`), and the payer once billing is
@@ -438,9 +439,10 @@ started=<code>` and let the list rebuild the row from the company's page model a
     - Its closed row has no Start Trial, Subscribe or ⋮ (`portalRows.readOnlyCell`: "Not
       subscribed" / "Not active").
     - Its open row shows the cards, plan and price with no tick, button, payment method or Change.
-    - `ManagedByNotice` (also on the module page) names the subscriber, says "This company's
-      subscriber hasn't been set yet, so its subscription can't be changed for now." when nobody
-      holds it, and keeps "Only admins can change modules." for a subscriber who is no longer an
+    - `ManagedByNotice` (also on the module page) says "Please contact the subscriber, Name
+      (email), to manage your subscription." (the user, 2026-12-09; the email alone when the
+      subscriber has no name on file), says "This entity's subscriber hasn't been set yet, so its
+      subscription can't be changed for now." when nobody holds it, and keeps "Only admins can change modules." for a subscriber who is no longer an
       admin.
     - The subscriber's card is never fetched for it (`useEntitySummary`).
   - **Handing over before billing is confirmed:** the incoming offer carries
@@ -449,8 +451,8 @@ started=<code>` and let the list rebuild the row from the company's page model a
     makes the recipient the subscriber.
   - **The figures** (08-A's `overview` and My Profile's overview) count only the viewer's own rows.
   - **The sidebar item** is drawn only when accounts-api's `user.can_view_subscriptions` is true
-    (`sidebarHost.loadViewer` passes it to `@minty/shared` v0.19). That covers admins, accountants
-    and subscribers.
+    (`sidebarHost.loadViewer` passes it to `@minty/shared` v0.19). That covers every member,
+    cashier and up, and subscribers (2026-12-09).
 - **No re-entry from Stripe** (2026-10-01). The page used to settle `?session_id=` (back from
   Stripe Checkout, posting `checkout-complete`) and `?checkout_error=`; nothing hands the browser
   to a Stripe-hosted page any more, so neither is read and the action is gone from the API.
@@ -552,7 +554,7 @@ re-homed and redrawn to Figma section "04 · Manage Subscriptions — the payer 
 
 - **The list scrolls — there is no pager.** Every company the payer is responsible for sits in
   one list, **plus the companies nobody pays for yet** that the viewer is an admin of
-  (2026-10-08). A trial establishes no subscriber, so without those the company you just
+  (2026-10-08), and every other company they are a member of, read-only (see "Who sees what"). A trial establishes no subscriber, so without those the company you just
   trialled would vanish from the one screen that answers "what am I running?". The API decides
   which (`has_subscriber` false, `subscriber` null). The CLOSED row shows nothing extra; the act
   is asked **inside the open row**, in _Confirm Subscription Change_'s place (§11) — per company,
