@@ -111,7 +111,8 @@ test.describe("My Profile", () => {
     await requireApp();
   });
 
-  test("the sidebar's My Profile: from the header's initials, and from the menu's name, over the page", async ({
+  // My Profile is switched off for now (the user, 2026-12-09; MY_PROFILE_ON in app/layout.tsx): back with it.
+  test.skip("the sidebar's My Profile: from the header's initials, and from the menu's name, over the page", async ({
     page,
   }) => {
     await stub(page, UNSCOPED);
@@ -152,7 +153,8 @@ test.describe("My Profile", () => {
     await expect(panel).toBeHidden();
   });
 
-  test("the sidebar's My Profile never scrolls sideways - 440 px wide, the caped cat inside it", async ({
+  // My Profile is switched off for now (the user, 2026-12-09; MY_PROFILE_ON in app/layout.tsx): back with it.
+  test.skip("the sidebar's My Profile never scrolls sideways - 440 px wide, the caped cat inside it", async ({
     page,
   }) => {
     // SuperMinty beside a long company name: the cat hangs 74 px off the name's right, and used
@@ -204,7 +206,8 @@ test.describe("My Profile", () => {
     expect(measured.catPastEdge).toBeLessThanOrEqual(0);
   });
 
-  test("10-A in the sheet, inside a company - its plan, the role, the details, the overview", async ({
+  // My Profile is switched off for now (the user, 2026-12-09; MY_PROFILE_ON in app/layout.tsx): back with it.
+  test.skip("10-A in the sheet, inside a company - its plan, the role, the details, the overview", async ({
     page,
   }) => {
     // the billing API, stubbed first: over a real one (when running locally) the stub's token is
@@ -231,7 +234,8 @@ test.describe("My Profile", () => {
     );
   });
 
-  test("an edit in the sheet is saved in place and the menu names the person anew", async ({
+  // My Profile is switched off for now (the user, 2026-12-09; MY_PROFILE_ON in app/layout.tsx): back with it.
+  test.skip("an edit in the sheet is saved in place and the menu names the person anew", async ({
     page,
   }) => {
     const saved: Profile = {

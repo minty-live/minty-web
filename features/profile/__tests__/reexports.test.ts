@@ -54,7 +54,8 @@ describe("app/layout.tsx composes the sidebar's My Profile, and nothing else of 
     const flat = layout.replace(/\s+/g, " ").replace(/ >/g, ">");
     expect(flat).toContain(
       // main draws the original design (the owner, 2026-10-20)
-      '<SidebarProvider look="classic" profile={<ProfilePanel subscriptions={<SubscriptionsOverviewCard />} />}>',
+      // My Profile is switched off for now (the user, 2026-12-09): MY_PROFILE_ON gates the slot
+      '<SidebarProvider look="classic" profile={ MY_PROFILE_ON ? ( <ProfilePanel subscriptions={<SubscriptionsOverviewCard />} /> ) : undefined }>',
     );
     expect(layout).toContain("<TermsGate>{children}</TermsGate>");
   });

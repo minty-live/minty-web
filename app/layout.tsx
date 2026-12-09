@@ -41,6 +41,11 @@ export const metadata: Metadata = {
 // overview card in its slot (My Profile opens only as this sheet - no /profile page since
 // 2026-11-03). Under it, the Terms gate over every page, and the Minty cat at the bottom right
 // (drawn only for someone signed in).
+// My Profile is switched off for now (the user, 2026-12-09): with no profile slot the
+// sidebar draws the person as plain text and the header's initials go to Select Entity
+// (@minty/shared's no-slot path). Set to true to bring both doors back.
+const MY_PROFILE_ON = false;
+
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" className={`${inter.variable} ${jakarta.variable}`} suppressHydrationWarning>
@@ -53,7 +58,11 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <ToastProvider>
           <SidebarProvider
             look="classic"
-            profile={<ProfilePanel subscriptions={<SubscriptionsOverviewCard />} />}
+            profile={
+              MY_PROFILE_ON ? (
+                <ProfilePanel subscriptions={<SubscriptionsOverviewCard />} />
+              ) : undefined
+            }
           >
             <TermsGate>{children}</TermsGate>
             <ContactLauncher />
