@@ -233,7 +233,10 @@ The page (frame 3, under "Connect to Xero") has two steps (the user, 2026-11-24)
 - **Refresh from Xero** pulls an account made there meanwhile ("Nothing in Xero fits? Each Minty account
   needs its own Xero account: add the missing one in Xero, then Refresh from Xero pulls it in."). Opening
   the page does the same for someone who may edit (`{"throttle": true}`: at most every 2 minutes;
-  production, 2026-11-23 - banks made in Xero after the connect never showed).
+  production, 2026-11-23 - banks made in Xero after the connect never showed). The contacts step has
+  the same button (2026-12-09: "Not in the list? Add the contact in Xero, then Refresh from Xero pulls
+  it in.") - the one refresh reads Xero's contacts too, and the page stays on that step. Not on the
+  after-Finish Try again card (no matching open there).
 - **Xero no longer lets Minty read the organisation** (production, 2026-12-03): a refusal with
   `code: "xero_reconnect"` (accounts-api's 409 for Xero's 403, or no Xero token) is not a toast but a box
   under the heading, **Connect to Xero again** with accounts-api's sentence and **Connect to Xero**

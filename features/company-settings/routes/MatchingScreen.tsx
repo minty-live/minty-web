@@ -75,6 +75,8 @@ export const MATCH_COPY = {
   nothingFits:
     "Nothing in Xero fits? Each Minty account needs its own Xero account: add the missing one in Xero, then Refresh from Xero pulls it in.",
   refresh: "Refresh from Xero",
+  contactsNothingFits:
+    "Not in the list? Add the contact in Xero, then Refresh from Xero pulls it in.",
   refreshing: "Refreshing…",
   back: "Back",
   finish: "Finish",
@@ -589,6 +591,23 @@ function FullMatching({ company }: { company: { id: string; name: string } }) {
   const contactsLeft = askContacts ? contacts.blocking : 0;
   const contactsOnly = !page.pending.accounts && page.pending.contacts;
 
+  // Both steps (a contact made in Xero meanwhile, too): the copies read again, the step kept.
+  const refreshFromXero = (hint: string) => (
+    <div className="flex flex-col gap-3">
+      <p className="text-[13px] text-set-mute">{hint}</p>
+      <div>
+        <button
+          type="button"
+          className={SETTINGS_OUTLINE}
+          disabled={busy !== null}
+          onClick={() => void run("refresh", () => refreshMatching(company.id), true)}
+        >
+          {busy === "refresh" ? MATCH_COPY.refreshing : MATCH_COPY.refresh}
+        </button>
+      </div>
+    </div>
+  );
+
   const finishButton = (blocked: boolean, reasonId: string, reasonText: string) => (
     <>
       {blocked ? (
@@ -732,6 +751,7 @@ function FullMatching({ company }: { company: { id: string; name: string } }) {
                 </ul>
               </section>
             ))}
+          {refreshFromXero(MATCH_COPY.contactsNothingFits)}
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-set-line pt-4">
             <button
               type="button"
@@ -818,19 +838,7 @@ function FullMatching({ company }: { company: { id: string; name: string } }) {
             })}
           </section>
 
-          <div className="flex flex-col gap-3">
-            <p className="text-[13px] text-set-mute">{MATCH_COPY.nothingFits}</p>
-            <div>
-              <button
-                type="button"
-                className={SETTINGS_OUTLINE}
-                disabled={busy !== null}
-                onClick={() => void run("refresh", () => refreshMatching(company.id), true)}
-              >
-                {busy === "refresh" ? MATCH_COPY.refreshing : MATCH_COPY.refresh}
-              </button>
-            </div>
-          </div>
+          {refreshFromXero(MATCH_COPY.nothingFits)}
 
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-set-line pt-4">
             <a href={integration} className={SETTINGS_OUTLINE}>

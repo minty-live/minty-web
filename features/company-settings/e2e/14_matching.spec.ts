@@ -243,6 +243,12 @@ for (const width of [360, 768, 1440]) {
       path: `test-results/14_matching_contacts_${width}.png`,
       fullPage: true,
     });
+    // Refresh from Xero on the contacts step too (2026-12-09): Xero read again, the step kept
+    await page.getByRole("button", { name: "Refresh from Xero" }).click();
+    await expect
+      .poll(() => sent.filter((s) => s.path === "/xero/matching/refresh" && !s.body).length)
+      .toBe(1);
+    await expect(page.getByRole("heading", { name: "Choose your contacts in Xero" })).toBeVisible();
 
     await page.getByRole("button", { name: "Finish" }).click();
     const confirm = page.getByRole("dialog", { name: "Finish matching?" });

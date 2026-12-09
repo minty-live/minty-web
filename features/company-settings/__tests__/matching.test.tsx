@@ -556,6 +556,32 @@ describe("Matching a company's accounts to Xero", () => {
     expect(screen.getByText(MATCH_COPY.nextBlocked)).toBeInTheDocument();
   });
 
+  it("the contacts step has Refresh from Xero: a contact made in Xero meanwhile can be picked", async () => {
+    let refreshes = 0;
+    api({
+      "GET /api/me/company/xero/matching": () => json({ ...MATCHED, contacts: ASKED }),
+      "POST /api/me/company/xero/matching/refresh": () => {
+        refreshes += 1;
+        return json({
+          ...MATCHED,
+          contacts: { ...ASKED, options: [...ASKED.options, { id: "xc-wing", name: "Wing Lee" }] },
+        });
+      },
+    });
+    wrap(<MatchingScreen company={COMPANY} />);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: MATCH_COPY.next }));
+    expect(screen.getByText(MATCH_COPY.contactsNothingFits)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: MATCH_COPY.refresh }));
+    await waitFor(() => expect(refreshes).toBe(1));
+    // still on the contacts step, with the new Xero contact offered
+    expect(screen.getByRole("heading", { name: MATCH_COPY.contactsTitle })).toBeInTheDocument();
+    const wing = screen.getByRole("combobox", { name: "Xero contact for Wing Lee Trading Co." });
+    await user.click(wing);
+    await user.type(wing, "Wing Lee");
+    expect(await screen.findByRole("option", { name: "Wing Lee" })).toBeInTheDocument();
+  });
+
   it("a Xero contact another contact has is shown, never picked for a supplier; a slot may take it (2026-11-25)", async () => {
     const held = {
       ...ASKED,
