@@ -47,7 +47,7 @@ export const EMPTY_GRANT: GrantInput = {
 export const KIND_LABEL = { credits: "Credits (HKD)", grant: "Tokens or reads" } as const;
 export const KIND_HINT = {
   credits: "Credits don't end. They are used after the allowance that comes with its subscription.",
-  grant: "It adds to what the company has left. A receipt takes about 3,500–6,000 tokens.",
+  grant: "It adds to what the entity has left. A receipt takes about 3,500–6,000 tokens.",
 } as const;
 export const GIVE_LABEL = { credits: "Give credits", grant: "Give grant" } as const;
 

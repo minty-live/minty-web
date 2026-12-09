@@ -98,7 +98,7 @@ export const BACK_TO_LIST = "Back to Manage Subscriptions";
  * the payer's portal (the user, 2026-10-08). "Back to X" like every other result button, and it
  * fits the fixed 368px where the company's own name would not.
  */
-export const BACK_TO_COMPANY = "Back to Company";
+export const BACK_TO_COMPANY = "Back to Entity";
 export const NOTHING_CHARGED = "Nothing is being charged.";
 
 const TONE: Record<ModuleCode, PlanTone> = { PETTY_CASH: "petty", PAYMENT_REQUEST: "payment" };

@@ -1,6 +1,6 @@
 /**
  * AI allowances for Minty support (owner, 2026-11-18): minty-accounts-api's `hub/ai_grants.py`,
- * drawn as the entity list's "AI allowances" mode (like "Archive companies"; owner, 2026-11-19).
+ * drawn as the entity list's "AI allowances" mode (like "Archive entities"; owner, 2026-11-19).
  * Superusers only - anyone else is refused (403). Each company reads receipts
  * and invoices against its own AI grants (minty-db's `ai_grant`); here support sees what is left and
  * gives a company HKD credits or a grant of tokens or reads. The allowance is in HKD and comes with

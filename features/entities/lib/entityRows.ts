@@ -10,8 +10,8 @@ import { mintyEnterCompanyUrl } from "@/lib/mintyEntry";
 
 import type { EntityRow } from "@/features/entities/api/entities";
 
-export const PAGE_TITLE = "Select Company";
-export const SEARCH_PLACEHOLDER = "Search company";
+export const PAGE_TITLE = "Select Entity";
+export const SEARCH_PLACEHOLDER = "Search entity";
 export const SETUP_IN_PROGRESS = "Setup in progress";
 /** Under a company someone else is still setting up (owner, 2026-12-08). */
 export const SETUP_LOCKED_HINT = "You can open it once its setup is finished.";
@@ -21,30 +21,30 @@ export function setupLockedHint(row: EntityRow): string {
   const who = row.setup_contact?.trim();
   return who ? `${SETUP_LOCKED_HINT} For updates, contact ${who}.` : SETUP_LOCKED_HINT;
 }
-export const NO_MATCH = "No companies found.";
+export const NO_MATCH = "No entities found.";
 export const EMPTY_TITLE = "No Entity Found";
 /** Xero is optional (2026-11-10): the empty page never sends a person to Xero first. */
-export const EMPTY_TEXT = "You don't have any companies yet. Create one to get started.";
+export const EMPTY_TEXT = "You don't have any entities yet. Create one to get started.";
 export const CREATE_ENTITY = "Create Entity";
-/** "+ Create company", above the search (owner, 2026-12-08; a floating "+" before). */
-export const CREATE_COMPANY = "Create company";
-export const LOAD_FAILED = "Your companies didn't load. Mind trying again?";
+/** "+ Create entity", above the search (owner, 2026-12-08; a floating "+" before). */
+export const CREATE_COMPANY = "Create entity";
+export const LOAD_FAILED = "Your entities didn't load. Mind trying again?";
 
 /** Archived companies (superusers only): the pill, the filter and the way back. */
 export const ARCHIVED = "Archived";
 export const RESTORE = "Restore";
 export const RESTORE_TITLE = (name: string) => `Restore ${name}?`;
 export const RESTORE_TEXT = "It comes back for everyone who belongs to it.";
-export const RESTORED = "Company restored.";
-export const ARCHIVE_COMPANY = "Archive company";
+export const RESTORED = "Entity restored.";
+export const ARCHIVE_COMPANY = "Archive entity";
 export const ARCHIVE_TITLE = (name: string) => `Archive ${name}?`;
 export const ARCHIVE_TEXT = "It disappears for everyone. Only Minty support can bring it back.";
-export const ARCHIVED_DONE = "Company archived.";
-/** The list's manage mode (superusers): its "Archive companies" tab turns it on, and again off. */
-export const MANAGE_ARCHIVE = "Archive companies";
-/** A superuser's AI allowances mode (owner, 2026-11-19: like Archive companies, no page of its own). */
+export const ARCHIVED_DONE = "Entity archived.";
+/** The list's manage mode (superusers): its "Archive entities" tab turns it on, and again off. */
+export const MANAGE_ARCHIVE = "Archive entities";
+/** A superuser's AI allowances mode (owner, 2026-11-19: like Archive entities, no page of its own). */
 export const MANAGE_AI = "AI allowances";
-export const FILTER_LABEL = "Show companies";
+export const FILTER_LABEL = "Show entities";
 export const FILTERS = [
   { value: "all", label: "All" },
   { value: "active", label: "Active" },

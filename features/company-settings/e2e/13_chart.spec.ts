@@ -295,7 +295,7 @@ for (const width of [360, 768, 1440]) {
     const people = page.getByRole("region", { name: "Contacts" });
     await expect(
       chart.getByText(
-        "Your company is connected to Xero, so accounts are added and changed in Xero, and Minty follows.",
+        "Your entity is connected to Xero, so accounts are added and changed in Xero, and Minty follows.",
       ),
     ).toBeVisible();
     await expect(chart.getByRole("button", { name: /^Add an account$/ })).toHaveCount(0);

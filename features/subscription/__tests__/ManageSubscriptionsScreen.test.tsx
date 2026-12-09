@@ -256,9 +256,7 @@ describe("ManageSubscriptionsScreen", { timeout: 30_000 }, () => {
     await userEvent.click(screen.getByRole("button", { name: `Open ${viewed.entity_name}` }));
     const panel = await screen.findByRole("region", { name: "Subscription Summary" }, AFTER_BEAT);
     const item = within(panel.closest("li")!);
-    expect(
-      item.getByText(/Billing for this company is managed by Olive Owner/),
-    ).toBeInTheDocument();
+    expect(item.getByText(/Billing for this entity is managed by Olive Owner/)).toBeInTheDocument();
     expect(item.queryByRole("checkbox")).toBeNull();
     expect(within(panel).queryByRole("button", { name: "Change" })).toBeNull();
     // the subscriber's card is never asked for
@@ -556,7 +554,7 @@ describe("ManageSubscriptionsScreen", { timeout: 30_000 }, () => {
     await userEvent.type(screen.getByRole("searchbox"), "acme holdings");
     await waitFor(() => expect(screen.getByText("Nothing matched that.")).toBeInTheDocument());
     expect(
-      screen.getByText("Try a company name, a country, or a status like “free trial”."),
+      screen.getByText("Try an entity name, a country, or a status like “free trial”."),
     ).toBeInTheDocument();
   });
 

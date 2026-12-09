@@ -70,7 +70,7 @@ export function InviteDialog({
         Invite someone
       </h2>
       <p className="mt-1 text-sm text-set-ink-2">
-        They get an email with a link to join this company.
+        They get an email with a link to join this entity.
       </p>
       <form className="mt-5" onSubmit={(e) => void send(e)} noValidate>
         <div className={SHEET_FIELD}>

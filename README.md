@@ -3,7 +3,7 @@
 Minty's Next.js hub — port **3000**. Born in Part 2 of `Minty/docs/modernisation/modernisation_plan.md`
 with one feature, **subscriptions** (the payer portal from minty-payment-request-web and the module
 settings page from Flask's Jinja), talking to `minty-subscription-api` (:8001). Since 2026-09-29 it
-also has the **entity list** ("Select Company", its first page, from Flask's Jinja) and **My
+also has the **entity list** ("Select Entity", its first page, from Flask's Jinja) and **My
 Profile** (from minty-payment-request-web, redrawn to Figma 10-A/10-B), over Flask's bearer routes -
 Part 3 step 4, pulled forward; since phase 2 (2026-10-05) also **sign-in** (`/login`, from Flask
 and minty-onboarding-web); the dashboard follows in Part 3. Each feature

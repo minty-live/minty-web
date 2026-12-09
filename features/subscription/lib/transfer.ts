@@ -34,11 +34,11 @@ export const REQUEST_TRANSFER = "Request transfer";
 export const WITHDRAW_REQUEST = "Withdraw request";
 export const REQUEST_WAITING = "A request is already waiting.";
 export const NO_ADMINS =
-  "Nobody on this company is an admin. Someone has to be an admin here before the bill can sit with them.";
-export const NO_COMPANY = "No company was picked. Open this from a row on Manage Subscriptions.";
+  "Nobody on this entity is an admin. Someone has to be an admin here before the bill can sit with them.";
+export const NO_COMPANY = "No entity was picked. Open this from a row on Manage Subscriptions.";
 export const NO_REQUESTS = "No requests waiting";
 export const NO_REQUESTS_BODY =
-  "When someone asks you to take over billing for their company, it’ll appear here for you to accept or decline.";
+  "When someone asks you to take over billing for their entity, it’ll appear here for you to accept or decline.";
 export const CONFIRM_TRANSFER = "Confirm Subscription Transfer";
 export const TRANSFER_CHARGE_NOTE =
   "Subscription will be charged to your selected billing account from the date that transfer is completed.";
@@ -53,12 +53,12 @@ export const NO_BILLING_ACCOUNT_YET = "No billing account yet";
  */
 /** 07-D's note for a company whose billing nobody has confirmed (owner, 2026-11-13). */
 export const UNCONFIRMED_NOTE =
-  "Nobody has confirmed billing for this company yet, so nothing is charged. You'll confirm its billing when you activate its subscription.";
+  "Nobody has confirmed billing for this entity yet, so nothing is charged. You'll confirm its billing when you activate its subscription.";
 
 export const NEEDS_ACCOUNT =
   "Choose or open a billing account to take this over. Nothing is charged until you confirm.";
 /** 07-E: the panel's title and the line under it. */
-export const TRANSFER_ACCOUNTS_LEAD = "Choose the billing account that pays for this company.";
+export const TRANSFER_ACCOUNTS_LEAD = "Choose the billing account that pays for this entity.";
 /** 07-D's link beside the card when there is no account to bill yet. */
 export const ADD_BILLING_ACCOUNT = "Add a billing account";
 

@@ -186,7 +186,7 @@ describe("the two lists", () => {
     expect(chart.queryByRole("button", { name: /Add an account/ })).toBeNull();
     expect(
       chart.getByText(
-        "Your company is connected to Xero, so accounts are added and changed in Xero, and Minty follows.",
+        "Your entity is connected to Xero, so accounts are added and changed in Xero, and Minty follows.",
       ),
     ).toBeInTheDocument();
     expect(chart.queryByText(/linked to Xero are changed/)).toBeNull();
@@ -747,7 +747,7 @@ describe("merging contacts and Xero (owner's decisions doc M1-M4, A3, 2026-11-19
     expect(panel.getByRole("button", { name: "Merge" })).toBeDisabled();
     expect(
       panel.getByText(
-        "In Xero already: ABC Supplies. Your company is connected to Xero, so merge them in Xero first, and Minty follows at the next sync.",
+        "In Xero already: ABC Supplies. Your entity is connected to Xero, so merge them in Xero first, and Minty follows at the next sync.",
       ),
     ).toBeInTheDocument();
     // two contacts only in Minty still merge here

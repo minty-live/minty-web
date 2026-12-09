@@ -143,9 +143,9 @@ describe("useSubscriptionsList", () => {
     await waitFor(() => expect(result.current.status).toBe("error"));
     expect(result.current.error).toBe(LIST_NOT_WIRED_YET);
 
-    fetchMock.mockResolvedValueOnce(reply(404, { error: "That company isn't on your account." }));
+    fetchMock.mockResolvedValueOnce(reply(404, { error: "That entity isn't on your account." }));
     act(() => result.current.reload());
-    await waitFor(() => expect(result.current.error).toBe("That company isn't on your account."));
+    await waitFor(() => expect(result.current.error).toBe("That entity isn't on your account."));
   });
 
   it("search filters the loaded list after a beat; sort re-orders it", async () => {
@@ -508,7 +508,7 @@ describe("useSubscriptionsList", () => {
     // The bug: the sheet closed as soon as the company was on the account, and the payment ran
     // with nothing on the screen until "You have unlocked …" appeared.
     const refusal =
-      "A payment on Vine Consulting Limited didn't go through. Settle it before moving a company onto it.";
+      "A payment on Vine Consulting Limited didn't go through. Settle it before moving an entity onto it.";
     const answers: Record<string, { status: number; body: unknown }> = {
       [MOVE]: { status: 409, body: { error: refusal } },
     };
@@ -693,7 +693,7 @@ describe("useSubscriptionsList", () => {
   it("authorize-billing's 402 'Choose a billing account' asks Billing Accounts again", async () => {
     // The API no longer falls back to the payer's default card when the company is on no
     // account; its refusal must open the picker, not read as a decline or a toast.
-    const said = "Choose a billing account for this company.";
+    const said = "Choose a billing account for this entity.";
     const posts = serveChange(fetchMock, "RU22", {
       "authorize-billing": { status: 402, body: { error: said } },
     });
@@ -1152,7 +1152,7 @@ describe("useSubscriptionsList", () => {
   it("a refused activation applies nothing", async () => {
     // The guard on the fall-through: nothing below the activation runs when it fails, so the
     // apply pass can never charge a company that never got a subscriber.
-    const said = "Choose a billing account for this company.";
+    const said = "Choose a billing account for this entity.";
     const posts = serveActivate({
       "activate-subscription": { status: 402, body: { error: said } },
     });
@@ -1306,7 +1306,7 @@ describe("useSubscriptionsList", () => {
 
   it("an account the API refuses stays in the sheet in its words; closing it applies nothing", async () => {
     const refusal =
-      "A payment on Vine Consulting Limited didn't go through. Settle it before moving a company onto it.";
+      "A payment on Vine Consulting Limited didn't go through. Settle it before moving an entity onto it.";
     const posts = serveChange(fetchMock, "RU23", {
       [MOVE]: { status: 409, body: { error: refusal } },
     });

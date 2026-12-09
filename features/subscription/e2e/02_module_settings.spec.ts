@@ -141,7 +141,7 @@ test.describe("module settings page", () => {
 
     // And its button leaves for the COMPANY's page - no token trade, because the entity page
     // is the company's and this token is already scoped to it.
-    await landed.getByRole("button", { name: "Back to Company" }).click();
+    await landed.getByRole("button", { name: "Back to Entity" }).click();
     await page.waitForURL((u) => /^\/entity\/[^/]+\/[^/]+$/.test(u.pathname));
   });
 
@@ -203,7 +203,7 @@ test.describe("module settings page", () => {
   // A trial establishes no SUBSCRIBER, so a running trial nobody has confirmed offers Activate
   // Subscription - and the act lands on its result HERE, in the cards' place (the user,
   // 2026-10-08), rather than on a toast or on the list.
-  test("activating lands on its result in place, and Back to Company leaves for the entity", async ({
+  test("activating lands on its result in place, and Back to Entity leaves for the entity", async ({
     page,
   }) => {
     const c = creds();
@@ -252,7 +252,7 @@ test.describe("module settings page", () => {
     await expect(page.getByRole("heading", { level: 1, name: "Settings" })).toBeVisible();
 
     // Its button carries its own words and leaves for the COMPANY's page, not the portal.
-    await landed.getByRole("button", { name: "Back to Company" }).click();
+    await landed.getByRole("button", { name: "Back to Entity" }).click();
     await page.waitForURL((u) => /^\/entity\/[^/]+\/[^/]+$/.test(u.pathname));
   });
 

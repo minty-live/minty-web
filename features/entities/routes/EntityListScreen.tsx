@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * `/entities` - "Select Company", the hub's first page (it replaced Flask's /entity on
+ * `/entities` - "Select Entity", the hub's first page (it replaced Flask's /entity on
  * 2026-09-29). The whole screen is the page (the user's calls, 2026-09-29 - it was Flask's
  * phone-shaped card fixed in the centre): the header bar across the top (the Minty mark at the
  * left, the title in the middle, the initials and the ≡ at the right), and under it Flask's
@@ -10,28 +10,29 @@
  *
  * Under the header the screen scrolls as one, so the scrollbar is the screen's own right edge;
  * the header stays, and the search box stays at the top while the rows scroll under it.
- * "+ Create company" sits at the column's right edge between the doors and the search (owner,
- * 2026-12-08; a floating "+" in the bottom-right corner before, now the Minty cat's spot) - except
- * on the empty page, whose own button says it.
+ * "+ Create entity" sits at the column's left edge between the doors and the search, "Sort by"
+ * at the right of the same row (owner, 2026-12-09; the button was a floating "+" in the
+ * bottom-right corner until 2026-12-08, now the Minty cat's spot) - except on the empty page,
+ * whose own button says it.
  *
- * Archived companies (2026-11-10, superusers only): "Archive companies" under the search - the
+ * Archived companies (2026-11-10, superusers only): "Archive entities" under the search - the
  * list's manage mode, where each company offers Archive, asked first - the
  * All / Active / Archived switch above the search, and each archived company's Restore, asked
  * first. Nobody else sees any of it.
  *
  * AI allowances (owner, 2026-11-18; a list mode like Archive since 2026-11-19, no page of its own):
- * a superuser's "AI allowances" beside "Archive companies" turns each row into the company's AI
+ * a superuser's "AI allowances" beside "Archive entities" turns each row into the company's AI
  * allowance - what is left of its grants, its reads - with Manage opening the company: its grants,
  * the "Give a grant" form and its last reads (`components/AiGrantDialog.tsx`). One mode at a time.
  *
- * Tabs (owner, 2026-11-20): AI allowances, Archive companies, Refresh - no "Done". The open mode's
+ * Tabs (owner, 2026-11-20): AI allowances, Archive entities, Refresh - no "Done". The open mode's
  * tab looks selected; clicking it again closes the mode, clicking the other tab moves there.
  *
  * Refresh (2026-11-20, superusers): reads the list again without reloading the page - companies
  * made, archived or changed elsewhere since - the rows staying until the new list arrives.
  *
- * Sort by (owner, 2026-12-08): under the search at the right - Last viewed (the person's own
- * visits; the default), Created date, A - Z, Z - A - remembered in this browser.
+ * Sort by (owner, 2026-12-08; beside Create entity since 2026-12-09): Last viewed (the
+ * person's own visits; the default), Created date, A - Z, Z - A - remembered in this browser.
  */
 
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
@@ -89,19 +90,18 @@ export function EntityListScreen(args: UseEntityListArgs) {
           ) : (
             <div className="flex flex-col gap-4">
               <DoorsHero />
-              {/* raised its own height and gap into the doors' spare box: the search keeps Flask's 65 px */}
-              <div className="-mt-[60px] flex justify-end">
+              {/* Create entity at the left, Sort by at the right (owner, 2026-12-09) - raised its
+                  own height and gap into the doors' spare box: the search keeps Flask's 65 px */}
+              <div className="-mt-[60px] flex items-center justify-between gap-2">
                 <AddEntityButton />
+                {list.status === "ready" ? (
+                  <SortSelect value={list.sort} onChange={list.setSort} />
+                ) : null}
               </div>
               {list.isSuperuser ? (
                 <ArchivedFilterSwitch value={list.archived} onChange={list.setArchived} />
               ) : null}
               <CompanySearch value={list.query} onChange={list.setQuery} />
-              {list.status === "ready" ? (
-                <div className="-mt-2">
-                  <SortSelect value={list.sort} onChange={list.setSort} />
-                </div>
-              ) : null}
               {list.status === "ready" && list.isSuperuser ? (
                 <div className="-mt-2 flex flex-wrap justify-end gap-2">
                   {list.canManage ? (
@@ -147,7 +147,7 @@ export function EntityListScreen(args: UseEntityListArgs) {
                 <EntityListError message={list.error ?? ""} onRetry={list.retry} />
               ) : null}
               {list.status === "ready" ? (
-                <ul className="flex flex-col gap-4" aria-label="Your companies">
+                <ul className="flex flex-col gap-4" aria-label="Your entities">
                   {list.rows.map((row) => (
                     <EntityCard
                       key={row.id}

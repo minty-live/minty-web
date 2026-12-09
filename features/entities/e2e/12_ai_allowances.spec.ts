@@ -1,4 +1,4 @@
-// "AI allowances" on Select Company in a browser (owner, 2026-11-18; a list mode like "Archive
+// "AI allowances" on Select Entity in a browser (owner, 2026-11-18; a list mode like "Archive
 // companies" since 2026-11-19), over a STUBBED accounts-api: `/api/me/entities` and `/api/me/ai/*`
 // are answered by page.route. Phone first, then tablet and desktop, with no sideways scroll.
 // minty-accounts-api's hub/tests/test_ai_grants.py covers the API.
@@ -166,7 +166,7 @@ async function stub(page: Page): Promise<unknown[]> {
 const noSideScroll = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
 
-test.describe("AI allowances on Select Company", () => {
+test.describe("AI allowances on Select Entity", () => {
   test.beforeEach(async () => {
     await requireApp();
   });
@@ -184,7 +184,7 @@ test.describe("AI allowances on Select Company", () => {
       "aria-pressed",
       "true",
     );
-    await expect(main.getByRole("button", { name: "Archive companies" })).toHaveAttribute(
+    await expect(main.getByRole("button", { name: "Archive entities" })).toHaveAttribute(
       "aria-pressed",
       "false",
     );
@@ -245,11 +245,11 @@ test.describe("AI allowances on Select Company", () => {
     await dialog.getByRole("button", { name: "Close" }).click();
     await expect(main.getByText("100% left · 0 of 50,000 tokens used")).toBeVisible();
 
-    // one mode at a time: the Archive companies tab moves straight there (owner, 2026-11-20) - its
+    // one mode at a time: the Archive entities tab moves straight there (owner, 2026-11-20) - its
     // rows keep their badges too, and both modes' row actions are 44px icon buttons named for a
     // screen reader (owner, 2026-11-19)
-    await main.getByRole("button", { name: "Archive companies" }).click();
-    const archive = main.getByRole("button", { name: `Archive company ${FIVE.name}` });
+    await main.getByRole("button", { name: "Archive entities" }).click();
+    const archive = main.getByRole("button", { name: `Archive entity ${FIVE.name}` });
     await expect(archive).toBeVisible();
     const box = (await archive.boundingBox())!;
     expect(box.width).toBeGreaterThanOrEqual(44);

@@ -1,7 +1,7 @@
 /**
  * The select-company page's other pieces: the header (the payments app's header bar - the Minty
  * mark at the left, the title in the middle, the person's initials, which open My Profile, and
- * the ≡ on the right), the doors, the search box, "+ Create company", the "Sort by" picker, and
+ * the ≡ on the right), the doors, the search box, "+ Create entity", the "Sort by" picker, and
  * the states the list can be in (loading, failed, no companies at all, nothing matching the search).
  */
 
@@ -129,10 +129,10 @@ export function ArchivedFilterSwitch({
 }
 
 /**
- * "+ Create company": a new company, through Minty's /entity/create and the onboarding wizard.
+ * "+ Create entity": a new company, through Minty's /entity/create and the onboarding wizard.
  * A green button at the column's right edge, between the doors and the search, scrolling with
  * the doors (owner, 2026-12-08). It was a floating "+" in the screen's bottom-right corner until
- * then - where the Minty cat now sits - and "Create company" in the cat's pop-up 2026-11-05 to
+ * then - where the Minty cat now sits - and "Create entity" in the cat's pop-up 2026-11-05 to
  * 2026-11-11.
  */
 export function AddEntityButton() {
@@ -157,8 +157,10 @@ const SORT_SELECT =
   "h-11 min-w-0 cursor-pointer rounded-lg border border-border-input bg-surface-card px-3 text-sm text-text-primary focus:border-border-focus focus:outline-none focus:ring-2 focus:ring-border-focus/25";
 
 /**
- * "Sort by" (owner, 2026-12-08): Last viewed, Created date, A - Z, Z - A - under the search at the
- * column's right edge, its label beside it. A native select: keyboard- and screen-reader-complete.
+ * "Sort by" (owner, 2026-12-08): Last viewed, Created date, A - Z, Z - A - at the right of Create
+ * company's row above the search (2026-12-09), its label beside it from 640px; on a phone the
+ * label is read, not shown, so both fit one line. A native select: keyboard- and
+ * screen-reader-complete.
  */
 export function SortSelect({
   value,
@@ -170,7 +172,7 @@ export function SortSelect({
   const id = useId();
   return (
     <div className="flex items-center justify-end gap-2">
-      <label htmlFor={id} className="text-sm text-text-secondary">
+      <label htmlFor={id} className="sr-only text-sm text-text-secondary sm:not-sr-only">
         {SORT_LABEL}
       </label>
       <select
@@ -193,7 +195,7 @@ export function SortSelect({
 
 export function EntityListLoading() {
   return (
-    <div className="flex flex-col gap-4" role="status" aria-label="Loading your companies">
+    <div className="flex flex-col gap-4" role="status" aria-label="Loading your entities">
       {[0, 1, 2].map((i) => (
         <div key={i} className="h-[56px] animate-pulse rounded-[12px] bg-surface-card shadow-md" />
       ))}

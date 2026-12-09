@@ -232,7 +232,7 @@ describe("UsersScreen", () => {
     flask({
       "GET /api/me/company/users": () => json(USERS),
       "DELETE /api/me/company/users/u2": () =>
-        json({ error: "I can't remove the person who pays for this company." }, 409),
+        json({ error: "I can't remove the person who pays for this entity." }, 409),
     });
     showUsers();
 
@@ -242,7 +242,7 @@ describe("UsersScreen", () => {
     await userEvent.click(dialog.getByRole("button", { name: "Remove" }));
 
     expect(
-      await screen.findByText("I can't remove the person who pays for this company."),
+      await screen.findByText("I can't remove the person who pays for this entity."),
     ).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
@@ -431,7 +431,7 @@ describe("GeneralScreen", () => {
 
     const name = await screen.findByRole("textbox", { name: /^Entity name/ });
     expect(name).toHaveValue("Olive Shop");
-    expect(screen.getByText("The name people see for this company")).toBeInTheDocument();
+    expect(screen.getByText("The name people see for this entity")).toBeInTheDocument();
     const save = screen.getByRole("button", { name: "Save changes" });
     expect(save).toBeDisabled();
     expect(save.className).toContain(SETTINGS_PRIMARY);
@@ -471,7 +471,7 @@ describe("GeneralScreen", () => {
   it("an emptied name is never sent: it says so under the field until one is typed", async () => {
     flask({ "GET /api/me/company/integration": () => json(INTEGRATION) });
     showGeneral();
-    const missing = "The company name is still empty. Add the company name to continue.";
+    const missing = "The entity name is still empty. Add the entity name to continue.";
 
     const name = await screen.findByRole("textbox", { name: /^Entity name/ });
     await userEvent.clear(name);
@@ -568,7 +568,7 @@ describe("GeneralScreen", () => {
     const currency = await screen.findByLabelText(/^Currency\s*\*?$/);
     expect(currency).toBeDisabled();
     expect(currency).toHaveAccessibleDescription(
-      "This company is connected to Xero, so its currency stays the same as Xero's. To change it, disconnect Xero first.",
+      "This entity is connected to Xero, so its currency stays the same as Xero's. To change it, disconnect Xero first.",
     );
     const country = screen.getByLabelText(/^Country\s*\*?$/);
     expect(country).toBeEnabled();
@@ -737,7 +737,7 @@ describe("IntegrationScreen", () => {
   // what to change and is long, so it is a modal that stays until closed - never a toast.
   it("a connect refused for another currency opens a modal that says what to change", async () => {
     const SENTENCE =
-      "Acme Ltd uses USD in Xero, but Olive & Vine uses HKD in Minty, so it wasn't connected. Change the company's currency to USD in Settings, under General, or connect a Xero organisation that uses HKD.";
+      "Acme Ltd uses USD in Xero, but Olive & Vine uses HKD in Minty, so it wasn't connected. Change the entity's currency to USD in Settings, under General, or connect a Xero organisation that uses HKD.";
     flask({
       "GET /api/me/company/integration": () =>
         json({

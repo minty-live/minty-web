@@ -1,4 +1,4 @@
-// "Select Company" as a person sees it: the grid of cards (Flask's cards, across the whole
+// "Select Entity" as a person sees it: the grid of cards (Flask's cards, across the whole
 // screen since 2026-09-29), search, the "+" (in the Minty cat's pop-up 2026-11-05 to 2026-11-11),
 // the empty and failed states, what Flask flashed on
 // the way here, and the header bar - the initials (My Profile) and the side menu.
@@ -55,7 +55,7 @@ function show(flash: string | null = null) {
   );
 }
 
-const list = () => within(screen.getByRole("list", { name: "Your companies" }));
+const list = () => within(screen.getByRole("list", { name: "Your entities" }));
 
 describe("EntityListScreen", () => {
   beforeEach(() => {
@@ -78,7 +78,7 @@ describe("EntityListScreen", () => {
     serve(LIST);
     show();
 
-    expect(screen.getByRole("heading", { level: 1, name: "Select Company" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Select Entity" })).toBeInTheDocument();
     const five = await screen.findByRole("link", { name: /Scenario 5 - Free trial \+ Active/ });
     expect(five.getAttribute("href")).toBe(
       `${env.ACCOUNTS_API_URL}/entity/e-scenario-5/enter` +
@@ -140,14 +140,14 @@ describe("EntityListScreen", () => {
     expect(list().getAllByRole("link", { name: /^(?!Trial)/ })).toHaveLength(LIST.entities.length);
     expect(list().getAllByRole("link", { name: /^Trial ending/ })).toHaveLength(2);
 
-    // "Create company" is a labelled button in the column, above the search (owner, 2026-12-08;
+    // "Create entity" is a labelled button in the column, above the search (owner, 2026-12-08;
     // the floating "+" in the corner before); the cat does not offer it
-    expect(screen.queryByRole("menuitem", { name: "Create company" })).toBeNull();
-    const create = within(screen.getByRole("main")).getByRole("link", { name: "Create company" });
+    expect(screen.queryByRole("menuitem", { name: "Create entity" })).toBeNull();
+    const create = within(screen.getByRole("main")).getByRole("link", { name: "Create entity" });
     expect(create).toHaveAttribute("href", `${env.ACCOUNTS_API_URL}/entity/create`);
-    expect(create).toHaveTextContent(/^Create company$/);
+    expect(create).toHaveTextContent(/^Create entity$/);
     expect(
-      create.compareDocumentPosition(screen.getByRole("textbox", { name: "Search company" })) &
+      create.compareDocumentPosition(screen.getByRole("textbox", { name: "Search entity" })) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
     // one read of the list; nothing else went to the network (the viewer is stubbed out)
@@ -180,9 +180,16 @@ describe("EntityListScreen", () => {
     localStorage.removeItem("minty-entity-sort");
     serve(LIST);
     show();
-    await screen.findByRole("list", { name: "Your companies" });
+    await screen.findByRole("list", { name: "Your entities" });
     const sort = screen.getByRole("combobox", { name: "Sort by" });
     const first = () => list().getAllByRole("link")[0];
+    // on Create entity's row, above the search (owner, 2026-12-09)
+    const search = screen.getByRole("textbox", { name: "Search entity" });
+    expect(
+      screen.getByRole("link", { name: "Create entity" }).compareDocumentPosition(sort) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(sort.compareDocumentPosition(search) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 
     expect(sort).toHaveDisplayValue("Last viewed");
     expect(first()).toHaveAccessibleName(/Scenario 5 - Free trial/);
@@ -192,7 +199,7 @@ describe("EntityListScreen", () => {
     expect(localStorage.getItem("minty-entity-sort")).toBe("za");
 
     // kept while searching
-    await userEvent.type(screen.getByRole("textbox", { name: "Search company" }), "scenario 1");
+    await userEvent.type(screen.getByRole("textbox", { name: "Search entity" }), "scenario 1");
     expect(list().getAllByRole("link")).toHaveLength(1);
     localStorage.removeItem("minty-entity-sort");
   });
@@ -201,7 +208,7 @@ describe("EntityListScreen", () => {
     localStorage.setItem("minty-entity-sort", "created");
     serve(LIST);
     show();
-    await screen.findByRole("list", { name: "Your companies" });
+    await screen.findByRole("list", { name: "Your entities" });
     expect(screen.getByRole("combobox", { name: "Sort by" })).toHaveDisplayValue("Created date");
     expect(list().getAllByRole("link")[0]).toHaveAccessibleName(/^Scenario/);
     localStorage.removeItem("minty-entity-sort");
@@ -211,7 +218,7 @@ describe("EntityListScreen", () => {
     localStorage.setItem("minty-entity-sort", "newest");
     serve(LIST);
     show();
-    await screen.findByRole("list", { name: "Your companies" });
+    await screen.findByRole("list", { name: "Your entities" });
     expect(screen.getByRole("combobox", { name: "Sort by" })).toHaveDisplayValue("Last viewed");
     localStorage.removeItem("minty-entity-sort");
   });
@@ -219,14 +226,14 @@ describe("EntityListScreen", () => {
   it("searches as the person types, and says so when nothing matches", async () => {
     serve(LIST);
     show();
-    await screen.findByRole("list", { name: "Your companies" });
+    await screen.findByRole("list", { name: "Your entities" });
 
-    await userEvent.type(screen.getByRole("textbox", { name: "Search company" }), "both active");
+    await userEvent.type(screen.getByRole("textbox", { name: "Search entity" }), "both active");
     expect(list().getAllByRole("link")).toHaveLength(1);
     expect(list().getByRole("link", { name: /Scenario 8 - Both Active/ })).toBeInTheDocument();
 
-    await userEvent.type(screen.getByRole("textbox", { name: "Search company" }), " nope");
-    expect(screen.getByText("No companies found.")).toBeInTheDocument();
+    await userEvent.type(screen.getByRole("textbox", { name: "Search entity" }), " nope");
+    expect(screen.getByText("No entities found.")).toBeInTheDocument();
   });
 
   it("with no company at all, the empty page and a way to create one - and no +", async () => {
@@ -236,25 +243,25 @@ describe("EntityListScreen", () => {
     expect(await screen.findByRole("heading", { name: "No Entity Found" })).toBeInTheDocument();
     // Xero is optional (2026-11-10): the empty page never sends a person to Xero first
     expect(
-      screen.getByText("You don't have any companies yet. Create one to get started."),
+      screen.getByText("You don't have any entities yet. Create one to get started."),
     ).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Create Entity" })).toHaveAttribute(
       "href",
       `${env.ACCOUNTS_API_URL}/entity/create`,
     );
-    expect(screen.queryByRole("link", { name: "Create company" })).toBeNull();
-    expect(screen.queryByRole("textbox", { name: "Search company" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Create entity" })).toBeNull();
+    expect(screen.queryByRole("textbox", { name: "Search entity" })).toBeNull();
   });
 
   it("a list that did not load says so, and tries again", async () => {
-    serve({ error: "Your companies didn't load. Mind trying again?" }, 500);
+    serve({ error: "Your entities didn't load. Mind trying again?" }, 500);
     show();
 
     const alert = await screen.findByRole("alert");
-    expect(alert).toHaveTextContent("Your companies didn't load. Mind trying again?");
+    expect(alert).toHaveTextContent("Your entities didn't load. Mind trying again?");
     serve(LIST);
     await userEvent.click(within(alert).getByRole("button", { name: "Try again" }));
-    expect(await screen.findByRole("list", { name: "Your companies" })).toBeInTheDocument();
+    expect(await screen.findByRole("list", { name: "Your entities" })).toBeInTheDocument();
   });
 
   it("says what Flask flashed on the way here, once, and drops the spent hand-over", async () => {
@@ -280,7 +287,7 @@ describe("EntityListScreen", () => {
 
   it("a refusal to act on (a Xero connect in another currency) is a modal, not a toast", async () => {
     const SENTENCE =
-      "Acme Ltd uses USD in Xero, but Olive & Vine uses HKD in Minty, so it wasn't connected. Change the company's currency to USD in Settings, under General, or connect a Xero organisation that uses HKD.";
+      "Acme Ltd uses USD in Xero, but Olive & Vine uses HKD in Minty, so it wasn't connected. Change the entity's currency to USD in Settings, under General, or connect a Xero organisation that uses HKD.";
     serve({ ...LIST, notices: [{ category: "dialog", message: SENTENCE }] });
     show("signed-hand-over");
 
@@ -311,11 +318,11 @@ describe("EntityListScreen", () => {
     show();
 
     const header = within(screen.getByRole("banner"));
-    expect(header.getByRole("heading", { level: 1, name: "Select Company" })).toBeInTheDocument();
+    expect(header.getByRole("heading", { level: 1, name: "Select Entity" })).toBeInTheDocument();
     expect(screen.getByRole("banner").querySelector('img[src="/minty-mark.png"]')).not.toBeNull();
     // no sidebar around a screen rendered on its own: the initials fall back to a link to the list,
     // named for it - there is no /profile page (@minty/shared v0.12)
-    const badge = await header.findByRole("link", { name: "Select Company" });
+    const badge = await header.findByRole("link", { name: "Select Entity" });
     expect(badge).toHaveAttribute("href", "/entities");
     expect(badge).toHaveAttribute("title", "Olive Vine");
     expect(badge).toHaveTextContent("OV");
@@ -324,7 +331,7 @@ describe("EntityListScreen", () => {
     const menu = within(screen.getByRole("navigation", { name: "Main navigation" }));
     // and the menu's person is plain text: no sheet to open it in
     expect(menu.queryByRole("link", { name: /My Profile/ })).toBeNull();
-    expect(menu.getByRole("link", { name: "Select Company" })).toHaveAttribute(
+    expect(menu.getByRole("link", { name: "Select Entity" })).toHaveAttribute(
       "aria-current",
       "page",
     );
@@ -342,24 +349,24 @@ describe("EntityListScreen", () => {
     it("lives in a superuser's manage mode, on every company not archived yet", async () => {
       serve(MINE);
       show();
-      await screen.findByRole("list", { name: "Your companies" });
+      await screen.findByRole("list", { name: "Your entities" });
 
       // browsing: every row is its way in, and no row has Archive
-      expect(screen.queryByRole("button", { name: /^Archive company / })).toBeNull();
-      const manage = screen.getByRole("button", { name: "Archive companies" });
+      expect(screen.queryByRole("button", { name: /^Archive entity / })).toBeNull();
+      const manage = screen.getByRole("button", { name: "Archive entities" });
       expect(manage).toHaveAttribute("aria-pressed", "false");
 
       await userEvent.click(manage);
       expect(manage).toHaveAttribute("aria-pressed", "true");
       expect(
-        screen.getByRole("button", { name: `Archive company ${first.name}` }),
+        screen.getByRole("button", { name: `Archive entity ${first.name}` }),
       ).toBeInTheDocument();
       expect(
-        screen.getByRole("button", { name: `Archive company ${second.name}` }),
+        screen.getByRole("button", { name: `Archive entity ${second.name}` }),
       ).toBeInTheDocument();
       // an archived company is restored, never archived again
       expect(
-        screen.queryByRole("button", { name: `Archive company ${ARCHIVED_ROW.name}` }),
+        screen.queryByRole("button", { name: `Archive entity ${ARCHIVED_ROW.name}` }),
       ).toBeNull();
       // managing, a row is not a way in
       expect(list().queryAllByRole("link")).toHaveLength(0);
@@ -370,25 +377,25 @@ describe("EntityListScreen", () => {
       // the open tab again closes manage mode (no "Done", owner 2026-11-20)
       await userEvent.click(manage);
       expect(manage).toHaveAttribute("aria-pressed", "false");
-      expect(screen.queryByRole("button", { name: /^Archive company / })).toBeNull();
+      expect(screen.queryByRole("button", { name: /^Archive entity / })).toBeNull();
       expect(list().getByRole("link", { name: new RegExp(`^${first.name}`) })).toBeInTheDocument();
     });
 
     it("is not offered to an admin who is not a superuser", async () => {
       serve({ ...LIST, entities: LIST.entities.map((e) => ({ ...e, role: "admin" })) });
       show();
-      await screen.findByRole("list", { name: "Your companies" });
+      await screen.findByRole("list", { name: "Your entities" });
 
-      expect(screen.queryByRole("button", { name: "Archive companies" })).toBeNull();
+      expect(screen.queryByRole("button", { name: "Archive entities" })).toBeNull();
     });
 
     it("asks first, then archives, says so and reads the list again", async () => {
       serve(MINE);
       show();
-      await screen.findByRole("list", { name: "Your companies" });
+      await screen.findByRole("list", { name: "Your entities" });
 
-      await userEvent.click(screen.getByRole("button", { name: "Archive companies" }));
-      await userEvent.click(screen.getByRole("button", { name: `Archive company ${first.name}` }));
+      await userEvent.click(screen.getByRole("button", { name: "Archive entities" }));
+      await userEvent.click(screen.getByRole("button", { name: `Archive entity ${first.name}` }));
       const dialog = within(screen.getByRole("dialog"));
       expect(dialog.getByRole("heading", { name: `Archive ${first.name}?` })).toBeInTheDocument();
       expect(
@@ -398,7 +405,7 @@ describe("EntityListScreen", () => {
 
       serve({ message: `"${first.name}" is archived.` } as unknown as EntityListAnswer);
       serve({ ...MINE, entities: [MINE.entities[1]] });
-      await userEvent.click(dialog.getByRole("button", { name: "Archive company" }));
+      await userEvent.click(dialog.getByRole("button", { name: "Archive entity" }));
 
       expect(await screen.findByText(`"${first.name}" is archived.`)).toBeInTheDocument();
       expect(screen.queryByRole("dialog")).toBeNull();
@@ -411,15 +418,15 @@ describe("EntityListScreen", () => {
     it("a refusal (a paid subscription left) stays in the dialog and archives nothing", async () => {
       serve(MINE);
       show();
-      await screen.findByRole("list", { name: "Your companies" });
+      await screen.findByRole("list", { name: "Your entities" });
 
-      await userEvent.click(screen.getByRole("button", { name: "Archive companies" }));
-      await userEvent.click(screen.getByRole("button", { name: `Archive company ${first.name}` }));
+      await userEvent.click(screen.getByRole("button", { name: "Archive entities" }));
+      await userEvent.click(screen.getByRole("button", { name: `Archive entity ${first.name}` }));
       const sentence =
-        "This company still has a paid subscription. Cancel its subscription first, then archive it.";
+        "This entity still has a paid subscription. Cancel its subscription first, then archive it.";
       serve({ error: sentence }, 409);
       const dialog = within(screen.getByRole("dialog"));
-      await userEvent.click(dialog.getByRole("button", { name: "Archive company" }));
+      await userEvent.click(dialog.getByRole("button", { name: "Archive entity" }));
 
       expect(await dialog.findByRole("alert")).toHaveTextContent(sentence);
       expect(fetchMock).toHaveBeenCalledTimes(2);
@@ -430,9 +437,9 @@ describe("EntityListScreen", () => {
   it("a person who is not a superuser gets no archive filter", async () => {
     serve(LIST);
     show();
-    await screen.findByRole("list", { name: "Your companies" });
+    await screen.findByRole("list", { name: "Your entities" });
 
-    expect(screen.queryByRole("group", { name: "Show companies" })).toBeNull();
+    expect(screen.queryByRole("group", { name: "Show entities" })).toBeNull();
   });
 
   // Refresh (2026-11-20): a superuser reads the list again without reloading the page - companies
@@ -441,7 +448,7 @@ describe("EntityListScreen", () => {
     it("reads the list again, keeps the rows while it loads, then shows the new list", async () => {
       serve(SUPERUSER);
       show();
-      await screen.findByRole("list", { name: "Your companies" });
+      await screen.findByRole("list", { name: "Your entities" });
       const before = list().getAllByRole("listitem").length;
 
       let answer: (r: Response) => void = () => undefined;
@@ -465,7 +472,7 @@ describe("EntityListScreen", () => {
     it("is not offered to someone who is not a superuser", async () => {
       serve(LIST);
       show();
-      await screen.findByRole("list", { name: "Your companies" });
+      await screen.findByRole("list", { name: "Your entities" });
       expect(screen.queryByRole("button", { name: "Refresh" })).toBeNull();
     });
   });
@@ -482,9 +489,9 @@ describe("EntityListScreen", () => {
     it("sees archived companies last, with a pill and Restore instead of a way in", async () => {
       serve(SUPERUSER);
       show();
-      await screen.findByRole("list", { name: "Your companies" });
+      await screen.findByRole("list", { name: "Your entities" });
 
-      const filter = within(screen.getByRole("group", { name: "Show companies" }));
+      const filter = within(screen.getByRole("group", { name: "Show entities" }));
       expect(filter.getByRole("button", { name: "All" })).toHaveAttribute("aria-pressed", "true");
       // never a link into it, and last in the list
       expect(list().queryByRole("link", { name: /Gold Moon/ })).toBeNull();
@@ -498,12 +505,12 @@ describe("EntityListScreen", () => {
     it("filters by asking the API, and Archived with none says nothing matched", async () => {
       serve(SUPERUSER);
       show();
-      await screen.findByRole("list", { name: "Your companies" });
+      await screen.findByRole("list", { name: "Your entities" });
 
       serve({ entities: [], notices: [], is_superuser: true });
       await userEvent.click(screen.getByRole("button", { name: "Archived" }));
 
-      expect(await screen.findByText("No companies found.")).toBeInTheDocument();
+      expect(await screen.findByText("No entities found.")).toBeInTheDocument();
       expect(screen.queryByRole("heading", { name: "No Entity Found" })).toBeNull();
       expect(screen.getByRole("button", { name: "Archived" })).toHaveAttribute(
         "aria-pressed",
@@ -519,7 +526,7 @@ describe("EntityListScreen", () => {
     it("Restore asks first, then reads the list again and says so", async () => {
       serve(SUPERUSER);
       show();
-      await screen.findByRole("list", { name: "Your companies" });
+      await screen.findByRole("list", { name: "Your entities" });
 
       await userEvent.click(screen.getByRole("button", { name: "Restore Gold Moon Company" }));
       const dialog = within(screen.getByRole("dialog"));
@@ -547,15 +554,15 @@ describe("EntityListScreen", () => {
     it("a refused Restore stays in the dialog", async () => {
       serve(SUPERUSER);
       show();
-      await screen.findByRole("list", { name: "Your companies" });
+      await screen.findByRole("list", { name: "Your entities" });
 
       await userEvent.click(screen.getByRole("button", { name: "Restore Gold Moon Company" }));
-      serve({ error: "You don't have access to that company." }, 403);
+      serve({ error: "You don't have access to that entity." }, 403);
       const dialog = within(screen.getByRole("dialog"));
       await userEvent.click(dialog.getByRole("button", { name: "Restore" }));
 
       expect(await dialog.findByRole("alert")).toHaveTextContent(
-        "You don't have access to that company.",
+        "You don't have access to that entity.",
       );
       expect(fetchMock).toHaveBeenCalledTimes(2);
     });

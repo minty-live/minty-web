@@ -99,7 +99,7 @@ these cards with `innerHTML`, which let an invited address run script.
 
 ## General (Figma SET-G)
 
-The **Entity name** card - "The name people see for this company" - with the country and currency
+The **Entity name** card - "The name people see for this entity" - with the country and currency
 under it (the frame draws only the name; General = name + country + currency, owner 2026-11-10).
 The name is an admin's to change; the country and currency an accountant's and up; saved with
 only what changed (`PATCH /api/me/company/integration`; the page model is Integration's,
@@ -108,14 +108,14 @@ company is created** (owner, 2026-11-03; Petty Cash's Setup Required gate and th
 no-currency line link here): a country sent alone brings its own currency, and the currency
 rebuilds the company's notes and coins (`hub/cash_settings.py`). **While the company is connected to
 Xero the currency is locked** (the user, 2026-11-24; `currency_locked` in the read): the picker is
-disabled with "This company is connected to Xero, so its currency stays the same as Xero's. To
+disabled with "This entity is connected to Xero, so its currency stays the same as Xero's. To
 change it, disconnect Xero first." under it, a country goes alone without bringing its currency,
 the currency is never sent (the API answers 409), and a restored browser draft keeps the saved
 currency. Connect and Reconnect are refused at the callback when the organisation's base currency
 isn't the company's, with what to change: the hand-over's `dialog` notice opens `NoticeDialog` ("Xero wasn't connected",
 one Close button) on this tab or, after a first Connect, on the company list - never a 4 s toast. **Save changes** waits for a
 change and says "No changes to save yet" beside it; a refusal stays under the form. An emptied
-name is never sent: "The company name is still empty. Add the company name to continue." shows
+name is never sent: "The entity name is still empty. Add the entity name to continue." shows
 under the field once Save is tried or the field is left, and goes as soon as the user types.
 Read-only with the reason said above the card.
 
@@ -345,7 +345,7 @@ never from a role. Viewing is cashier and up; changing is accountant and up.
   the list.
 - **Live on Xero: no account is added, changed or deleted here** (the user, 2026-11-23). While the
   reads' `xero_live` is true, the Chart of accounts card has no Add button and no row has Edit or
-  Delete, and it says "Your company is connected to Xero, so accounts are added and
+  Delete, and it says "Your entity is connected to Xero, so accounts are added and
   changed in Xero, and Minty follows." The API refuses all three (409, "This company is connected to
   Xero, so accounts are added and changed in Xero. Make the change there, and Minty follows."). It is
   Xero, not the role: the card isn't drawn view-only.

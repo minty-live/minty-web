@@ -12,7 +12,7 @@
  * The row is a "stretched link" so the countdown can be a link of its own: the company's link
  * is the name, its ::after covering the whole card, and the countdown sits above it.
  *
- * In the list's manage mode (2026-11-10, "Archive companies") a row is not a link: just its name,
+ * In the list's manage mode (2026-11-10, "Archive entities") a row is not a link: just its name,
  * and Archive on each company not archived yet (`canArchive`) - a superuser's mode only, asked
  * first by the screen. Out of manage mode the row is unchanged, so a phone keeps the whole width for the name.
  *

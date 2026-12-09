@@ -158,7 +158,7 @@ export function useTransferSubscription({
   const pending = options ? pendingRecipient(options) : null;
   const entityName = options?.entity.entity_name ?? "";
   const note = responsibilityNote(
-    entityName || "this company",
+    entityName || "this entity",
     options ? paidThrough(options) : null,
   );
   const canRequest = !busy && !!chosen && !chosen.is_current && blockers.length === 0 && !pending;

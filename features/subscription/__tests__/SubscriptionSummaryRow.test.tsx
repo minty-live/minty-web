@@ -435,7 +435,7 @@ describe("a read-only row (can_manage false)", () => {
   it("names the subscriber and offers no tick, no Change and no ⋮", async () => {
     const on = showReadOnly("M44");
     expect(
-      screen.getByText(/Billing for this company is managed by Olive Owner/),
+      screen.getByText(/Billing for this entity is managed by Olive Owner/),
     ).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "olive@acme.test" })).toHaveAttribute(
       "href",

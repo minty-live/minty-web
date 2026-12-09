@@ -1,4 +1,4 @@
-// "AI allowances" on Select Company (owner, 2026-11-18; a list mode like "Archive companies" since
+// "AI allowances" on Select Entity (owner, 2026-11-18; a list mode like "Archive entities" since
 // 2026-11-19): a superuser turns it on, each row shows the company's AI allowance, Manage opens the
 // company, and a given grant shows on the row at once. Nobody else gets the button.
 
@@ -230,7 +230,7 @@ function show() {
   );
 }
 
-const list = () => within(screen.getByRole("list", { name: "Your companies" }));
+const list = () => within(screen.getByRole("list", { name: "Your entities" }));
 const rowOf = (name: string) =>
   within(
     list()
@@ -258,14 +258,14 @@ async function aiMode() {
   await screen.findByText(/^4 reads · last 18 Nov 2026$/);
 }
 
-describe("AI allowances on Select Company", () => {
-  // Tabs (owner, 2026-11-20): AI allowances, Archive companies, Refresh - no "Done". The open
+describe("AI allowances on Select Entity", () => {
+  // Tabs (owner, 2026-11-20): AI allowances, Archive entities, Refresh - no "Done". The open
   // mode's tab looks selected; clicking it again closes it, the other tab switches to that mode.
-  it("is a superuser's tab beside Archive companies: again closes it, the other switches", async () => {
+  it("is a superuser's tab beside Archive entities: again closes it, the other switches", async () => {
     serve(SUPERUSER);
     show();
     const ai = await screen.findByRole("button", { name: "AI allowances" });
-    const archive = screen.getByRole("button", { name: "Archive companies" });
+    const archive = screen.getByRole("button", { name: "Archive entities" });
     expect(screen.queryByRole("button", { name: "Done" })).toBeNull();
     expect(ai).toHaveAttribute("aria-pressed", "false");
 
@@ -279,18 +279,18 @@ describe("AI allowances on Select Company", () => {
     await userEvent.click(archive);
     expect(archive).toHaveAttribute("aria-pressed", "true");
     expect(ai).toHaveAttribute("aria-pressed", "false");
-    expect(screen.getAllByRole("button", { name: /^Archive company / }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole("button", { name: /^Archive entity / }).length).toBeGreaterThan(0);
 
     // the open tab again closes it
     await userEvent.click(archive);
     expect(archive).toHaveAttribute("aria-pressed", "false");
-    expect(screen.queryByRole("button", { name: /^Archive company / })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Archive entity / })).toBeNull();
   });
 
   it("nobody else gets it", async () => {
     serve(LIST);
     show();
-    await screen.findByRole("list", { name: "Your companies" });
+    await screen.findByRole("list", { name: "Your entities" });
     expect(screen.queryByRole("button", { name: "AI allowances" })).toBeNull();
   });
 

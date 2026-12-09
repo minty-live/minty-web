@@ -1047,7 +1047,7 @@ describe("08-A, the portal's landing", () => {
     expect(rows).toHaveLength(3);
     expect(rows[0]).toBeChecked(); // the one on show
     // Onboarding's row: the name, the card it charges, what it pays for.
-    expect(rows[0]).toHaveAccessibleName(/Company A Limited.*Visa ending in 4121.*3 companies/);
+    expect(rows[0]).toHaveAccessibleName(/Company A Limited.*Visa ending in 4121.*3 entities/);
     // An account that was never named reads as the payer; its failing collection says so.
     expect(picker).toHaveTextContent("Olive Vine");
     expect(within(picker).getAllByText("Payment failed").length).toBe(2);

@@ -77,7 +77,7 @@ describe("useEntitySummary", () => {
       const url = new URL(String(input));
       if (url.pathname.endsWith("/modules")) return reply(200, SUMMARY_FIXTURES.M21);
       return reply(403, {
-        error: "Only this company's subscriber can change its subscription.",
+        error: "Only this entity's subscriber can change its subscription.",
       });
     });
     const { result } = renderHook(() => useEntitySummary(entity, { today: TODAY }));
@@ -222,10 +222,10 @@ describe("useEntitySummary", () => {
 
   it("shows a 404's own sentence like any other failure", async () => {
     fetchMock.mockImplementation(async () =>
-      reply(404, { error: "That company isn't on your account." }),
+      reply(404, { error: "That entity isn't on your account." }),
     );
     const { result } = renderHook(() => useEntitySummary(entity, { today: TODAY }));
     await waitFor(() => expect(result.current.status).toBe("error"));
-    expect(result.current.error).toBe("That company isn't on your account.");
+    expect(result.current.error).toBe("That entity isn't on your account.");
   });
 });

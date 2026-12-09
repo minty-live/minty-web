@@ -15,12 +15,12 @@
  * - Search is Flask's `filterCompanies`: case-insensitive, anywhere in the name, as typed.
  * - `fixture`: dev-only, `?fixture=LIST|EMPTY` (`__fixtures__/entities.ts`).
  * - Archived companies (2026-11-10): only a superuser archives. They turn on the list's manage
- *   mode ("Archive companies") and archive a company from its row, asked first (refused while a
+ *   mode ("Archive entities") and archive a company from its row, asked first (refused while a
  *   module is still paid for - the API's sentence stays in the dialog). Only a
  *   superuser is sent archived companies: their list carries an All / Active / Archived filter
  *   (asked of the API, so a long list is never filtered here) and a Restore on each archived row,
  *   asked first. Either way the list is read again afterwards.
- * - AI allowances (owner, 2026-11-18; a list mode like "Archive companies", 2026-11-19): a
+ * - AI allowances (owner, 2026-11-18; a list mode like "Archive entities", 2026-11-19): a
  *   superuser turns on "AI allowances" and each company's row shows what is left of its AI grants,
  *   asked of minty-accounts-api for exactly the rows listed (`?ids=`); "Manage" opens the company
  *   (`components/AiGrantDialog.tsx`), whose given grant updates the row. One mode at a time.

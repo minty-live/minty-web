@@ -76,7 +76,7 @@ the hub's tab row replaces them.
 
 Folding hides unsaved ticks (the guard still holds them). The card's sentence ("Only the ticked
 account codes appear when you add a payment request.") and the empty list's ("No account codes yet.
-Your company's expense accounts show here once they're added." - it used to promise Xero, to
+Your entity's expense accounts show here once they're added." - it used to promise Xero, to
 connected and Minty-only companies alike) were rewritten on 2026-11-11.
 
 ## Tests

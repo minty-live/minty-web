@@ -836,7 +836,7 @@ function CodesForm({
 
       {!hasCodes ? (
         <p className="py-8 text-center text-sm text-set-mute">
-          No account codes yet. Your company&apos;s accounts show here once they&apos;re added.
+          No account codes yet. Your entity&apos;s accounts show here once they&apos;re added.
         </p>
       ) : (
         <>

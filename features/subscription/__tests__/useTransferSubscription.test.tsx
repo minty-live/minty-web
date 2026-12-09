@@ -94,10 +94,10 @@ describe("useTransferSubscription", () => {
   });
 
   it("a company that is not the payer's is refused in the API's words", async () => {
-    serve({ status: 404, error: "That company isn't on your billing account." });
+    serve({ status: 404, error: "That entity isn't on your billing account." });
     const { result } = renderHook(() => useTransferSubscription({ entityId: "e-company-b" }));
     await waitFor(() => expect(result.current.status).toBe("error"));
-    expect(result.current.error).toBe("That company isn't on your billing account.");
+    expect(result.current.error).toBe("That entity isn't on your billing account.");
   });
 
   it("a network failure gets the house sentence", async () => {
@@ -167,12 +167,12 @@ describe("useTransferSubscription", () => {
     serve(SUBSCRIBER_OPTIONS, {
       "/api/me/subscriptions/invite-admin": {
         status: 422,
-        body: { error: "That person is already a member of this company." },
+        body: { error: "That person is already a member of this entity." },
       },
     });
     act(() => result.current.setInvite("harry.kim@oliveandvine.com"));
     await act(() => result.current.sendInvite());
-    expect(result.current.inviteError).toBe("That person is already a member of this company.");
+    expect(result.current.inviteError).toBe("That person is already a member of this entity.");
     expect(result.current.invite).toBe("harry.kim@oliveandvine.com");
   });
 

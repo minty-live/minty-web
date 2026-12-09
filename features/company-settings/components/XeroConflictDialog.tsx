@@ -57,7 +57,7 @@ export function XeroConflictDialog({
       <p>
         {org ? <strong className="font-semibold">{org}</strong> : "That Xero organisation"} is
         already connected to <strong className="font-semibold">{conflict.entity_name}</strong>, and
-        a Xero organisation can only be linked to one company at a time.
+        a Xero organisation can only be linked to one entity at a time.
       </p>
       {conflict.can_move ? (
         <p>

@@ -75,7 +75,7 @@ test.describe("the Minty cat", () => {
     const cat = page.getByRole("button", { name: "Talk to Minty" });
     await expect(cat).toBeVisible();
     await expect(page.getByRole("menu", { name: "Minty" })).toBeVisible();
-    await expect(page.getByRole("menuitem", { name: "Create company" })).toHaveCount(0);
+    await expect(page.getByRole("menuitem", { name: "Create entity" })).toHaveCount(0);
     await page.getByRole("menuitem", { name: "Talk to Minty" }).click();
 
     const chat = page.getByRole("dialog", { name: "Talk to Minty" });
@@ -98,7 +98,7 @@ test.describe("the Minty cat", () => {
     await expect(chat.getByText(/This email looks unfinished/)).toBeVisible();
     await email.fill("o@x.com");
     await chat.getByRole("button", { name: "Send answer" }).click();
-    await chat.getByLabel("Your company").fill("Olive Tree Cafe");
+    await chat.getByLabel("Your entity").fill("Olive Tree Cafe");
     await chat.getByRole("button", { name: "Send answer" }).click();
     await chat.getByRole("button", { name: "Technical issue" }).click();
     await chat.getByLabel("Your message").fill("The report won't open.");
@@ -110,9 +110,9 @@ test.describe("the Minty cat", () => {
     });
     await expect(chat.getByRole("button", { name: "Remove screen.png" })).toBeVisible();
     await chat.getByRole("button", { name: "Send answer" }).click();
-    // the review: change the company before it goes
-    await chat.getByRole("button", { name: "Edit company" }).click();
-    await chat.getByLabel("Your company").fill("Olive & Vine");
+    // the review: change the entity before it goes
+    await chat.getByRole("button", { name: "Edit entity" }).click();
+    await chat.getByLabel("Your entity").fill("Olive & Vine");
     await chat.getByRole("button", { name: "Save answer" }).click();
     await chat.getByRole("button", { name: "Send", exact: true }).click();
     await expect(chat.getByText(/Sent! We'll reply to o@x.com/)).toBeVisible();

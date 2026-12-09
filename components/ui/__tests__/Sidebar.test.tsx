@@ -43,7 +43,7 @@ function at(path: string) {
   window.history.replaceState({}, "", path);
 }
 
-function app(page = <AppHeader title="Select Company" showLogo />) {
+function app(page = <AppHeader title="Select Entity" showLogo />) {
   return (
     <SidebarProvider profile={<ProfileSlot />}>
       <main>{page}</main>
@@ -75,7 +75,7 @@ describe("the sidebar", () => {
     expect(menu()).toBeNull();
     expect(badge).toHaveAttribute("aria-expanded", "true");
     expect(window.location.pathname).toBe("/entities");
-    expect(screen.getByRole("heading", { level: 1, name: "Select Company" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Select Entity" })).toBeInTheDocument();
   });
 
   it("≡ opens the menu; the person's name switches to My Profile, and ‹ goes back", async () => {
@@ -154,10 +154,10 @@ describe("the sidebar", () => {
   it("without a profile slot, the initials link to the entity list and the menu's name is text", async () => {
     render(
       <SidebarProvider>
-        <AppHeader title="Select Company" showLogo />
+        <AppHeader title="Select Entity" showLogo />
       </SidebarProvider>,
     );
-    expect(await screen.findByRole("link", { name: "Select Company" })).toHaveAttribute(
+    expect(await screen.findByRole("link", { name: "Select Entity" })).toHaveAttribute(
       "href",
       "/entities",
     );

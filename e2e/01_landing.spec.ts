@@ -102,6 +102,6 @@ test.describe("landing and the gates", () => {
     await stubEntityList(page);
     await handoff(page, unscoped(creds), "/");
     expect(new URL(page.url()).pathname).toBe("/entities");
-    await expect(page.getByRole("heading", { level: 1, name: "Select Company" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Select Entity" })).toBeVisible();
   });
 });

@@ -128,7 +128,7 @@ export function UsersScreen({
           onBack={() => setRemoving(null)}
         >
           <p className="mt-6 text-[15px] leading-snug">
-            They lose access to this company straight away. Their account and their other companies
+            They lose access to this entity straight away. Their account and their other entities
             stay as they are.
           </p>
         </ConfirmDialog>

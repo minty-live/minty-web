@@ -62,7 +62,7 @@ export type AppliedChange = {
 const NONE: AppliedChange = { needsCard: null, declined: null, refused: null };
 
 /** The API's 402 for a company on no billing account: "Choose a card before …" (a charge) or
- *  "Choose a billing account for this company." (consent) - never a decline.
+ *  "Choose a billing account for this entity." (consent) - never a decline.
  *
  *  Exported as `needsAccountChoice` below, because the module settings page asks the same
  *  question of `activate-subscription`'s 402 and must classify it the same way. The API's

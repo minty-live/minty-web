@@ -332,11 +332,11 @@ test.describe("manage subscriptions", () => {
 
       await row.getByRole("button", { name: `Open ${viewed.entity_name}` }).click();
       const open = body(page).locator(`li[data-entity='${viewed.entity_id}'][data-open]`);
-      await expect(
-        open.getByText(/Billing for this company is managed by Olive Owner/),
-      ).toBeVisible({
-        timeout: 15_000,
-      });
+      await expect(open.getByText(/Billing for this entity is managed by Olive Owner/)).toBeVisible(
+        {
+          timeout: 15_000,
+        },
+      );
       await expect(open.getByRole("region", { name: "Subscription Summary" })).toBeVisible();
       await expect(open.getByRole("checkbox")).toHaveCount(0);
       await expect(open.getByRole("button", { name: "Change" })).toHaveCount(0);
@@ -377,7 +377,7 @@ test.describe("manage subscriptions", () => {
       await row.getByRole("button", { name: `Open ${unassigned.entity_name}` }).click();
       const open = body(page).locator(`li[data-entity='${unassigned.entity_id}'][data-open]`);
       await expect(
-        open.getByText("This company's subscriber hasn't been set yet", { exact: false }),
+        open.getByText("This entity's subscriber hasn't been set yet", { exact: false }),
       ).toBeVisible({ timeout: 15_000 });
       await expect(open.getByRole("checkbox")).toHaveCount(0);
       await expect(

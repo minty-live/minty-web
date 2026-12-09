@@ -87,15 +87,15 @@ describe("ModuleSettingsScreen", () => {
     expect(screen.getByText(/^Olive & Vine/)).toBeInTheDocument();
     // the initials: a link to the entity list here, named for it - no sidebar around a lone
     // screen, and there is no /profile page (@minty/shared v0.12)
-    expect(screen.getByRole("link", { name: "Select Company" })).toHaveTextContent("OV");
+    expect(screen.getByRole("link", { name: "Select Entity" })).toHaveTextContent("OV");
     // the side menu (Figma 02-D, inside a company): the person first (the way to My Profile where
-    // a sheet can open it), then Select Company, the sections the company has, and Settings (this
+    // a sheet can open it), then Select Entity, the sections the company has, and Settings (this
     // page) above Logout
     await userEvent.click(screen.getByRole("button", { name: "Open navigation menu" }));
     const drawer = within(screen.getByRole("navigation", { name: "Main navigation" }));
     // the person, as text: no sheet to open it in
     expect(drawer.queryByRole("link", { name: /My Profile/ })).toBeNull();
-    expect(drawer.getByRole("link", { name: "Select Company" })).toHaveAttribute(
+    expect(drawer.getByRole("link", { name: "Select Entity" })).toHaveAttribute(
       "href",
       "/entities",
     );
@@ -254,7 +254,7 @@ describe("ModuleSettingsScreen", () => {
     });
     expect(within(landed).getByText("Congratulations!")).toBeVisible();
     expect(within(landed).getByText(/free trial has started/)).toBeVisible();
-    expect(within(landed).getByRole("button", { name: "Back to Company" })).toBeVisible();
+    expect(within(landed).getByRole("button", { name: "Back to Entity" })).toBeVisible();
     expect(push).not.toHaveBeenCalled();
     expect(screen.queryByRole("dialog")).toBeNull();
     const [url, init] = fetchMock.mock.calls[1];
@@ -398,7 +398,7 @@ describe("ModuleSettingsScreen", () => {
         ),
       ).toHaveAttribute("aria-current", "page");
 
-      await userEvent.click(screen.getByRole("button", { name: "Back to Company" }));
+      await userEvent.click(screen.getByRole("button", { name: "Back to Entity" }));
       // The COMPANY's own page, not the payer's portal: that is where this journey began.
       expect(push).toHaveBeenCalledWith("/entity/e1/olive-and-vine-ltd");
     });
@@ -433,7 +433,7 @@ describe("ModuleSettingsScreen", () => {
       const sheet = within(await screen.findByRole("dialog", { name: "Billing Accounts" }));
 
       fetchMock.mockResolvedValueOnce(
-        new Response(JSON.stringify({ error: "Choose a billing account for this company." }), {
+        new Response(JSON.stringify({ error: "Choose a billing account for this entity." }), {
           status: 402,
           headers: { "Content-Type": "application/json" },
         }),
@@ -449,7 +449,7 @@ describe("ModuleSettingsScreen", () => {
       // Still asking, with the refusal on it - the company is as subscriber-less as it was.
       const again = within(await screen.findByRole("dialog", { name: "Billing Accounts" }));
       expect(await again.findByRole("alert")).toHaveTextContent(
-        "Choose a billing account for this company.",
+        "Choose a billing account for this entity.",
       );
     });
   });
@@ -474,7 +474,7 @@ describe("ModuleSettingsScreen", () => {
     // the header's hamburger and the settings rail are not the page's
     expect(main.queryByRole("button")).toBeNull();
     expect(
-      screen.getByText(/Billing for this company is managed by Priya Chan/),
+      screen.getByText(/Billing for this entity is managed by Priya Chan/),
     ).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "priya@example.com" })).toHaveAttribute(
       "href",

@@ -299,7 +299,7 @@ describe("with Xero connected", () => {
 
     expect(
       await screen.findByText(
-        "No account codes yet. Your company's expense accounts show here once they're added.",
+        "No account codes yet. Your entity's expense accounts show here once they're added.",
       ),
     ).toBeInTheDocument();
   });

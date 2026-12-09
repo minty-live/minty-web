@@ -597,14 +597,14 @@ describe("useBillingPage", () => {
     serve(accountsFor(WALLET_TWO), {
       "/api/me/billing/payment-methods/remove": {
         status: 409,
-        body: { error: "That card is still paying for two companies." },
+        body: { error: "That card is still paying for two entities." },
       },
     });
     const { result } = renderHook(() => useBillingPage());
     await waitFor(() => expect(result.current.status).toBe("ready"));
     act(() => result.current.onMenu(result.current.rows[1], "delete"));
     await act(async () => result.current.confirmRemove());
-    expect(result.current.actionError).toBe("That card is still paying for two companies.");
+    expect(result.current.actionError).toBe("That card is still paying for two entities.");
     expect(result.current.rows).toHaveLength(2);
   });
 

@@ -1,4 +1,4 @@
-# The entity list — "Select Company" (`features/entities`)
+# The entity list — "Select Entity" (`features/entities`)
 
 `/entities` — where a person picks a company, and the hub's first page (`/` and a landing with
 no `next` go here). It replaced Minty's Jinja `/entity` on 2026-09-29, as Part 3 step 4's first
@@ -26,7 +26,7 @@ is the whole screen (the layout, below).
 Flask drew the list as a phone-shaped card fixed in the middle of the screen. Here:
 
 - **The header bar spans the screen** (`components/ui/AppHeader`, `showLogo` + `centerTitle`):
-  the Minty mark at the left, "Select Company" in the middle, the initials and the ≡ at the
+  the Minty mark at the left, "Select Entity" in the middle, the initials and the ≡ at the
   right. It stays put.
 - **Under it, Flask's column in the middle** — its widths (640 px from 640, 768 from 1024, 1024
   from 1200; the whole width on a phone), its 24 px padding and its spacing: the doors in
@@ -34,11 +34,12 @@ Flask drew the list as a phone-shaped card fixed in the middle of the screen. He
   65 px above the search box, 76 on a phone), the search box, then the rows 24 px under it.
 - **The screen scrolls as one** under the header, so the scrollbar is the screen's own right
   edge; **the search box stays** at the top while the rows scroll under it.
-- **"+ Create company"** is a green button at the column's right edge, between the doors and the
-  search (above the superuser's All / Active / Archived switch), scrolling with the doors (owner,
-  2026-12-08). It is left out on the empty page, whose own _Create Entity_ says it. Until
+- **"+ Create entity"** is a green button at the column's LEFT edge, with **Sort by** at the
+  right end of the same row (owner, 2026-12-09; the button sat at the right on 2026-12-08), between
+  the doors and the search (above the superuser's All / Active / Archived switch), scrolling with
+  the doors. It is left out on the empty page, whose own _Create Entity_ says it. Until
   2026-12-08 it was a floating "+" in the screen's bottom-right corner, which is now the Minty
-  cat's spot (`@minty/shared` v0.56); from 2026-11-05 to 2026-11-11 it was "Create company" in the
+  cat's spot (`@minty/shared` v0.56); from 2026-11-05 to 2026-11-11 it was "Create entity" in the
   cat's pop-up. The main column's `pb-40` stays: it is the room that lets the last row scroll clear
   of the cat, since this list scrolls inside itself.
 
@@ -50,9 +51,10 @@ for Flask's widths and spacing instead.
 One read: Flask's `GET /api/me/entities` (`blueprints/entity/routes/me_api.py`), the SAME
 builder the Jinja list draws from (`services/entity_list.build_entity_list`); a superuser sees
 every company. accounts-api sends them onboarding first, then most recently opened; minty-web
-re-sorts (`lib/entityRows.sortRows`). **Sort by (owner, 2026-12-08):** a picker under the search
-at the column's right edge (`components/EntityListParts.SortSelect`, a native select, "Sort by"
-beside it) - **Last viewed** (the default: the person's OWN latest visit first, the row's
+re-sorts (`lib/entityRows.sortRows`). **Sort by (owner, 2026-12-08):** a picker at the right of
+Create entity's row, above the search (2026-12-09; under the search the day before)
+(`components/EntityListParts.SortSelect`, a native select, "Sort by" beside it from 640 px - on a
+phone the label is read, not shown, so both fit one line) - **Last viewed** (the default: the person's OWN latest visit first, the row's
 `last_viewed_at` from accounts-api's `entity_view`, minty-db v0.26 - not `last_accessed_at`, which is
 anyone's; never viewed last), **Created date** (newest first, `created_at`), **A - Z** and
 **Z - A** (case-insensitive, "Scenario 2" before "Scenario 10"; ties and the never-viewed go A - Z).
@@ -93,7 +95,7 @@ the module (or resumes the wizard for a company still in onboarding).
 ## AI allowances (2026-11-18, a list mode since 2026-11-19)
 
 **AI allowances is a mode of this list, like Archive, for superusers only** (owner, 2026-11-19: no
-page of its own; every superuser may give grants). Beside **Archive companies** under the search, a
+page of its own; every superuser may give grants). Beside **Archive entities** under the search, a
 superuser gets **AI allowances** (`aria-pressed`); one mode at a time, its button reading **Done**.
 It asks minty-accounts-api for exactly the companies listed and not archived
 (`GET /api/me/ai/companies?ids=...`, at most 500) and turns each row into that company's AI
@@ -126,8 +128,8 @@ width for the name). Under the search, a superuser (`is_superuser` on the answer
 companies** (`aria-pressed`); it turns the list into manage mode: every row is its name and its
 badges (`CompanyBadges`, the browsing row's - trial, modules, Xero, last opened; owner, 2026-11-19),
 not a link, with its "Setup in progress" pill while onboarding, and each company not archived yet
-(`canArchive`) offers **Archive** - a 44px icon button (`archive`, named "Archive company <name>",
-its tooltip "Archive company"; owner, 2026-11-19). **Done** leaves it, and
+(`canArchive`) offers **Archive** - a 44px icon button (`archive`, named "Archive entity <name>",
+its tooltip "Archive entity"; owner, 2026-11-19). **Done** leaves it, and
 it also ends once no listed company is left to archive. Archive asks first (`ConfirmDialog`, red,
 "Archive <name>?" / "It disappears for everyone. Only Minty support can bring it back."), then
 `POST /api/me/entities/<id>/archive`, a toast with the API's sentence and a fresh read. A refusal -
@@ -143,7 +145,7 @@ minty-accounts-api. **A superuser is still sent them**, with `is_superuser: true
 
 - an **All / Active / Archived** switch above the search (`ArchivedFilterSwitch`, three equal 44 px
   segments on every width, `aria-pressed`), asked of the API as `?archived=active|archived`
-  (nothing for All, the API's own default). Archived with none is "No companies found.", never
+  (nothing for All, the API's own default). Archived with none is "No entities found.", never
   the empty "No Entity Found" page;
 - archived rows sort last, carry a Neutral **Archived** pill and are not links - an archived
   company never opens until it is restored;

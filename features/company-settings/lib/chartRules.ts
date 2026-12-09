@@ -116,7 +116,7 @@ export function mergeNote(merged: string[], kept: string): string {
 
 /** While Xero is connected, a contact in Xero is merged in Xero first (the API's own sentence). */
 export function mergeInXeroNote(names: string[]): string {
-  return `In Xero already: ${and(names)}. Your company is connected to Xero, so merge them in Xero first, and Minty follows at the next sync.`;
+  return `In Xero already: ${and(names)}. Your entity is connected to Xero, so merge them in Xero first, and Minty follows at the next sync.`;
 }
 
 /** While Xero is off, contacts linked to it merge here, and Xero keeps them apart (the user, 2026-11-25). */

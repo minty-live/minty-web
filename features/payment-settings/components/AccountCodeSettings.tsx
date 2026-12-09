@@ -55,7 +55,7 @@ export const PAYMENT_SETTINGS_COPY = {
   selectAll: "Select all",
   selectAllLabel: "Select all visible account codes",
   loadFailed: "I couldn't load your account codes. Mind refreshing the page?",
-  empty: "No account codes yet. Your company's expense accounts show here once they're added.",
+  empty: "No account codes yet. Your entity's expense accounts show here once they're added.",
   noMatch: "No codes match your search.",
   save: "Save Changes",
   saving: "Saving…",

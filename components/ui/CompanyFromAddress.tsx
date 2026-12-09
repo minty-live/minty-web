@@ -27,7 +27,7 @@ export function CompanyFromAddress({
     return (
       <main className="flex min-h-screen items-center justify-center px-4">
         <p className="text-center text-sm text-danger" role="alert">
-          I couldn&apos;t find that company among yours.
+          I couldn&apos;t find that entity among yours.
         </p>
       </main>
     );

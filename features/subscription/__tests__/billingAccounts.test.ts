@@ -62,8 +62,8 @@ describe("which billing account a page shows", () => {
   it("names the card an account charges, and how many companies it pays for", () => {
     expect(accountCardLine(COMPANY_A)).toBe("Visa ending in 4121");
     expect(accountCardLine({ ...COMPANY_A, card: null })).toBe("No card it can charge");
-    expect(companyCount(1)).toBe("1 company");
-    expect(companyCount(3)).toBe("3 companies");
+    expect(companyCount(1)).toBe("1 entity");
+    expect(companyCount(3)).toBe("3 entities");
   });
 
   it("feeds the card list with THIS account's card as the default", () => {

@@ -7,7 +7,7 @@
  */
 
 export const UNASSIGNED =
-  "This company's subscriber hasn't been set yet, so its subscription can't be changed for now.";
+  "This entity's subscriber hasn't been set yet, so its subscription can't be changed for now.";
 
 export function ManagedByNotice({
   payer,
@@ -21,7 +21,7 @@ export function ManagedByNotice({
     <p className="text-sm text-[var(--ink-soft)]">
       {payer ? (
         <>
-          Billing for this company is managed by {payer.name}{" "}
+          Billing for this entity is managed by {payer.name}{" "}
           <a className="underline" href={`mailto:${payer.email}`}>
             {payer.email}
           </a>{" "}

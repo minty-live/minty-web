@@ -48,7 +48,7 @@ run" below).
 - [ ] Terms gate asks only once per token — navigating client-side within the same token does not
       re-ask after "nothing owed" or an acceptance.
 
-## The entity list — "Select Company" (`entities.md`)
+## The entity list — "Select Entity" (`entities.md`)
 
 - [ ] Arriving from Flask's `/entity` always lands on `/entities` with an unscoped token,
       regardless of whether Terms are owed.
@@ -56,8 +56,8 @@ run" below).
 - [ ] Every card shows both module icons, grey when the module is not activated; no Xero mark or
       last-opened clock. A trial shows "Trial ending in N days" after the name; for an admin,
       accountant or payer it opens Manage subscriptions on that company, for others it is text.
-- [ ] "Sort by" under the search: Last viewed (your own visits) by default, then Created date, A - Z, Z - A; the pick survives a reload; "Setup in progress" sorts with the rest.
-- [ ] "+ Create company" (top right, above the search) / empty-state _Create Entity_ goes to Minty's onboarding wizard, not an in-app form.
+- [ ] "Sort by" at the right of Create entity's row, above the search: Last viewed (your own visits) by default, then Created date, A - Z, Z - A; the pick survives a reload; "Setup in progress" sorts with the rest.
+- [ ] "+ Create entity" (left of the row above the search) / empty-state _Create Entity_ goes to Minty's onboarding wizard, not an in-app form.
 - [ ] The Minty cat (bottom right, every signed-in page): tucked to a round tab on its spot (where the entity list's "+" was) in a fresh browser, and it cannot be dragged; the tab brings it back with its pop-up open; its pop-up opens and closes (Escape, a click outside); "Talk to Minty" walks topic → message → Send and the message arrives at `CONTACT_EMAIL`; the paperclip attaches up to 5 files (10 MB together; photos, PDF, XLSX/XLS/CSV, DOCX) - removable chips, a Files row in the review - and they arrive as the mail's attachments; nothing moves under reduced motion; at 360 / 768 / 1440 it covers no control.
 - [ ] A company still onboarding resumes the wizard on click; one module on goes straight into
       it; two modules land on "Choose Module Type".
@@ -197,7 +197,7 @@ connected_by_user_id FROM pettycashv3.entities WHERE id = '<id>';` — a details
 - [ ] A refused trial start shows a toast and leaves the dialog open (don't lose the state).
 - [ ] Confirming a trial lands on its **Congratulations result in the cards' place**
       (2026-10-08) — "<Module> free trial has started — 30 days, free." — with the Settings
-      chrome and tabs still there, and **Back to Company** leaving for `/entity/<shortid>/<name>`.
+      chrome and tabs still there, and **Back to Entity** leaving for `/entity/<shortid>/<name>`.
       It must NOT navigate to the Manage Subscriptions list any more, and must not just refresh
       the cards.
 - [ ] Clicking Resume / Reactivate / the failed-module's Activate lands on the Manage
@@ -240,7 +240,7 @@ pettycashv3.entity_module_subscription WHERE entity_id = '<id>';` — a confirme
       the ticks are untouched.
 - [ ] Module settings: activating lands on the **Congratulations result in the cards' place**,
       not a toast — one line per confirmed module, the money line — with the Settings chrome and
-      tabs still there. Its button reads **Back to Company** and leaves for
+      tabs still there. Its button reads **Back to Entity** and leaves for
       `/entity/<shortid>/<name>` (which itself redirects on into the app when the company has
       only one module enabled — expected).
 - [ ] On a company where **both** trials are unconfirmed the page draws **one** Activate

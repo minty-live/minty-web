@@ -71,14 +71,14 @@ describe("useModulePage", () => {
   });
 
   it("surfaces a failed load with the API's sentence, and reload tries again", async () => {
-    fetchMock.mockResolvedValueOnce(reply(404, { error: "That company isn't on your account." }));
+    fetchMock.mockResolvedValueOnce(reply(404, { error: "That entity isn't on your account." }));
     fetchMock.mockResolvedValueOnce(reply(200, FIXTURES.C));
     const { result } = renderHook(() => useModulePage({ entityId: "e1", today: TODAY }), {
       wrapper,
     });
 
     await waitFor(() => expect(result.current.status).toBe("error"));
-    expect(result.current.error).toBe("That company isn't on your account.");
+    expect(result.current.error).toBe("That entity isn't on your account.");
 
     act(() => result.current.reload());
     await waitFor(() => expect(result.current.status).toBe("ready"));

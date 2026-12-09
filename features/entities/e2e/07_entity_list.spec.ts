@@ -1,4 +1,4 @@
-// "Select Company" in a browser, over a STUBBED Flask: `/api/me/entities` and `/api/me/profile`
+// "Select Entity" in a browser, over a STUBBED Flask: `/api/me/entities` and `/api/me/profile`
 // are answered by page.route from the same fixtures the unit tests use. What this proves is the
 // page in the real app - the route and its gate, the whole-screen layout with its centred
 // column of rows and where they lead, search, what Flask flashed on the way, the header bar and
@@ -76,10 +76,10 @@ test.describe("the entity list", () => {
     await handoff(page, creds(), "/entities");
 
     const main = page.getByRole("main");
-    await expect(page.getByRole("heading", { level: 1, name: "Select Company" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Select Entity" })).toBeVisible();
     // the companies' own links (a trial's countdown is a link of its own, owner 2026-12-08)
     const cards = main
-      .getByRole("list", { name: "Your companies" })
+      .getByRole("list", { name: "Your entities" })
       .getByRole("link", { name: /^(?!Trial)/ });
     await expect(cards).toHaveCount(LIST.entities.length);
     const five = main.getByRole("link", { name: /Scenario 5 - Free trial \+ Active/ });
@@ -89,22 +89,20 @@ test.describe("the entity list", () => {
     );
     await expect(main.getByRole("link", { name: "Trial ending in 7 days" })).toBeVisible();
     await expect(main.getByText("Setup in progress")).toBeVisible();
-    // "Create company" sits in the column above the search, at its right edge (owner,
-    // 2026-12-08; the floating "+" in the screen's corner before)
-    const add = main.getByRole("link", { name: "Create company" });
+    // "Create entity" sits above the search at its LEFT edge, "Sort by" at the right end of
+    // the same row (owner, 2026-12-09; the floating "+" in the screen's corner before 12-08)
+    const add = main.getByRole("link", { name: "Create entity" });
     await expect(add).toHaveAttribute("href", `${ACCOUNTS_API_URL}/entity/create`);
-    await expect(add).toHaveText("Create company");
+    await expect(add).toHaveText("Create entity");
     const addBox = (await add.boundingBox())!;
-    const searchBox = (await main.getByRole("textbox", { name: "Search company" }).boundingBox())!;
+    const searchBox = (await main.getByRole("textbox", { name: "Search entity" }).boundingBox())!;
     expect(addBox.y + addBox.height).toBeLessThanOrEqual(searchBox.y);
-    expect(Math.abs(addBox.x + addBox.width - (searchBox.x + searchBox.width))).toBeLessThanOrEqual(
-      1,
-    );
+    expect(Math.abs(addBox.x - searchBox.x)).toBeLessThanOrEqual(1);
 
-    await main.getByRole("textbox", { name: "Search company" }).fill("both active");
+    await main.getByRole("textbox", { name: "Search entity" }).fill("both active");
     await expect(cards).toHaveCount(1);
-    await main.getByRole("textbox", { name: "Search company" }).fill("no such company");
-    await expect(main.getByText("No companies found.")).toBeVisible();
+    await main.getByRole("textbox", { name: "Search entity" }).fill("no such company");
+    await expect(main.getByText("No entities found.")).toBeVisible();
   });
 
   test("both module icons on every row, grey when off; the trial countdown leads to Manage subscriptions; phone first", async ({
@@ -190,7 +188,7 @@ test.describe("the entity list", () => {
     await page.setViewportSize({ width: 360, height: 800 });
     await handoff(page, creds(), "/entities");
     const main = page.getByRole("main");
-    const companies = main.getByRole("list", { name: "Your companies" });
+    const companies = main.getByRole("list", { name: "Your entities" });
     for (const width of [360, 768, 1440]) {
       await page.setViewportSize({ width, height: 800 });
       await expect(companies.getByText("Setup in progress")).toBeVisible();
@@ -220,7 +218,7 @@ test.describe("the entity list", () => {
     await handoff(page, creds(), "/entities");
     const main = page.getByRole("main");
     const cards = main
-      .getByRole("list", { name: "Your companies" })
+      .getByRole("list", { name: "Your entities" })
       .getByRole("link", { name: /^(?!Trial)/ });
     const sort = main.getByRole("combobox", { name: "Sort by" });
     const order = async () =>
@@ -237,13 +235,17 @@ test.describe("the entity list", () => {
       "Scenario 9",
       "Scenario 10",
     ]);
-    // under the search, at the column's right edge
+    // above the search at the column's right edge, on Create entity's row (owner, 2026-12-09)
     const sortBox = (await sort.boundingBox())!;
-    const searchBox = (await main.getByRole("textbox", { name: "Search company" }).boundingBox())!;
-    expect(sortBox.y).toBeGreaterThanOrEqual(searchBox.y + searchBox.height);
+    const searchBox = (await main.getByRole("textbox", { name: "Search entity" }).boundingBox())!;
+    const addBox = (await main.getByRole("link", { name: "Create entity" }).boundingBox())!;
+    expect(sortBox.y + sortBox.height).toBeLessThanOrEqual(searchBox.y);
     expect(
       Math.abs(sortBox.x + sortBox.width - (searchBox.x + searchBox.width)),
     ).toBeLessThanOrEqual(1);
+    expect(
+      Math.abs(sortBox.y + sortBox.height / 2 - (addBox.y + addBox.height / 2)),
+    ).toBeLessThanOrEqual(2);
 
     const az = [
       "Scenario 2",
@@ -269,7 +271,7 @@ test.describe("the entity list", () => {
     // remembered in this browser: the next visit opens on Z - A
     await page.reload();
     await expect(sort).toHaveValue("za");
-    await main.getByRole("textbox", { name: "Search company" }).fill("trial");
+    await main.getByRole("textbox", { name: "Search entity" }).fill("trial");
     await expect(cards).toHaveCount(3);
     expect(await order()).toEqual(["Scenario 6", "Scenario 5", "Scenario 2"]);
   });
@@ -290,7 +292,7 @@ test.describe("the entity list", () => {
     await page.setViewportSize({ width: 360, height: 800 });
     await handoff(page, creds(), "/entities");
     const main = page.getByRole("main");
-    const filter = main.getByRole("group", { name: "Show companies" });
+    const filter = main.getByRole("group", { name: "Show entities" });
     const restore = main.getByRole("button", { name: "Restore Gold Moon Company" });
 
     for (const width of [360, 768, 1440]) {
@@ -351,10 +353,10 @@ test.describe("the entity list", () => {
     await page.setViewportSize({ width: 360, height: 800 });
     await handoff(page, creds(), "/entities");
     const main = page.getByRole("main");
-    const archive = main.getByRole("button", { name: `Archive company ${first.name}` });
+    const archive = main.getByRole("button", { name: `Archive entity ${first.name}` });
     // browsing: no Archive on any row until manage mode is on
-    await expect(main.getByRole("button", { name: /^Archive company / })).toHaveCount(0);
-    const tab = main.getByRole("button", { name: "Archive companies" });
+    await expect(main.getByRole("button", { name: /^Archive entity / })).toHaveCount(0);
+    const tab = main.getByRole("button", { name: "Archive entities" });
     await tab.click();
     const done = tab; // the open tab is how manage mode closes (no "Done", owner 2026-11-20)
     await expect(done).toHaveAttribute("aria-pressed", "true");
@@ -373,7 +375,7 @@ test.describe("the entity list", () => {
       );
     }
     // a superuser's manage mode offers it on every company
-    await expect(main.getByRole("button", { name: /^Archive company / })).toHaveCount(
+    await expect(main.getByRole("button", { name: /^Archive entity / })).toHaveCount(
       LIST.entities.length,
     );
 
@@ -389,7 +391,7 @@ test.describe("the entity list", () => {
         body: JSON.stringify({ ...LIST, entities: rest }),
       }),
     );
-    await dialog.getByRole("button", { name: "Archive company" }).click();
+    await dialog.getByRole("button", { name: "Archive entity" }).click();
     await expect(page.getByText(`"${first.name}" is archived.`)).toBeVisible();
     expect(archived).toBe(`/api/me/entities/${first.id}/archive`);
     await expect(main.getByText(first.name, { exact: true })).toHaveCount(0);
@@ -405,10 +407,10 @@ test.describe("the entity list", () => {
     const width = await page.evaluate(() => document.documentElement.clientWidth);
     const header = page.getByRole("banner");
     expect((await header.boundingBox())!.width).toBeGreaterThanOrEqual(width - 1);
-    // the mark at the left, "Select Company" in the middle of the bar
+    // the mark at the left, "Select Entity" in the middle of the bar
     const mark = (await header.locator('img[src="/minty-mark.png"]').boundingBox())!;
     const title = (await header
-      .getByRole("heading", { level: 1, name: "Select Company" })
+      .getByRole("heading", { level: 1, name: "Select Entity" })
       .boundingBox())!;
     expect(mark.x).toBeLessThan(40);
     expect(Math.abs(title.x + title.width / 2 - width / 2)).toBeLessThan(2);
@@ -419,19 +421,16 @@ test.describe("the entity list", () => {
     expect(Math.round(column.width)).toBe(1024);
     expect(Math.abs(column.x - (width - (column.x + column.width)))).toBeLessThan(2);
 
-    // Flask's spacing: the doors, 65 px, the search box; then (owner, 2026-12-08) 16 px, the
-    // "Sort by" picker, 16 px, the rows
+    // Flask's spacing: the doors, 65 px, the search box, 24 px, the rows
     const doors = (await main.locator('img[src="/entities/select_company.webp"]').boundingBox())!;
-    const search = main.getByRole("textbox", { name: "Search company" });
+    const search = main.getByRole("textbox", { name: "Search entity" });
     const box = (await search.boundingBox())!;
-    const rows = main.getByRole("list", { name: "Your companies" }).getByRole("listitem");
+    const rows = main.getByRole("list", { name: "Your entities" }).getByRole("listitem");
     const [first, second] = await Promise.all(
       [0, 1].map(async (i) => (await rows.nth(i).boundingBox())!),
     );
     expect(Math.round(box.y - (doors.y + doors.height))).toBe(65);
-    const picker = (await main.getByRole("combobox", { name: "Sort by" }).boundingBox())!;
-    expect(Math.round(picker.y - (box.y + box.height))).toBe(16);
-    expect(Math.round(first.y - (picker.y + picker.height))).toBe(16);
+    expect(Math.round(first.y - (box.y + box.height))).toBe(24);
     expect(Math.round(first.width)).toBe(976);
     expect(Math.round(second.x)).toBe(Math.round(first.x));
     expect(second.y).toBeGreaterThan(first.y + first.height);
@@ -483,7 +482,7 @@ test.describe("the entity list", () => {
     await page.getByRole("button", { name: "Open navigation menu" }).click();
     const menu = page.getByRole("navigation", { name: "Main navigation" });
     await expect(menu.getByRole("button", { name: "Olive Vine, My Profile" })).toBeVisible();
-    await expect(menu.getByRole("link", { name: "Select Company" })).toHaveAttribute(
+    await expect(menu.getByRole("link", { name: "Select Entity" })).toHaveAttribute(
       "aria-current",
       "page",
     );
@@ -525,7 +524,7 @@ test.describe("the entity list", () => {
       page,
     }, testInfo) => {
       const sentence =
-        "Acme Ltd uses USD in Xero, but Olive & Vine uses HKD in Minty, so it wasn't connected. Change the company's currency to USD in Settings, under General, or connect a Xero organisation that uses HKD.";
+        "Acme Ltd uses USD in Xero, but Olive & Vine uses HKD in Minty, so it wasn't connected. Change the entity's currency to USD in Settings, under General, or connect a Xero organisation that uses HKD.";
       await page.setViewportSize({ width, height: width < 768 ? 740 : 900 });
       await stubFlask(page, { ...LIST, notices: [{ category: "dialog", message: sentence }] });
       await handoff(page, creds(), "/entities?flash=signed-hand-over");
@@ -563,7 +562,7 @@ test.describe("the entity list", () => {
     const flaskAsked = await bounceFlaskHandoff(page, creds());
     await handoff(page, { ...creds(), entityId: "e1", entityName: "Olive Shop" }, "/entities");
 
-    await expect(page.getByRole("list", { name: "Your companies" })).toBeVisible();
+    await expect(page.getByRole("list", { name: "Your entities" })).toBeVisible();
     expect(
       flaskAsked.some((q) => q.includes("next=%2Fentities") && !q.includes("entity_id=e1")),
     ).toBe(true);

@@ -55,9 +55,9 @@ export const NO_CARD_TO_CHARGE = "No card it can charge";
 export const PAYMENT_FAILED_CHIP = "Payment failed";
 /** "Change billing account", step 1 and step 2. */
 export const MOVE_PICK_COMPANY = "Change billing account";
-export const MOVE_PICK_COMPANY_LEAD = "Which company's bills should move?";
+export const MOVE_PICK_COMPANY_LEAD = "Which entity's bills should move?";
 export const MOVE_NO_COMPANIES =
-  "No company is on a billing account yet. A company gets one when its billing is confirmed.";
+  "No entity is on a billing account yet. An entity gets one when its billing is confirmed.";
 export const MOVE_BUSY = "Moving…";
 /** Manage Subscriptions' "Billing Accounts" Confirm while the company is put on the account and
  * the change is paid for - onboarding's `BillingSheet` says the same on its Confirm. */
@@ -146,7 +146,7 @@ export function accountCardLine(account: BillingAccount): string {
 }
 
 export function companyCount(n: number): string {
-  return n === 1 ? "1 company" : `${n} companies`;
+  return n === 1 ? "1 entity" : `${n} entities`;
 }
 
 /** The account's cards in the shape `cardRows` reads, with THIS account's card as the default. */
@@ -391,7 +391,7 @@ export function moveFailedNotice(data: BillingAccounts | null, entityId: string)
   const company = account?.companies.find((c) => c.entity_id === entityId);
   return account && company
     ? `Your new billing account is ready, but ${company.entity_name} is still billed to ${account.name}. Move it again from Change billing account.`
-    : "Your new billing account is ready, but the company was not moved. Move it again from Change billing account.";
+    : "Your new billing account is ready, but the entity was not moved. Move it again from Change billing account.";
 }
 
 // --- The new account form (identity) ------------------------------------------------

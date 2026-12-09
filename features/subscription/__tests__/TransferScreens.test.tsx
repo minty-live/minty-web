@@ -152,7 +152,7 @@ describe("TransferSubscriptionScreen", () => {
 
   it("without a company, says so", () => {
     render(<TransferSubscriptionScreen entityId={null} />);
-    expect(screen.getByRole("alert")).toHaveTextContent("No company was picked.");
+    expect(screen.getByRole("alert")).toHaveTextContent("No entity was picked.");
   });
 });
 

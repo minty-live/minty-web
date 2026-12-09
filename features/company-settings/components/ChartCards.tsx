@@ -110,7 +110,7 @@ function FromXeroNote({ what, side }: { what: "Accounts" | "Contacts"; side: Xer
     <p className="text-[13px] text-set-ink-2">
       {side === "live"
         ? what === "Accounts"
-          ? "Your company is connected to Xero, so accounts are added and changed in Xero, and Minty follows."
+          ? "Your entity is connected to Xero, so accounts are added and changed in Xero, and Minty follows."
           : "Contacts linked to Xero are renamed in Xero, and Minty follows. Archiving one here archives it in Xero too."
         : side === "matching"
           ? `${what} linked to Xero can't be changed while the Xero matching is open. Finish or close it under Integration.`

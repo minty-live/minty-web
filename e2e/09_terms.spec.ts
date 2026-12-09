@@ -162,7 +162,7 @@ test.describe("the Terms gate", () => {
       "https://www.dailyminty.com/legal/privacy",
     );
     // the list is behind it, out of reach: hidden from the accessibility tree, and inert
-    await expect(page.getByRole("list", { name: "Your companies" })).toHaveCount(0);
+    await expect(page.getByRole("list", { name: "Your entities" })).toHaveCount(0);
     await expect(page.locator("[inert]").getByText("Olive Shop Limited")).toBeAttached();
 
     const box = dialog.getByRole("checkbox");
@@ -189,7 +189,7 @@ test.describe("the Terms gate", () => {
       { accepted: true, terms_version: doc.version, document_hash: doc.sha256 },
     ]);
     await expect(page).toHaveURL(/\/entities$/);
-    await expect(page.getByRole("list", { name: "Your companies" }).getByRole("link")).toHaveCount(
+    await expect(page.getByRole("list", { name: "Your entities" }).getByRole("link")).toHaveCount(
       1,
     );
   });

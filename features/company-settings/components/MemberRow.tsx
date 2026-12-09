@@ -52,7 +52,7 @@ export function MemberRow({
             {member.subscriber ? (
               <span
                 className={TAG}
-                title="Billing for this company is on this person's card. Only they can change its modules, and only if they are an admin."
+                title="Billing for this entity is on this person's card. Only they can change its modules, and only if they are an admin."
               >
                 Subscriber
               </span>

@@ -761,13 +761,13 @@ test.describe("petty cash settings", () => {
       route.fulfill({
         status: 409,
         json: {
-          error: "This company is still setting up. Finish setting it up to use Petty Cash.",
+          error: "This entity is still setting up. Finish setting it up to use Petty Cash.",
         },
       }),
     );
     await handoff(page, CREDS, SETTINGS);
     await expect(
-      page.getByText("This company is still setting up. Finish setting it up to use Petty Cash."),
+      page.getByText("This entity is still setting up. Finish setting it up to use Petty Cash."),
     ).toBeVisible();
     await expect(page.getByRole("region", { name: "Electronic" })).toHaveCount(0);
   });

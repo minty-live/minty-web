@@ -103,7 +103,7 @@ describe("no account codes yet", () => {
     );
     expect(
       screen.getByText(
-        "No account codes yet. Your company's accounts show here once they're added.",
+        "No account codes yet. Your entity's accounts show here once they're added.",
       ),
     ).toBeInTheDocument();
     expect(screen.queryByText(/Xero/)).not.toBeInTheDocument();

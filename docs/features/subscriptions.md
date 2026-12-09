@@ -402,7 +402,7 @@ docs/features/company-settings.md). What is on it:
   again and diffs it against the one it had, through `buildChangeResult({kind:"start_trial",
 code}, …)`; the outcome reads `"started"`, so the frame is the design's RV11 words -
   "Congratulations! / <Module> free trial has started — 30 days, free. / Nothing is being
-  charged." - drawn by `ChangeResultRow` in a one-item list. Its button says **Back to Company**
+  charged." - drawn by `ChangeResultRow` in a one-item list. Its button says **Back to Entity**
   and leaves for `/entity/<shortid>/<name>`.
 
   It used to push `moduleRoutes(id).started(code)` = `/subscription/subscriptions?entity=<id>&
@@ -482,7 +482,7 @@ started=<code>` and let the list rebuild the row from the company's page model a
   there is. The settings chrome stays (the tabs are the way out); the heading, the blurb, the
   banner and the cards do not.
 
-  **Its button says "Back to Company"** and leaves for `/entity/<shortid>/<name>` (`companyHome`),
+  **Its button says "Back to Entity"** and leaves for `/entity/<shortid>/<name>` (`companyHome`),
   because that is where this journey began - a plain `router.push`, with no handoff: the list
   trades a company-scoped token for an unscoped one because the portal belongs to the PAYER,
   while the entity page belongs to the company and this token is already scoped to it. Note that
@@ -1118,7 +1118,7 @@ payer's money does not cover, and the subscription moves.
   the server recomputes the quotes and blockers too.
 - **07-F "Subscription requests"** — the only portal screen about companies the viewer does NOT
   pay for, and the one a person can arrive at with no subscriptions at all: "No requests
-  waiting" / "When someone asks you to take over billing for their company, it'll appear here
+  waiting" / "When someone asks you to take over billing for their entity, it'll appear here
   for you to accept or decline.", _Back to Manage Subscriptions_ → the list. Several requests waiting are
   a list to pick from (`?transfer=` picks one); a single one is reviewed at once.
 - **07-D "Transfer Subscription - Choose Modules"**, the request under review

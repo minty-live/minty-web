@@ -33,7 +33,7 @@ function show() {
   render(
     <ToastProvider>
       <SidebarProvider profile={<ProfilePanel subscriptions={<p>The overview card</p>} />}>
-        <AppHeader title="Select Company" showLogo />
+        <AppHeader title="Select Entity" showLogo />
       </SidebarProvider>
     </ToastProvider>,
   );

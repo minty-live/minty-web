@@ -835,7 +835,7 @@ describe("PettyCashSettingsScreen", () => {
   });
 
   it("a company still setting up: the door's 409 sentence, and no Try again (it can't help)", async () => {
-    const SETTING_UP = "This company is still setting up. Finish setting it up to use Petty Cash.";
+    const SETTING_UP = "This entity is still setting up. Finish setting it up to use Petty Cash.";
     let reads = 0;
     api({
       "GET /settings": () => {
@@ -853,11 +853,11 @@ describe("PettyCashSettingsScreen", () => {
 
   it("a 403 says the API's sentence and offers no retry", async () => {
     api({
-      "GET /settings": () => json({ error: "You don't have access to that company." }, 403),
+      "GET /settings": () => json({ error: "You don't have access to that entity." }, 403),
     });
     show();
 
-    expect(await screen.findByText("You don't have access to that company.")).toBeInTheDocument();
+    expect(await screen.findByText("You don't have access to that entity.")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
   });
 

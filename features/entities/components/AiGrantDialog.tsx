@@ -2,7 +2,7 @@
 
 /**
  * One company's AI allowance, from the entity list's "AI allowances" mode (owner, 2026-11-19: like
- * "Archive companies", no page of its own): what is left, its grants newest first, the "Give a
+ * "Archive entities", no page of its own): what is left, its grants newest first, the "Give a
  * grant" form and its last reads. Superusers only (minty-accounts-api's `hub/ai_grants.py`). The
  * app's form dialog (`ModalFrame`): full width on a phone, 640px from tablet. A given grant shows at
  * once here and, through `onChanged`, on the company's row. A running grant can be ended (owner,
@@ -342,7 +342,7 @@ export function AiGrantDialog({
 
         {!company && !loadError ? (
           <p role="status" className="mt-4 text-sm text-text-secondary">
-            Loading the company…
+            Loading the entity…
           </p>
         ) : null}
         {loadError ? (

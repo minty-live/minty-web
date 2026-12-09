@@ -27,10 +27,10 @@ export function ListEmpty({ entityListHref }: { entityListHref: string }) {
       <Image src="/portal/cat-empty.png" alt="" width={180} height={195} unoptimized />
       <p className={TITLE}>You&apos;re not paying for anything yet.</p>
       <p className={BODY}>
-        A company appears here once you start a trial or a subscription for it.
+        An entity appears here once you start a trial or a subscription for it.
         <br />
-        If you belong to a company that is already paid for, someone else is the subscriber — their
-        name is on that company’s subscription page.
+        If you belong to an entity that is already paid for, someone else is the subscriber — their
+        name is on that entity’s subscription page.
       </p>
       <a
         href={entityListHref}
@@ -47,7 +47,7 @@ export function ListNoMatch() {
     <div className={`${CARD} min-h-[400px] justify-center gap-3 py-8`} role="status">
       <Image src="/portal/cat-no-match.png" alt="" width={130} height={176} unoptimized />
       <p className={TITLE}>Nothing matched that.</p>
-      <p className={BODY}>Try a company name, a country, or a status like “free trial”.</p>
+      <p className={BODY}>Try an entity name, a country, or a status like “free trial”.</p>
     </div>
   );
 }

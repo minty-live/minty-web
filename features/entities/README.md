@@ -1,6 +1,6 @@
 # features/entities — the bounded folder
 
-The entity list: "Select Company" at `/entities`, the hub's first page. It replaced Flask's
+The entity list: "Select Entity" at `/entities`, the hub's first page. It replaced Flask's
 Jinja `/entity` on 2026-09-29 (Minty's `/entity` sends the browser here - always, since phase 2). Its contents
 are that page's — Figma 02's background is a screenshot of it — in Flask's column, under the
 payments app's header bar across the whole screen (`docs/features/entities.md`, the layout).

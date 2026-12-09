@@ -34,18 +34,18 @@ import type {
   DetailsDraft,
 } from "@/features/company-settings/hooks/useDetailsDraft";
 
-export const NAME_MISSING = "The company name is still empty. Add the company name to continue.";
+export const NAME_MISSING = "The entity name is still empty. Add the entity name to continue.";
 
 export const GENERAL_COPY = {
   title: "Entity name",
-  lead: "The name people see for this company",
+  lead: "The name people see for this entity",
   save: "Save changes",
   saving: "Saving…",
   unchanged: "No changes to save yet",
-  renameAdminOnly: "Only an admin can rename the company.",
+  renameAdminOnly: "Only an admin can rename the entity.",
   // the API's CURRENCY_LOCKED (accounts-api hub/company.py), word for word
   currencyLocked:
-    "This company is connected to Xero, so its currency stays the same as Xero's. To change it, disconnect Xero first.",
+    "This entity is connected to Xero, so its currency stays the same as Xero's. To change it, disconnect Xero first.",
 } as const;
 
 export function DetailsForm({

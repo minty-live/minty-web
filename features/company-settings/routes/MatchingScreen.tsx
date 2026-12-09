@@ -93,7 +93,7 @@ export const MATCH_COPY = {
     "Pick a different Xero account for any account. Only what's published from now on uses the new matches.",
   newOrgTitle: "Match your accounts to your new Xero organisation",
   newOrgLead:
-    "This company now connects to a different Xero organisation. Tell us where each account should post there.",
+    "This entity now connects to a different Xero organisation. Tell us where each account should post there.",
   newAccountsTitle: "Match your accounts again",
   newAccountsLead:
     "Some accounts or contacts were added or changed while Xero was disconnected. The ones already matched are filled in, and we've filled in the closest Xero account for each new one. Anything you deleted or archived meanwhile is still in Xero, so it comes back. Archive it in Xero to keep it out.",
@@ -135,7 +135,7 @@ export const MATCH_COPY = {
   failedNote: "We'll only send these again. Xero stays disconnected until they're through.",
   tryAgain: "Try again",
   connected: "Connected to Xero.",
-  nothing: "There's nothing to match with Xero for this company.",
+  nothing: "There's nothing to match with Xero for this entity.",
   backToIntegration: "Back to Integration",
   // Xero refused the organisation (403) or there's no Xero token (production, 2026-12-03)
   lostTitle: "Connect to Xero again",

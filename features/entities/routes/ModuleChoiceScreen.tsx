@@ -25,9 +25,9 @@ import {
 
 export const MODULE_CHOICE_COPY = {
   title: MODULE_CHOICE_TITLE,
-  none: "No module is switched on for this company yet.",
+  none: "No module is switched on for this entity yet.",
   settings: "Open its module settings",
-  failed: "I couldn't load this company's modules just now.",
+  failed: "I couldn't load this entity's modules just now.",
   retry: "Try again",
 } as const;
 
