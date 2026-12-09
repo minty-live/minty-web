@@ -171,12 +171,14 @@ describe("Matching a company's accounts to Xero", () => {
     wrap(<IntegrationScreen company={COMPANY} flash={null} xeroConflict={null} />);
     await userEvent.click(await screen.findByRole("button", { name: "Connect to Xero" }));
     const dialog = screen.getByRole("dialog", { name: "One step before we connect" });
-    expect(within(dialog).getByText(/match them up - 24 rows/)).toBeInTheDocument();
-    expect(within(dialog).getByRole("link", { name: "Sign in to Xero" })).toHaveAttribute(
+    expect(
+      within(dialog).getByText("You will be asked to map your chart of accounts after connecting."),
+    ).toBeInTheDocument();
+    expect(within(dialog).getByRole("link", { name: "Continue to integrate" })).toHaveAttribute(
       "href",
       expect.stringContaining("xero_reconnect"),
     );
-    await userEvent.click(within(dialog).getByRole("button", { name: "Not now" }));
+    await userEvent.click(within(dialog).getByRole("button", { name: "Not Now" }));
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 

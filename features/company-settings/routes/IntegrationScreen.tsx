@@ -43,10 +43,9 @@ export const DISCONNECT_COPY = {
 /** SET-1b (Settings Phase 2, 2026-11-11): before a Minty company's connect, its accounts need matching. */
 export const MATCH_FIRST_COPY = {
   title: "One step before we connect",
-  body: (n: number) =>
-    `Your accounts live in Minty, so we don't know where each one belongs in Xero yet. After you sign in we'll ask you to match them up - ${n} ${n === 1 ? "row" : "rows"}, a couple of minutes.`,
-  notNow: "Not now",
-  signIn: "Sign in to Xero",
+  body: "You will be asked to map your chart of accounts after connecting.",
+  notNow: "Not Now",
+  signIn: "Continue to integrate",
 } as const;
 
 export function IntegrationScreen({
@@ -152,7 +151,7 @@ export function IntegrationScreen({
             </>
           }
         >
-          <p>{MATCH_FIRST_COPY.body(page.own_accounts ?? 0)}</p>
+          <p>{MATCH_FIRST_COPY.body}</p>
         </SettingsDialog>
       ) : null}
 
