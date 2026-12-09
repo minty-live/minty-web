@@ -83,7 +83,7 @@ describe("resolveModuleState", () => {
     const pc = resolveModuleState(petty("A"), TODAY);
     expect(pc.status).toEqual({ eyebrow: "Trial", text: "3 days remaining", tone: "accent" });
     expect(pc.live).toBe(true);
-    expect(pc.cta).toEqual({ kind: "manage", label: "Manage Subscription", variant: "filled" });
+    expect(pc.cta).toEqual({ kind: "manage", label: "Manage Subscription", variant: "outline" });
 
     const pr = resolveModuleState(payment("A"), TODAY);
     expect(pr.status).toEqual({
@@ -92,7 +92,7 @@ describe("resolveModuleState", () => {
       tone: "info",
     });
     expect(pr.live).toBe(false);
-    expect(pr.cta).toEqual({ kind: "start_trial", label: "Start Free Trial", variant: "outline" });
+    expect(pr.cta).toEqual({ kind: "start_trial", label: "Start Free Trial", variant: "filled" });
   });
 
   it("an unconfirmed trial keeps the trial line verbatim; only the button changes", () => {
@@ -199,7 +199,7 @@ describe("sharedCta / paymentFailed", () => {
     expect(sharedCta(views("B"))).toEqual({
       kind: "manage",
       label: "Manage Subscription",
-      variant: "filled",
+      variant: "outline",
     });
     expect(sharedCta(views("C"))?.variant).toBe("link");
     expect(sharedCta(views("A"))).toBeNull();
@@ -228,7 +228,7 @@ describe("sharedCta / paymentFailed", () => {
     // Request, so two of them stay two buttons.
     const eligible = FIXTURES.A.cards.map((c) => ({
       ...resolveModuleState(c, TODAY),
-      cta: { kind: "start_trial" as const, label: "Start Free Trial", variant: "outline" as const },
+      cta: { kind: "start_trial" as const, label: "Start Free Trial", variant: "filled" as const },
     }));
     expect(sharedCta(eligible)).toBeNull();
   });

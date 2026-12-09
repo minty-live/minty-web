@@ -79,9 +79,9 @@ const CTA: Record<ModuleState, ModuleCta> = {
   past_due: { kind: "reactivate", label: "Reactivate Subscription", variant: "outline" },
   pending_cancel: { kind: "resume", label: "Resume Subscription", variant: "filled" },
   needs_activation: { kind: "activate_trial", label: "Activate Subscription", variant: "filled" },
-  trialing: { kind: "manage", label: "Manage Subscription", variant: "filled" },
+  trialing: { kind: "manage", label: "Manage Subscription", variant: "outline" },
   active: { kind: "manage", label: "Manage Subscription", variant: "link" },
-  trial_eligible: { kind: "start_trial", label: "Start Free Trial", variant: "outline" },
+  trial_eligible: { kind: "start_trial", label: "Start Free Trial", variant: "filled" },
   expired: { kind: "activate", label: "Activate Subscription", variant: "outline" },
 };
 

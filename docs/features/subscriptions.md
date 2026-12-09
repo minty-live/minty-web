@@ -361,14 +361,14 @@ docs/features/company-settings.md). What is on it:
   (`trial_cancelled`) is `trialing` (or `needs_activation`), never `pending_cancel`, although the
   API also sends it `pending_cancel` (owner, 2026-11-10: a trial has no paid period to run out):
 
-  | state          | card says                                                                          | CTA                                               |
-  | -------------- | ---------------------------------------------------------------------------------- | ------------------------------------------------- |
-  | past_due       | Subscription Suspended + the page banner                                           | Reactivate Subscription (outline) → seam          |
-  | pending_cancel | Cancellation pending · Ends in N days                                              | Resume Subscription (filled) → seam               |
-  | trialing       | Trial · N days remaining (red, ≤ 7 days) / Trial Active · N days remaining (black) | Manage Subscription (filled) → seam               |
-  | active         | Currently Active                                                                   | Manage Subscription → (link) → seam               |
-  | trial_eligible | Get Started · 30 days trial available                                              | Start Free Trial (outline) → **asks, then posts** |
-  | expired        | Trial Expired                                                                      | Activate Subscription (outline) → seam            |
+  | state          | card says                                                                          | CTA                                              |
+  | -------------- | ---------------------------------------------------------------------------------- | ------------------------------------------------ |
+  | past_due       | Subscription Suspended + the page banner                                           | Reactivate Subscription (outline) → seam         |
+  | pending_cancel | Cancellation pending · Ends in N days                                              | Resume Subscription (filled) → seam              |
+  | trialing       | Trial · N days remaining (red, ≤ 7 days) / Trial Active · N days remaining (black) | Manage Subscription (outline) → seam             |
+  | active         | Currently Active                                                                   | Manage Subscription → (link) → seam              |
+  | trial_eligible | Get Started · 30 days trial available                                              | Start Free Trial (filled) → **asks, then posts** |
+  | expired        | Trial Expired                                                                      | Activate Subscription (outline) → seam           |
 
   When both cards carry the same _Manage Subscription_ (frames B and C), it is drawn once,
   centred. A closing trial is still a trial: the access gate ends it, never the date. Days count
