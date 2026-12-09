@@ -149,18 +149,16 @@ describe("the sidebar", () => {
   });
 
   // no profile slot (app/layout.tsx always fills it): there is no /profile page to fall back to,
-  // so the initials lead to the entity list, named for it, and the menu's name is plain text
-  // (@minty/shared v0.12)
-  it("without a profile slot, the initials link to the entity list and the menu's name is text", async () => {
+  // so the initials and the menu's name are plain - the person, not a control (@minty/shared
+  // v0.60, the user 2026-12-09)
+  it("without a profile slot, the initials and the menu's name are the person, not controls", async () => {
     render(
       <SidebarProvider>
         <AppHeader title="Select Entity" showLogo />
       </SidebarProvider>,
     );
-    expect(await screen.findByRole("link", { name: "Select Entity" })).toHaveAttribute(
-      "href",
-      "/entities",
-    );
+    expect(await screen.findByRole("img", { name: "Olive Vine" })).toHaveTextContent("OV");
+    expect(within(screen.getByRole("banner")).queryByRole("link")).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "Open navigation menu" }));
     const drawer = within(menu()!);
     expect(drawer.queryByRole("link", { name: /My Profile/ })).toBeNull();

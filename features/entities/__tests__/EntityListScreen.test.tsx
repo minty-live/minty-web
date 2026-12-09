@@ -320,10 +320,9 @@ describe("EntityListScreen", () => {
     const header = within(screen.getByRole("banner"));
     expect(header.getByRole("heading", { level: 1, name: "Select Entity" })).toBeInTheDocument();
     expect(screen.getByRole("banner").querySelector('img[src="/minty-mark.png"]')).not.toBeNull();
-    // no sidebar around a screen rendered on its own: the initials fall back to a link to the list,
-    // named for it - there is no /profile page (@minty/shared v0.12)
-    const badge = await header.findByRole("link", { name: "Select Entity" });
-    expect(badge).toHaveAttribute("href", "/entities");
+    // no sidebar around a screen rendered on its own: the initials are just the person - there is
+    // no /profile page (@minty/shared v0.60)
+    const badge = await header.findByRole("img", { name: "Olive Vine" });
     expect(badge).toHaveAttribute("title", "Olive Vine");
     expect(badge).toHaveTextContent("OV");
 

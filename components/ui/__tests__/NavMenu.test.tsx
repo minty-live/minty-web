@@ -170,7 +170,8 @@ describe("NavMenu", () => {
 describe("the header's avatar, without a sidebar around it", () => {
   afterEach(() => _setViewerLoaderForTests(null));
 
-  it("links to the entity list, named for it (no sheet, no /profile page), with the name on hover", async () => {
+  // @minty/shared v0.60 (the user, 2026-12-09): no sheet, no /profile page - just the person
+  it("is the person, not a link or a button (no sheet, no /profile page), with the name on hover", async () => {
     setAuth(TOKEN, "", "");
     at("/subscription");
     _setViewerLoaderForTests(() => Promise.resolve(ADMIN));
@@ -182,10 +183,12 @@ describe("the header's avatar, without a sidebar around it", () => {
       />,
     );
 
-    const badge = await screen.findByRole("link", { name: "Select Entity" });
+    const badge = await screen.findByRole("img", { name: "Olive Vine" });
     expect(badge).toHaveTextContent("OV");
     expect(badge).toHaveAttribute("title", "Olive Vine");
-    expect(badge).toHaveAttribute("href", "/entities");
+    expect(
+      within(screen.getByRole("banner")).queryByRole("link", { name: "Select Entity" }),
+    ).toBeNull();
   });
 
   // Logout is a BUTTON, so the leave guard's click rule never sees it - SideMenu asks through

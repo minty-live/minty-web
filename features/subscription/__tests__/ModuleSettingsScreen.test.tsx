@@ -86,9 +86,9 @@ describe("ModuleSettingsScreen", () => {
     );
     // the page head names the company (Figma 353:999): the page model's name once it is here
     expect(screen.getByText(/^Olive & Vine/)).toBeInTheDocument();
-    // the initials: a link to the entity list here, named for it - no sidebar around a lone
-    // screen, and there is no /profile page (@minty/shared v0.12)
-    expect(screen.getByRole("link", { name: "Select Entity" })).toHaveTextContent("OV");
+    // the initials: just the person here, not a control - no sidebar around a lone screen, and
+    // there is no /profile page (@minty/shared v0.60)
+    expect(screen.getByRole("img", { name: "Olive Vine" })).toHaveTextContent("OV");
     // the side menu (Figma 02-D, inside a company): the person first (the way to My Profile where
     // a sheet can open it), then Select Entity, the sections the company has, and Settings (this
     // page) above Logout
