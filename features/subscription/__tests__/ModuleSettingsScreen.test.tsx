@@ -474,9 +474,12 @@ describe("ModuleSettingsScreen", () => {
     expect(main.getByRole("article", { name: "Petty Cash" })).toBeInTheDocument();
     // the header's hamburger and the settings rail are not the page's
     expect(main.queryByRole("button")).toBeNull();
+    const notice = screen.getByText(whole(contactSubscriber("Priya Chan", "priya@example.com")));
+    // the user, 2026-12-09: the notice sits below the cards, not under the description
+    const lastCard = main.getByRole("article", { name: "Payment Request" });
     expect(
-      screen.getByText(whole(contactSubscriber("Priya Chan", "priya@example.com"))),
-    ).toBeInTheDocument();
+      lastCard.compareDocumentPosition(notice) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
     expect(screen.getByRole("link", { name: "priya@example.com" })).toHaveAttribute(
       "href",
       "mailto:priya@example.com",

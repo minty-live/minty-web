@@ -439,7 +439,7 @@ started=<code>` and let the list rebuild the row from the company's page model a
     - Its closed row has no Start Trial, Subscribe or ⋮ (`portalRows.readOnlyCell`: "Not
       subscribed" / "Not active").
     - Its open row shows the cards, plan and price with no tick, button, payment method or Change.
-    - `ManagedByNotice` (also on the module page) says "Please contact the subscriber, Name
+    - `ManagedByNotice` (also on the module page, below the cards - the user, 2026-12-09) says "Please contact the subscriber, Name
       (email), to manage your subscription." (the user, 2026-12-09; the email alone when the
       subscriber has no name on file), says "This entity's subscriber hasn't been set yet, so its
       subscription can't be changed for now." when nobody holds it, and keeps "Only admins can change modules." for a subscriber who is no longer an

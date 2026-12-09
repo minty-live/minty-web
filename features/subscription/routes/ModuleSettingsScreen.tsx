@@ -121,14 +121,6 @@ export function ModuleSettingsScreen(args: ModuleSettingsScreenProps) {
               View the modules available to this entity, start free trials and manage active
               subscriptions.
             </p>
-            {m.page && !m.page.can_manage_modules && (
-              <div className="mt-2">
-                <ManagedByNotice
-                  payer={m.page.payer}
-                  subscriberSet={m.page.subscriber_set !== false}
-                />
-              </div>
-            )}
 
             {m.status === "loading" && (
               <p className="mt-10 text-center text-sm text-muted" role="status">
@@ -164,6 +156,12 @@ export function ModuleSettingsScreen(args: ModuleSettingsScreenProps) {
                     reactivate: m.reactivate,
                   }}
                 />
+                {!m.page.can_manage_modules && (
+                  <ManagedByNotice
+                    payer={m.page.payer}
+                    subscriberSet={m.page.subscriber_set !== false}
+                  />
+                )}
               </div>
             )}
           </>
