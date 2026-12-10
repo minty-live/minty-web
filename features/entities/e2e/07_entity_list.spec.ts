@@ -194,7 +194,7 @@ test.describe("the entity list", () => {
       await expect(companies.getByText("Setup in progress")).toBeVisible();
       await expect(
         companies.getByText(
-          "You can open it once its setup is finished. For updates, contact Rebecca Park.",
+          "You can open it once its setup is finished. For updates, contact Rebecca Park, rebecca@park.test.",
         ),
       ).toBeVisible();
       await expect(companies.getByRole("link", { name: /^Scenario/ })).toHaveCount(0);

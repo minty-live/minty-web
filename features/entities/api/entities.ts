@@ -50,7 +50,8 @@ export type EntityRow = {
   can_set_up?: boolean;
   /**
    * Whom to contact about a setup the caller may not open (the user, 2026-12-08): the company's
-   * subscriber's name, else their address; null on every other row, or when nobody holds it.
+   * subscriber as "name, address" (2026-12-10; the address is their email, else their username),
+   * the address alone without a name; null on every other row, or when nobody holds it.
    */
   setup_contact?: string | null;
   /** ISO instant (UTC) the company was created - the "Created date" sort. An older API omits it. */

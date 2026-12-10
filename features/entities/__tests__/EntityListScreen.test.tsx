@@ -166,7 +166,7 @@ describe("EntityListScreen", () => {
     expect(row.querySelector("a")).toBeNull();
     expect(
       within(row).getByText(
-        "You can open it once its setup is finished. For updates, contact Rebecca Park.",
+        "You can open it once its setup is finished. For updates, contact Rebecca Park, rebecca@park.test.",
       ),
     ).toBeInTheDocument();
     expect(row.querySelector("[aria-disabled='true']")).not.toBeNull();

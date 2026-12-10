@@ -44,7 +44,7 @@ describe("entityRows", () => {
     expect(isLockedSetup(theirs)).toBe(true);
     // whom to contact: the subscriber when the API names one, else the first sentence alone
     expect(setupLockedHint(theirs)).toBe(
-      "You can open it once its setup is finished. For updates, contact Rebecca Park.",
+      "You can open it once its setup is finished. For updates, contact Rebecca Park, rebecca@park.test.",
     );
     expect(setupLockedHint({ ...theirs, setup_contact: null })).toBe(
       "You can open it once its setup is finished.",

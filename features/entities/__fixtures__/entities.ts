@@ -139,7 +139,9 @@ export const SUPERUSER: EntityListAnswer = {
 export const INVITED: EntityListAnswer = {
   ...LIST,
   entities: LIST.entities.map((e) =>
-    e.status === "onboarding" ? { ...e, can_set_up: false, setup_contact: "Rebecca Park" } : e,
+    e.status === "onboarding"
+      ? { ...e, can_set_up: false, setup_contact: "Rebecca Park, rebecca@park.test" }
+      : e,
   ),
 };
 
