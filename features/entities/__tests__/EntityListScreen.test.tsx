@@ -163,15 +163,24 @@ describe("EntityListScreen", () => {
     // the invitee sees the row - not a link, no way in, and why
     expect(list().queryByRole("link", { name: /^Scenario/ })).toBeNull();
     const row = list().getByText("Scenario", { exact: true }).closest("li") as HTMLElement;
-    expect(row.querySelector("a")).toBeNull();
+    expect(within(row).queryByRole("link", { name: (name) => !name.includes("@") })).toBeNull();
     expect(
       within(row).getByText(
-        "You can open it once its setup is finished. For updates, contact Rebecca Park, rebecca@park.test.",
+        (_, el) =>
+          el?.tagName === "P" &&
+          el.textContent ===
+            "You can open it once its setup is finished. For updates, contact Rebecca Park, rebecca@park.test.",
       ),
     ).toBeInTheDocument();
+    // the subscriber's email is a mailto link (the user, 2026-12-10) - the row's only link
+    expect(within(row).getByRole("link", { name: "rebecca@park.test" })).toHaveAttribute(
+      "href",
+      "mailto:rebecca@park.test",
+    );
+    expect(row.querySelectorAll("a")).toHaveLength(1);
     expect(row.querySelector("[aria-disabled='true']")).not.toBeNull();
     // every other company still leads into it
-    expect(list().getAllByRole("link", { name: /^(?!Trial)/ })).toHaveLength(
+    expect(list().getAllByRole("link", { name: /^(?!Trial)(?!.*@)/ })).toHaveLength(
       INVITED.entities.length - 1,
     );
   });

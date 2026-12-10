@@ -15,6 +15,7 @@ import {
   isArchived,
   isLockedSetup,
   isSettingUp,
+  setupContact,
   setupLockedHint,
   DEFAULT_SORT,
   isSortOrder,
@@ -49,6 +50,23 @@ describe("entityRows", () => {
     expect(setupLockedHint({ ...theirs, setup_contact: null })).toBe(
       "You can open it once its setup is finished.",
     );
+    // the contact split for the mailto link (the user, 2026-12-10): the address after the last
+    // ", " is linked only when it is an email; a username that is not stays plain text
+    expect(setupContact(theirs)).toEqual({ name: "Rebecca Park", email: "rebecca@park.test" });
+    expect(setupContact({ ...theirs, setup_contact: "rebecca@park.test" })).toEqual({
+      name: null,
+      email: "rebecca@park.test",
+    });
+    expect(setupContact({ ...theirs, setup_contact: "Park, Rebecca, rebecca@park.test" })).toEqual({
+      name: "Park, Rebecca",
+      email: "rebecca@park.test",
+    });
+    expect(setupContact({ ...theirs, setup_contact: "Rebecca Park, rpark" })).toEqual({
+      name: "Rebecca Park, rpark",
+      email: null,
+    });
+    expect(setupContact({ ...theirs, setup_contact: "  " })).toBeNull();
+    expect(setupContact({ ...theirs, setup_contact: null })).toBeNull();
     // a company past onboarding is never locked, whatever the flag says
     expect(isLockedSetup({ ...rest[0], can_set_up: false })).toBe(false);
     expect(isLockedSetup({ ...ARCHIVED_ROW, status: "onboarding", can_set_up: false })).toBe(false);

@@ -197,8 +197,13 @@ test.describe("the entity list", () => {
           "You can open it once its setup is finished. For updates, contact Rebecca Park, rebecca@park.test.",
         ),
       ).toBeVisible();
+      // the subscriber's email is a mailto link (the user, 2026-12-10)
+      await expect(companies.getByRole("link", { name: "rebecca@park.test" })).toHaveAttribute(
+        "href",
+        "mailto:rebecca@park.test",
+      );
       await expect(companies.getByRole("link", { name: /^Scenario/ })).toHaveCount(0);
-      await expect(companies.getByRole("link", { name: /^(?!Trial)/ })).toHaveCount(
+      await expect(companies.getByRole("link", { name: /^(?!Trial)(?!.*@)/ })).toHaveCount(
         INVITED.entities.length - 1,
       );
     }

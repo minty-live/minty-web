@@ -39,6 +39,9 @@ import {
   manageSubscriptionHref,
   RESTORE,
   SETUP_IN_PROGRESS,
+  SETUP_CONTACT_LEAD,
+  SETUP_LOCKED_HINT,
+  setupContact,
   setupLockedHint,
   trialCountdown,
 } from "@/features/entities/lib/entityRows";
@@ -263,6 +266,31 @@ function AiCard({
 }
 
 /**
+ * Why the row does not open, and whom to contact - their email a mailto link (the user,
+ * 2026-12-10; `setupContact`). The sentence reads as `setupLockedHint` either way.
+ */
+function LockedHint({ row }: { row: EntityRow }) {
+  const contact = setupContact(row);
+  if (!contact?.email) {
+    return <p className="mt-1 text-sm font-normal text-text-muted">{setupLockedHint(row)}</p>;
+  }
+  return (
+    <p className="mt-1 text-sm font-normal text-text-muted">
+      {SETUP_LOCKED_HINT}
+      {SETUP_CONTACT_LEAD}
+      {contact.name ? `${contact.name}, ` : null}
+      <a
+        href={`mailto:${contact.email}`}
+        className="cursor-pointer break-words text-text-link underline"
+      >
+        {contact.email}
+      </a>
+      .
+    </p>
+  );
+}
+
+/**
  * A company someone else is still setting up (owner, 2026-12-08): the browsing row's name and
  * badges, never a link and no arrow, and why it does not open.
  */
@@ -281,7 +309,7 @@ function LockedSetupCard({ row }: { row: EntityRow }) {
             <CompanyBadges row={row} />
           </span>
         </span>
-        <p className="mt-1 text-sm font-normal text-text-muted">{setupLockedHint(row)}</p>
+        <LockedHint row={row} />
       </div>
     </li>
   );

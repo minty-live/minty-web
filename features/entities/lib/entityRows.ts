@@ -15,11 +15,27 @@ export const SEARCH_PLACEHOLDER = "Search entity";
 export const SETUP_IN_PROGRESS = "Setup in progress";
 /** Under a company someone else is still setting up (owner, 2026-12-08). */
 export const SETUP_LOCKED_HINT = "You can open it once its setup is finished.";
+/** Lead-in before the contact, when there is one. */
+export const SETUP_CONTACT_LEAD = " For updates, contact ";
 
 /** The hint, with whom to contact - the subscriber accounts-api names - when it names one. */
 export function setupLockedHint(row: EntityRow): string {
   const who = row.setup_contact?.trim();
-  return who ? `${SETUP_LOCKED_HINT} For updates, contact ${who}.` : SETUP_LOCKED_HINT;
+  return who ? `${SETUP_LOCKED_HINT}${SETUP_CONTACT_LEAD}${who}.` : SETUP_LOCKED_HINT;
+}
+
+/**
+ * The contact split for the mailto link (the user, 2026-12-10): accounts-api sends
+ * "name, address" (or the address alone), and the address - after the last ", " - is linked
+ * only when it is an email; a username that is not stays in `name`, unlinked. Null without one.
+ */
+export function setupContact(row: EntityRow): { name: string | null; email: string | null } | null {
+  const who = row.setup_contact?.trim();
+  if (!who) return null;
+  const cut = who.lastIndexOf(", ");
+  const address = cut === -1 ? who : who.slice(cut + 2).trim();
+  if (!/^[^\s@,]+@[^\s@,]+$/.test(address)) return { name: who, email: null };
+  return { name: cut === -1 ? null : who.slice(0, cut).trim() || null, email: address };
 }
 export const NO_MATCH = "No entities found.";
 export const EMPTY_TITLE = "No Entity Found";

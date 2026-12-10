@@ -81,7 +81,7 @@ the chevron lower right.
 **A company someone else is still setting up (owner, 2026-12-08):** only the person who started
 the setup (its subscriber) or a superuser may open it. accounts-api says so per row
 (`can_set_up: false`, `lib/entityRows.isLockedSetup`), and the card is drawn with no link and no
-chevron, with "You can open it once its setup is finished. For updates, contact <name>, <address>." under the name (2026-12-10: the address is the subscriber's email, else their username; `LockedSetupCard`, `setupLockedHint`; accounts-api's `setup_contact`, the second sentence left out when it sends none). An
+chevron, with "You can open it once its setup is finished. For updates, contact <name>, <address>." under the name (2026-12-10: the address is the subscriber's email, else their username; an email is a mailto link, `setupContact`; `LockedSetupCard`, `setupLockedHint`; accounts-api's `setup_contact`, the second sentence left out when it sends none). An
 invitee accepted into such a company lands on this list, never in the wizard. An older API that
 sends no `can_set_up` leaves the row a link.
 CSS alone (the row wraps in reverse, so the badges are what moves, and they move up). Search is Flask's: case-insensitive, anywhere in the name. The "+" and the empty
