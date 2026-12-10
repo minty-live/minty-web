@@ -88,8 +88,7 @@ export const MATCH_COPY = {
   stepContacts: "Step 2 of 2 · Contacts",
   backToAccounts: "Back to accounts",
   confirmTitle: "Finish matching?",
-  confirmBody:
-    "Each matched account takes its Xero code and name - its Minty code stays - and Minty publishes to Xero from today. This can't be undone.",
+  confirmBody: "Each account will now take Xero's code and name. This cannot be undone.",
   // Phase 3 (2026-11-12): why the page is open
   changeTitle: "Change your matches",
   changeLead:

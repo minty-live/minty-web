@@ -17,7 +17,9 @@
  * merge the Xero way (the user, 2026-11-25): **Merge contacts** turns the list into tick boxes and a panel
  * picks the one kept - always one of those ticked; while Xero is connected a contact in Xero is merged in
  * Xero first; while it is off, one linked to Xero merges here and the panel says Xero keeps it apart. Accounts are never merged (the user, 2026-11-24 - each matches its own Xero account).
- * An account shows its Minty code and, once linked, its Xero code beside it (Minty Code + Xero Code).
+ * An account shows its most recent code: Xero's once linked, else its Minty code (the user, 2026-12-10;
+ * the Minty code is kept and still searched). Several accounts on one Xero account are one row, with
+ * no Edit or Delete (owner, 2026-12-10: one Xero account, one row, never split).
  */
 
 import {
@@ -395,7 +397,8 @@ export function AccountsCard({
   const here = !read.xero_live;
   const side = xeroSide(read);
   // a row linked to Xero is Minty's with Xero off, and waits while a matching is open (the user, 2026-11-27)
-  const mayChange = (a: Account) => a.own && here && (side === "off" || !a.in_xero);
+  const mayChange = (a: Account) =>
+    a.own && here && (a.shared ?? 1) <= 1 && (side === "off" || !a.in_xero);
   const groups = useMemo(() => {
     const q = query.trim().toLowerCase();
     const shown = read.accounts.filter(
@@ -440,12 +443,10 @@ export function AccountsCard({
                 {group.rows.map((a) => (
                   <Row
                     key={a.id}
-                    title={a.code ? `${a.code} - ${a.name}` : a.name}
+                    title={accountTitle(a)}
                     detail={a.description || undefined}
                     badges={
                       <>
-                        {/* Minty Code + Xero Code (the user, 2026-11-24): the title's is Minty's */}
-                        {a.in_xero && a.xero_code ? <span>Xero code {a.xero_code}</span> : null}
                         {a.gone_from_xero ? (
                           <Badge>Archived in Xero</Badge>
                         ) : a.in_xero ? (
@@ -484,13 +485,19 @@ export function AccountsCard({
       <ArchivedList
         label="Archived accounts"
         rows={read.archived_accounts ?? []}
-        title={(a) => (a.code ? `${a.code} - ${a.name}` : a.name)}
+        title={accountTitle}
         canRestore={(a) => may.add && mayChange(a)}
         busy={busy}
         onRestore={onRestore}
       />
     </SettingsCard>
   );
+}
+
+/** The most recent code (the user, 2026-12-10): Xero's once linked, else Minty's. */
+function accountTitle(a: Account): string {
+  const code = (a.in_xero && a.xero_code) || a.code;
+  return code ? `${code} - ${a.name}` : a.name;
 }
 
 const EMPTY: AccountInput = { code: "", name: "", type: "", description: "" };

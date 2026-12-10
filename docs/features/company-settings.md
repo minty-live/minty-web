@@ -208,13 +208,16 @@ The page (frame 3, under "Connect to Xero") has two steps (the user, 2026-11-24)
 - **Every account needs a Xero account**: used or not (nothing is archived any more). Several accounts
   may share one Xero account, each taking Xero's name and keeping its own Minty code and history
   (owner, 2026-12-09; was one each since 2026-11-24) - but a Xero bank account takes one account only.
-  Accounts are never merged.
+  Accounts are never merged. **One Xero account, one row, never split (owner, 2026-12-10):** accounts
+  sharing a Xero account are one row (the API's `account_ids`; the oldest's `account_id` picks for them
+  all), so after a change that moves "bonus" onto "salary" the next page shows salary once.
 - The progress: "N of M matched", "K to go", a bar, and "K accounts still need a Xero account before
   you can go on." or "Every account has its Xero account."
 - **The accounts still to match come first**, under "Not matched yet", each with its own group under
-  its name. Then the matched ones by group ("Cash & bank · 1 of 2 matched"). A row picked stays where
+  its name. Then the matched ones by group ("Bank · 1 of 2 matched"; "Bank" as the Chart of accounts card says, the user 2026-12-10). A row picked stays where
   it is until the page is read again (opening it, Refresh), so nothing jumps while the person works.
-- **Each row**: the house red `*` on every name (screen readers hear "(required)") and frame 3b's
+- **Each row** shows its most recent code - Xero's once it has one, else its Minty code (the user,
+  2026-12-10; the Minty code is kept, never overwritten) - and: the house red `*` on every name (screen readers hear "(required)") and frame 3b's
   orange select until matched, a same-code other-type conflict under the name, and a tick once
   matched.
 - **Its Xero account** is a native select of the accounts that fit (a bank only a bank, else the same
@@ -270,12 +273,11 @@ find more") and saves at once (`PATCH .../xero/matching/contacts`). "Back to acc
   in Settings first." with **Open your contacts** (General).
 
 **Finish** stays off, its reason beside it, until every account (and every contact) has its answer. It
-asks first: "Finish matching? / Each matched account takes its Xero code and name - its Minty code stays
-
-- and Minty publishes to Xero from today. This can't be undone." Then "Connecting to Xero…", and it goes
-  back to Integration ("Connected to Xero."). A company the old rules left disconnected (before
-  2026-11-19) gets **Try again**. On a phone each row stacks (name over its picker). Tests:
-  `__tests__/matching.test.tsx`.
+asks first: "Finish matching? / Each account will now take Xero's code and name. This cannot be undone."
+(the user, 2026-12-10; its Minty code is still kept). Then "Connecting to Xero…", and it goes
+back to Integration ("Connected to Xero."). A company the old rules left disconnected (before
+2026-11-19) gets **Try again**. On a phone each row stacks (name over its picker). Tests:
+`__tests__/matching.test.tsx`.
 
 **Phase 3 (owner, 2026-11-12).** The card's Matching state names why the matching is open (the
 accounts API's `matching.reason`): "Your new Xero organisation needs your accounts matched."
@@ -431,9 +433,11 @@ never from a role. Viewing is cashier and up; changing is accountant and up.
   (contacts) linked to Xero here. When you reconnect, you match them with Xero again." While a matching is
   open (`matching_open`) linked rows have no Edit, Delete or Archive and the card says "Accounts (Contacts) linked
   to Xero can't be changed while the Xero matching is open. Finish or close it under Integration."
-- **Minty Code + Xero Code** (the user, 2026-11-24): a row's title is its Minty code and name; once
-  linked, "Xero code <code>" sits beside its badges (the read's `xero_code`). Xero never overwrites the
-  Minty code (minty-db v0.18). The search finds either code.
+- **The most recent code** (the user, 2026-12-10; was Minty Code + Xero Code since 2026-11-24): a row's
+  title is Xero's code and name once linked ("400100 - Salary"), else its Minty code; no "Xero code"
+  badge. Xero never overwrites the Minty code (minty-db v0.18), and the search still finds either code.
+- **One Xero account, one row** (owner, 2026-12-10): several accounts on one Xero account are one row
+  (the API's `shared`), with no Edit or Delete (the API refuses them too); "Map it" stays.
 - **Accounts are never merged** (the user, 2026-11-24): no account row has Merge, and "<name> can't be
   deleted" offers no Merge instead for an account. Contacts keep theirs.
 - **A view-only person** sees both lists and "You can see these, but only an Accountant or an

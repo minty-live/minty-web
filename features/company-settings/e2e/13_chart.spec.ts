@@ -74,6 +74,8 @@ async function arrive(page: Page, live = false): Promise<Sent[]> {
       account("a-wages", "477", "Wages", { source: "template" }),
       // gone from Xero (owner's decisions doc A3): the line under it and Map it
       account("a-old", "468", "Old Rent", { in_xero: true, gone_from_xero: true, used: true }),
+      // three accounts on one Xero account: one read-only row, Xero's code (owner, 2026-12-10)
+      account("a-salary", "1011", "Salary", { in_xero: true, xero_code: "400100", shared: 3 }),
     ],
     contacts: [
       {
@@ -279,6 +281,10 @@ for (const width of [360, 768, 1440]) {
     await expect(panel.getByRole("button", { name: "Merge", exact: true })).toBeEnabled();
     expect(await overflow(page)).toBeLessThanOrEqual(0);
     await page.screenshot({ path: `test-results/13_chart_merge_${width}.png`, fullPage: true });
+    // one Xero account, one row: titled by Xero's code, no Edit or Delete (owner, 2026-12-10)
+    await expect(page.getByText("400100 - Salary")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Edit 400100 - Salary" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Delete 400100 - Salary" })).toHaveCount(0);
   });
 }
 

@@ -203,6 +203,9 @@ export type MatchReason = "first" | "new_accounts" | "new_org" | "change" | "cha
 
 export type MatchRow = {
   account_id: string;
+  /** The accounts this row moves: one Xero account, one row, never split (owner, 2026-12-10).
+   * The row picks with `account_id`, the oldest; accounts-api moves the rest with it. */
+  account_ids?: string[];
   code: string;
   name: string;
   type: string | null;

@@ -601,7 +601,7 @@ describe("an account", () => {
 });
 
 describe("merging contacts and Xero (owner's decisions doc M1-M4, A3, 2026-11-19)", () => {
-  it("each account shows its Minty code and, once linked, its Xero code (the user, 2026-11-24)", async () => {
+  it("a linked account shows its most recent code, Xero's; its Minty code is still searched (2026-12-10)", async () => {
     const both = accounts().accounts.map((a) =>
       a.id === "a-rent" ? { ...a, code: "6100", xero_code: "469" } : { ...a, xero_code: "" },
     );
@@ -612,13 +612,30 @@ describe("merging contacts and Xero (owner's decisions doc M1-M4, A3, 2026-11-19
     show();
     await loaded();
     const chart = card("Chart of accounts");
-    expect(await chart.findByText("6100 - Rent")).toBeInTheDocument();
-    expect(chart.getByText("Xero code 469")).toBeInTheDocument();
-    expect(chart.queryAllByText(/^Xero code/)).toHaveLength(1);
+    expect(await chart.findByText("469 - Rent")).toBeInTheDocument();
+    expect(chart.queryByText("6100 - Rent")).toBeNull();
+    expect(chart.queryAllByText(/^Xero code/)).toHaveLength(0);
     const user = userEvent.setup();
-    await user.type(chart.getByRole("searchbox"), "469");
-    expect(chart.getByText("6100 - Rent")).toBeInTheDocument();
+    await user.type(chart.getByRole("searchbox"), "6100");
+    expect(chart.getByText("469 - Rent")).toBeInTheDocument();
     expect(chart.queryByText("477 - Wages")).toBeNull();
+  });
+
+  it("several accounts on one Xero account are one row with no Edit or Delete (2026-12-10)", async () => {
+    const rows = accounts().accounts.map((a) =>
+      a.id === "a-rent" ? { ...a, xero_code: "400100", name: "Salary", used: false, shared: 3 } : a,
+    );
+    api({
+      "GET /api/me/company/accounts": () => json(accounts({ accounts: rows })),
+      "GET /api/me/company/contacts": () => json(contacts()),
+    });
+    show();
+    await loaded();
+    const chart = card("Chart of accounts");
+    expect(await chart.findByText("400100 - Salary")).toBeInTheDocument();
+    expect(chart.queryByRole("button", { name: "Edit 400100 - Salary" })).toBeNull();
+    expect(chart.queryByRole("button", { name: "Delete 400100 - Salary" })).toBeNull();
+    expect(chart.getByRole("button", { name: "Edit 477 - Wages" })).toBeInTheDocument();
   });
 
   it("an account gone from Xero says so and links to its one-account matching", async () => {

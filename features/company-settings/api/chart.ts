@@ -12,7 +12,8 @@ export type Rights = { add: boolean; edit: boolean; delete: boolean };
 
 export type Account = {
   id: string;
-  /** Minty's code (the user, 2026-11-24: Minty Code + Xero Code). */
+  /** Minty's code (the user, 2026-11-24: Minty Code + Xero Code) - shown only while the account has no
+   * Xero code (2026-12-10: the most recent code shows); still searched. */
   code: string;
   /** Xero's code once the account is linked to Xero; empty otherwise. */
   xero_code?: string;
@@ -25,6 +26,9 @@ export type Account = {
   /** Where it came from: `template` is a copy of Minty's ("Comes with Minty"), `user`, `xero`. */
   source: string;
   in_xero: boolean;
+  /** How many accounts the row stands for: several on one Xero account are one read-only row
+   * (owner, 2026-12-10). */
+  shared?: number;
   used: boolean;
   /** A used row's sentence - what uses it (the user, 2026-11-27); null when nothing does. */
   used_note?: string | null;

@@ -393,6 +393,43 @@ describe("Matching a company's accounts to Xero", () => {
     expect(held).toBeDisabled();
   });
 
+  it("accounts sharing a Xero account are one row; its pick moves them all (owner, 2026-12-10)", async () => {
+    const page = matchingPage({
+      groups: [
+        {
+          key: "running",
+          title: "Running the business",
+          rows: [
+            row("a-ft", "477", "Wages and Salaries", {
+              account_ids: ["a-ft", "a-pt"],
+              pick: { xero_account_id: "x-wages", auto: true },
+            }),
+            row("a-rent", "469", "Rent", { pick: { xero_account_id: "x-rent", auto: true } }),
+          ],
+        },
+      ],
+      matched: 2,
+      total: 2,
+      blocking: 0,
+    });
+    const picks: unknown[] = [];
+    api({
+      "GET /api/me/company/xero/matching": () => json(page),
+      "PATCH /api/me/company/xero/matching": (_url, init) => {
+        picks.push(JSON.parse(String(init.body)));
+        return json(page);
+      },
+    });
+    wrap(<MatchingScreen company={COMPANY} />);
+    expect(await screen.findByText("2 of 2 matched")).toBeInTheDocument();
+    const wages = screen.getAllByRole("combobox", {
+      name: /Xero account for 477 Wages and Salaries/,
+    });
+    expect(wages).toHaveLength(1);
+    await userEvent.selectOptions(wages[0], "x-lic");
+    await waitFor(() => expect(picks).toEqual([{ account_id: "a-ft", xero_account_id: "x-lic" }]));
+  });
+
   it("a picked row stays where the person is working until the page is read again", async () => {
     const afterPick = matchingPage({
       groups: [
@@ -440,7 +477,7 @@ describe("Matching a company's accounts to Xero", () => {
             groups: [
               {
                 key: "cash",
-                title: "Cash & bank",
+                title: "Bank",
                 rows: [row("a-pc", "Petty Cash", "Petty Cash", { kind: "bank", type: "bank" })],
               },
               {
@@ -481,8 +518,8 @@ describe("Matching a company's accounts to Xero", () => {
     expect(screen.queryByText(MATCH_COPY.stepAccounts)).toBeNull();
     await userEvent.click(await screen.findByRole("button", { name: "Finish" }));
     const confirm = screen.getByRole("dialog", { name: MATCH_COPY.confirmTitle });
-    expect(within(confirm).getByText(/its Minty code stays/)).toBeInTheDocument();
-    expect(within(confirm).getByText(/can't be undone/)).toBeInTheDocument();
+    expect(within(confirm).getByText(MATCH_COPY.confirmBody)).toBeInTheDocument();
+    expect(within(confirm).getByText(/cannot be undone/)).toBeInTheDocument();
     await userEvent.click(within(confirm).getByRole("button", { name: "Finish" }));
     await waitFor(() =>
       expect(router.push).toHaveBeenCalledWith(expect.stringMatching(/\/settings\/integration$/)),

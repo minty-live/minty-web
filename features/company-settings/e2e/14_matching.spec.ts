@@ -36,7 +36,7 @@ const ROWS = [
     code: "1000",
     name: "Petty Cash",
     kind: "bank",
-    group: "Cash & bank",
+    group: "Bank",
     key: "cash_bank",
   },
   {
@@ -109,7 +109,7 @@ async function arrive(page: Page, guesses: Record<string, Pick> = {}): Promise<S
         ? [{ key: "unmatched", title: "Not matched yet", rows: unmatched }]
         : []),
       ...[
-        ["cash_bank", "Cash & bank"],
+        ["cash_bank", "Bank"],
         ["running", "Running the business"],
       ]
         .map(([key, title]) => ({ key, title, rows: rows.filter((r) => r.pick && r.key === key) }))
@@ -252,7 +252,9 @@ for (const width of [360, 768, 1440]) {
 
     await page.getByRole("button", { name: "Finish" }).click();
     const confirm = page.getByRole("dialog", { name: "Finish matching?" });
-    await expect(confirm).toContainText("its Minty code stays");
+    await expect(confirm).toBeVisible();
+    await page.screenshot({ path: `test-results/14_matching_confirm_${width}.png` });
+    await expect(confirm).toContainText("Each account will now take Xero's code and name.");
     expect(await overflow(page)).toBeLessThanOrEqual(0);
     await confirm.getByRole("button", { name: "Finish" }).click();
     await expect.poll(() => sent.some((s) => s.path === "/xero/matching/finish")).toBe(true);
