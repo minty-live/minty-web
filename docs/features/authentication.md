@@ -30,6 +30,13 @@ account comes back as `/login?xero_signup=<key>` (a secret, cleared from the add
 page into the sign-up: Xero's names, its address fixed, the Terms, then **Create account**
 (`createXeroAccount`, no code), which follows accounts-api's hand-off. Cancel drops it
 (`cancelXeroSignup`). Detail: accounts-api's `docs/features/authentication.md` §2.2.
+**"You already have an account" (2026-12-10):** sign-up is for a new address only. `/signup` asks
+in sign-up mode (`mode: "signup"` on request-code and verify-code; an invitation sends no mode),
+and an address that has an account (its `email`, `xero_email` or `username`) is refused before a
+code is sent: 409 with `action: "login"` (`isAlreadySignedUp`). After Agree, the terms popup closes
+and `ConfirmDialog` asks with the address: **Log in** goes to `/login?email=` (+ `next`), Cancel
+stays on the sign-up with the form kept. Nothing is handed to `/login/confirm`. A Xero sign-up whose
+address got an account in the meantime gets the same question.
 Flask's flashes from the way here arrive signed in `?flash=` and are read back from
 `GET /auth/notices`, shown as toasts. **Sign-up's terms popup (the T&C rework, 2026-12-03):** the
 form asks for the name and email only; Continue opens `features/auth/components/SignUpTermsPopup`

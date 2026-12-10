@@ -83,7 +83,23 @@ describe("ConfirmScreen", () => {
     );
     const body = JSON.parse(String(fetchMock.mock.calls[0][1]?.body));
     expect(body).toMatchObject({ email: "jane@example.com", code: "123456", next: "/entities" });
+    expect(body).not.toHaveProperty("mode"); // a log-in
     expect(readConfirmContext()).toBeNull();
+  });
+
+  it("a sign-up's code is checked in sign-up mode", async () => {
+    saveConfirmContext({ ...CONTEXT, login: false, firstName: "Jane", lastName: "Doe" });
+    fetchMock.mockResolvedValue(
+      json({ status: "success", redirect_url: `${env.ACCOUNTS_API_URL}/auth/email/handoff?h=x` }),
+    );
+    render(<ConfirmScreen />);
+
+    await typeCode("123456");
+    await userEvent.click(await screen.findByRole("button", { name: CONFIRM_COPY.verify }));
+
+    await waitFor(() => expect(navigate).toHaveBeenCalled());
+    const body = JSON.parse(String(fetchMock.mock.calls[0][1]?.body));
+    expect(body).toMatchObject({ email: "jane@example.com", mode: "signup", first_name: "Jane" });
   });
 
   it("refuses a hand-off that is not Flask's, and says so", async () => {

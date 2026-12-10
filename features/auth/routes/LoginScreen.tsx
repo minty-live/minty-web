@@ -35,6 +35,7 @@ import { SessionExpiredDialog } from "@minty/shared/ui";
 import {
   cancelXeroSignup,
   createXeroAccount,
+  isAlreadySignedUp,
   isNotSignedUp,
   requestCode,
   inviteOwesTerms,
@@ -76,6 +77,8 @@ export const LOGIN_COPY = {
   continue: "Continue",
   notSignedUpTitle: "You haven't signed up yet",
   notSignedUpBody: "Click Continue to start sign-up.",
+  alreadySignedUpTitle: "You already have an account",
+  alreadySignedUpBody: "Log in with this email instead.",
   xeroLead: "Signing up with your Xero login.",
   creating: "Creating your account…",
 } as const;
@@ -109,6 +112,8 @@ export function LoginScreen({ arrival }: { arrival: Arrival }) {
   const signup = arrival.mode === "signup" || xero !== null;
   // "You haven't signed up yet" - for the address typed, or for the held Xero login.
   const [ask, setAsk] = useState<{ email: string; xero?: XeroSignup } | null>(null);
+  // "You already have an account" - sign-up for an address that has one (2026-12-10).
+  const [haveAccount, setHaveAccount] = useState<string | null>(null);
   const [email, setEmail] = useState(arrival.email);
   const emailInput = useEmailInput(setEmail);
   const [firstName, setFirstName] = useState(arrival.firstName);
@@ -167,6 +172,14 @@ export function LoginScreen({ arrival }: { arrival: Arrival }) {
     setAsk(null);
   };
 
+  const goToLogin = () => {
+    if (haveAccount === null) return;
+    const query = new URLSearchParams({ email: haveAccount });
+    if (arrival.next) query.set("next", arrival.next);
+    setHaveAccount(null);
+    router.push(`${AUTH_PATHS.login}?${query.toString()}`);
+  };
+
   const emailLocked = (invited && Boolean(arrival.email)) || xero !== null;
   const namesValid = !signup || (firstName.trim() !== "" && lastName.trim() !== "");
   const canSend = isEmail(email) && namesValid && !sending;
@@ -202,7 +215,11 @@ export function LoginScreen({ arrival }: { arrival: Arrival }) {
           }),
         );
       } catch (err) {
-        failed(err);
+        if (isAlreadySignedUp(err)) {
+          setSending(false);
+          setPopupOpen(false);
+          setHaveAccount(xero.email);
+        } else failed(err);
       }
       return;
     }
@@ -213,6 +230,10 @@ export function LoginScreen({ arrival }: { arrival: Arrival }) {
       if (login && isNotSignedUp(err)) {
         setSending(false);
         setAsk({ email });
+      } else if (!login && isAlreadySignedUp(err)) {
+        setSending(false);
+        setPopupOpen(false);
+        setHaveAccount(email);
       } else failed(err);
       return;
     }
@@ -402,6 +423,20 @@ export function LoginScreen({ arrival }: { arrival: Arrival }) {
           onBack={cancelSignup}
         >
           <p>{LOGIN_COPY.notSignedUpBody}</p>
+        </ConfirmDialog>
+      ) : null}
+      {haveAccount !== null ? (
+        <ConfirmDialog
+          title={LOGIN_COPY.alreadySignedUpTitle}
+          image="surprised"
+          lead={<span className="text-text-link">{haveAccount}</span>}
+          busy={false}
+          confirmLabel="Log in"
+          backLabel="Cancel"
+          onConfirm={goToLogin}
+          onBack={() => setHaveAccount(null)}
+        >
+          <p>{LOGIN_COPY.alreadySignedUpBody}</p>
         </ConfirmDialog>
       ) : null}
       <SessionExpiredDialog open={expiredOpen} onOk={() => setExpiredOpen(false)} />

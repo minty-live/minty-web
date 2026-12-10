@@ -323,8 +323,10 @@ describe("LoginScreen", () => {
     await agreeInPopup("Agree and send code");
 
     await waitFor(() => expect(push).toHaveBeenCalledWith("/login/confirm"));
-    // sign-up asks without log-in mode: the address is new
-    expect(calls("/auth/email/request-code")).toEqual([{ email: "jane@example.com" }]);
+    // sign-up asks in sign-up mode: accounts-api refuses an address that has an account
+    expect(calls("/auth/email/request-code")).toEqual([
+      { email: "jane@example.com", mode: "signup" },
+    ]);
     expect(readConfirmContext()).toMatchObject({
       login: false,
       firstName: "Jane",
@@ -334,6 +336,58 @@ describe("LoginScreen", () => {
       privacyVersion: "beta-1",
       marketing: false,
     });
+  });
+
+  const ALREADY = "You already have an account. Log in instead.";
+
+  it("sign-up for an address that has an account says so: Log in opens it with the address", async () => {
+    flask({
+      "/legal/current": () => json(TERMS_LIVE),
+      "/api/legal/terms/beta-1": () => json(TERMS_DOC),
+      "/api/legal/privacy/beta-1": () => json(PRIVACY_DOC),
+      "/auth/email/request-code": () =>
+        json({ status: "error", message: ALREADY, action: "login" }, 409),
+    });
+    show("next=%2Fentities", { signup: true });
+
+    await userEvent.type(screen.getByLabelText(/^First name\s*\*?$/), "Jane");
+    await userEvent.type(screen.getByLabelText(/^Last name\s*\*?$/), "Doe");
+    await userEvent.type(screen.getByLabelText(/^Email\s*\*?$/), "jane@example.com");
+    await userEvent.click(screen.getByRole("button", { name: LOGIN_COPY.continue }));
+    await agreeInPopup("Agree and send code");
+
+    const dialog = await screen.findByRole("dialog", { name: LOGIN_COPY.alreadySignedUpTitle });
+    expect(dialog).toHaveTextContent("jane@example.com");
+    expect(dialog).toHaveTextContent(LOGIN_COPY.alreadySignedUpBody);
+    expect(screen.queryByRole("dialog", { name: /Before we send your code/ })).toBeNull();
+    expect(screen.queryByRole("alert")).toBeNull(); // asked, not refused
+    expect(readConfirmContext()).toBeNull(); // nothing handed to the code page
+    await userEvent.click(screen.getByRole("button", { name: "Log in" }));
+    expect(push).toHaveBeenCalledWith("/login?email=jane%40example.com&next=%2Fentities");
+  });
+
+  it("Cancel on 'you already have an account' stays on sign-up with the form kept", async () => {
+    flask({
+      "/legal/current": () => json(TERMS_LIVE),
+      "/api/legal/terms/beta-1": () => json(TERMS_DOC),
+      "/api/legal/privacy/beta-1": () => json(PRIVACY_DOC),
+      "/auth/email/request-code": () =>
+        json({ status: "error", message: ALREADY, action: "login" }, 409),
+    });
+    show("", { signup: true });
+
+    await userEvent.type(screen.getByLabelText(/^First name\s*\*?$/), "Jane");
+    await userEvent.type(screen.getByLabelText(/^Last name\s*\*?$/), "Doe");
+    await userEvent.type(screen.getByLabelText(/^Email\s*\*?$/), "jane@example.com");
+    await userEvent.click(screen.getByRole("button", { name: LOGIN_COPY.continue }));
+    await agreeInPopup("Agree and send code");
+    await screen.findByRole("dialog", { name: LOGIN_COPY.alreadySignedUpTitle });
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.getByLabelText(/^Email\s*\*?$/)).toHaveValue("jane@example.com");
+    expect(screen.getByRole("button", { name: LOGIN_COPY.continue })).toBeEnabled();
+    expect(push).not.toHaveBeenCalled();
   });
 
   it("an invitation fixes the address, and skips the Terms when Flask says they were agreed", async () => {

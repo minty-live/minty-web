@@ -59,8 +59,9 @@ const post = (path: string, json: unknown) =>
 /**
  * Email a six-digit code. `login` asks accounts-api to refuse an address with no account before
  * anything is sent: 404 with `action: "signup"` (`isNotSignedUp`), which the page turns into a
- * question - Continue opens the sign-up with the address. Sign-up and an invitation may name a
- * new address.
+ * question - Continue opens the sign-up with the address. Sign-up (`mode: "signup"`) is for a new
+ * address only: one that has an account is refused, 409 with `action: "login"`
+ * (`isAlreadySignedUp`), and the page offers the log-in instead. An invitation may name either.
  * The invite rides along so Flask refuses an address the invitation was not sent to - before a
  * code goes to an inbox that cannot use it.
  */
@@ -71,9 +72,15 @@ export async function requestCode(args: {
 }): Promise<void> {
   await post("/auth/email/request-code", {
     email: args.email,
-    ...(args.login ? { mode: "login" } : {}),
+    ...signInMode(args),
     ...(args.invite ? { invite: args.invite } : {}),
   });
+}
+
+/** The mode accounts-api checks the address against; an invitation has none (it is its own check). */
+function signInMode(args: { login: boolean; invite?: string }): { mode?: "login" | "signup" } {
+  if (args.login) return { mode: "login" };
+  return args.invite ? {} : { mode: "signup" };
 }
 
 /**
@@ -85,6 +92,7 @@ export async function verifyCode(context: ConfirmContext, code: string): Promise
   const answer = await post("/auth/email/verify-code", {
     email: context.email,
     code,
+    ...(context.login ? {} : signInMode(context)),
     invite: context.invite,
     first_name: context.firstName,
     last_name: context.lastName,
@@ -103,6 +111,15 @@ export function isNotSignedUp(err: unknown): err is ApiError {
     err instanceof ApiError &&
     err.status === 404 &&
     (err.body as FlaskAnswer | undefined)?.action === "signup"
+  );
+}
+
+/** The sign-up refusal for an address that has an account - asked about (log in?), not an error. */
+export function isAlreadySignedUp(err: unknown): err is ApiError {
+  return (
+    err instanceof ApiError &&
+    err.status === 409 &&
+    (err.body as FlaskAnswer | undefined)?.action === "login"
   );
 }
 
