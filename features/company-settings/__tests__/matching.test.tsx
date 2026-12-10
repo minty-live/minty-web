@@ -1,7 +1,8 @@
 // Matching a company's accounts to Xero (Settings Phase 2, 2026-11-11; Figma 353:999 SET-1b,
 // frames 3, 3b, 4; the user's rules of 2026-11-24): the Integration card asks first for a company with
 // its own accounts and shows "Matching isn't finished" while it is pending. On the page every account
-// needs its own Xero account (one another account has is shown, never picked), the ones still to match
+// needs a Xero account (one another account has may be picked too, a bank account excepted - owner,
+// 2026-12-09), the ones still to match
 // come first and stay put while picked, the contacts step comes before Finish, and Finish confirms and
 // connects.
 
@@ -92,10 +93,24 @@ const NO_CONTACTS: MatchContacts = {
 };
 
 const OPTIONS = [
-  { id: "x-rent", code: "469", name: "Rent", kind: "expense", held_by: "Rent" },
-  { id: "x-wages", code: "477", name: "Wages and Salaries", kind: "expense", held_by: null },
-  { id: "x-lic", code: "485", name: "Subscriptions", kind: "expense", held_by: null },
-  { id: "x-bank", code: "090", name: "Petty Cash", kind: "bank", held_by: null },
+  { id: "x-rent", code: "469", name: "Rent", kind: "expense", held_by: "Rent", shareable: true },
+  {
+    id: "x-wages",
+    code: "477",
+    name: "Wages and Salaries",
+    kind: "expense",
+    held_by: null,
+    shareable: true,
+  },
+  {
+    id: "x-lic",
+    code: "485",
+    name: "Subscriptions",
+    kind: "expense",
+    held_by: null,
+    shareable: true,
+  },
+  { id: "x-bank", code: "090", name: "Petty Cash", kind: "bank", held_by: null, shareable: false },
 ];
 
 function matchingPage(over: Partial<MatchingPage> = {}): MatchingPage {
@@ -331,16 +346,51 @@ describe("Matching a company's accounts to Xero", () => {
     expect(screen.queryByText(MATCH_COPY.guessed(2))).toBeNull();
   });
 
-  it("a Xero account another account has is shown, never picked (one Minty account each, 2026-11-24)", async () => {
+  it("a Xero account another account has may be picked too, named (owner, 2026-12-09)", async () => {
     api({ "GET /api/me/company/xero/matching": () => json(matchingPage()) });
     wrap(<MatchingScreen company={COMPANY} />);
     const select = await screen.findByRole("combobox", { name: /Xero account for 6999 Licences/ });
-    const held = within(select).getByRole("option", { name: "469 · Rent - matched to Rent" });
-    expect(held).toBeDisabled();
+    const shared = within(select).getByRole("option", {
+      name: "469 · Rent - also matched to Rent",
+    });
+    expect(shared).toBeEnabled();
     expect(within(select).getByRole("option", { name: "485 · Subscriptions" })).toBeEnabled();
     // its own account's row offers it as its pick
     const rent = screen.getByRole("combobox", { name: /Xero account for 469 Rent/ });
     expect(within(rent).getByRole("option", { name: "469 · Rent" })).toBeEnabled();
+  });
+
+  it("a Xero bank account another account has is shown, never picked (bank is 1 to 1)", async () => {
+    const page = matchingPage({
+      groups: [
+        {
+          key: "unmatched",
+          title: "Not matched yet",
+          rows: [row("a-hsbc", "1001", "HSBC", { type: "bank", kind: "bank" })],
+        },
+        {
+          key: "bank",
+          title: "Bank",
+          rows: [
+            row("a-pc", "1000", "Petty Cash", {
+              type: "bank",
+              kind: "bank",
+              pick: { xero_account_id: "x-bank", auto: false },
+            }),
+          ],
+        },
+      ],
+      options: OPTIONS.map((o) =>
+        o.id === "x-bank" ? { ...o, held_by: "Petty Cash", shareable: false } : o,
+      ),
+    });
+    api({ "GET /api/me/company/xero/matching": () => json(page) });
+    wrap(<MatchingScreen company={COMPANY} />);
+    const select = await screen.findByRole("combobox", { name: /Xero account for 1001 HSBC/ });
+    const held = within(select).getByRole("option", {
+      name: "090 · Petty Cash - matched to Petty Cash",
+    });
+    expect(held).toBeDisabled();
   });
 
   it("a picked row stays where the person is working until the page is read again", async () => {
@@ -824,6 +874,19 @@ describe("Phase 3: a new organisation, new accounts, changing the matches (owner
     await userEvent.click(screen.getByRole("button", { name: "Finish" }));
     const confirm = screen.getByRole("dialog", { name: MATCH_COPY.confirmTitle });
     expect(within(confirm).getByText(MATCH_COPY.confirmNewOrg("Olive Ltd"))).toBeInTheDocument();
+  });
+  it("Xero's chart replaced while disconnected opens the matching with its own words", async () => {
+    api({
+      "GET /api/me/company/xero/matching": () => json({ ...MATCHED, reason: "chart_replaced" }),
+    });
+    wrap(<MatchingScreen company={COMPANY} />);
+    expect(
+      await screen.findByRole("heading", { name: MATCH_COPY.chartReplacedTitle }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(MATCH_COPY.chartReplacedLead)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Finish" }));
+    const confirm = screen.getByRole("dialog", { name: MATCH_COPY.confirmTitle });
+    expect(within(confirm).getByText(MATCH_COPY.confirmChange)).toBeInTheDocument();
   });
 });
 

@@ -205,8 +205,10 @@ The page (frame 3, under "Connect to Xero") has two steps (the user, 2026-11-24)
 
 **Accounts.**
 
-- **Every account needs its own Xero account**: used or not (nothing is archived any more), and never
-  one another account has (accounts are never merged).
+- **Every account needs a Xero account**: used or not (nothing is archived any more). Several accounts
+  may share one Xero account, each taking Xero's name and keeping its own Minty code and history
+  (owner, 2026-12-09; was one each since 2026-11-24) - but a Xero bank account takes one account only.
+  Accounts are never merged.
 - The progress: "N of M matched", "K to go", a bar, and "K accounts still need a Xero account before
   you can go on." or "Every account has its Xero account."
 - **The accounts still to match come first**, under "Not matched yet", each with its own group under
@@ -216,8 +218,9 @@ The page (frame 3, under "Connect to Xero") has two steps (the user, 2026-11-24)
   orange select until matched, a same-code other-type conflict under the name, and a tick once
   matched.
 - **Its Xero account** is a native select of the accounts that fit (a bank only a bank, else the same
-  class; "Choose a Xero account"). A Xero account another account has is listed but disabled -
-  "<code> · <name> - matched to <account>". **Every row starts filled** (the user, 2026-11-25): a
+  class; "Choose a Xero account"). A Xero account other accounts have is listed and may be picked
+  too - "<code> · <name> - also matched to <accounts>" (the API's `held_by`); a bank account another
+  account has (`shareable: false`) is disabled - "<code> · <name> - matched to <account>". **Every row starts filled** (the user, 2026-11-25): a
   same code and type, an account's own link, else Minty's closest Xero account by name (the API's
   `pick.guess`). A guessed row keeps the orange select, shows no tick, and says in orange "Filled in
   by Minty. Check it's right." (no button to accept it - the user, 2026-11-25); choosing an account,
@@ -230,8 +233,8 @@ The page (frame 3, under "Connect to Xero") has two steps (the user, 2026-11-24)
   (44px on a phone, 36px for a pointer).
 - **Picks**: each saves at once (`PATCH /api/me/company/xero/matching`), so the page can be finished
   later. Petty cash and the bank can't share a Xero account (refused with its sentence).
-- **Refresh from Xero** pulls an account made there meanwhile ("Nothing in Xero fits? Each Minty account
-  needs its own Xero account: add the missing one in Xero, then Refresh from Xero pulls it in."). Opening
+- **Refresh from Xero** pulls an account made there meanwhile ("Nothing in Xero fits? Add the missing
+  account in Xero, then Refresh from Xero pulls it in."). Opening
   the page does the same for someone who may edit (`{"throttle": true}`: at most every 2 minutes;
   production, 2026-11-23 - banks made in Xero after the connect never showed). The contacts step has
   the same button (2026-12-09: "Not in the list? Add the contact in Xero, then Refresh from Xero pulls
@@ -281,11 +284,15 @@ finish reconnecting." (`new_accounts` - the page then shows every account, the o
 in and the new ones first: "Match your accounts again"; a row changed while Xero was off says "Changed while
 Xero was off. Once you finish, Xero's name and type are kept." - "Xero's name is kept." on a contact - and
 the lead warns that anything deleted or archived meanwhile is still in Xero, so it comes back; the user,
-2026-11-27), or **Changing your matches** with **Continue changing** (`change`; publishing goes
+2026-11-27), "Xero's chart of accounts changed while you were disconnected. Match your accounts to finish
+reconnecting." (`chart_replaced`, owner 2026-12-09: the same organisation, but Xero no longer has an
+account Minty's accounts were matched to - the page: "Match your accounts to Xero's new chart" / "Xero's
+chart of accounts changed while this entity was disconnected. Match each account to one in the new chart.
+Records already in Xero stay as they are."), or **Changing your matches** with **Continue changing** (`change`; publishing goes
 on). A connected company's card offers **Change matches** (`XERO_SETTINGS_UPDATE`): it starts the
 change (`POST .../xero/matching/change`) and opens the same page, every account on its current Xero
 account, with **Cancel** beside Finish. The page's heading, lead and Finish confirm follow the reason:
-"Only records published from now on use the new matches" (`change`, `new_accounts`), "Only records
+"Only records published from now on use the new matches" (`change`, `new_accounts`, `chart_replaced`), "Only records
 from today go to <organisation>. Older records stay with your previous Xero organisation." (`new_org`).
 Tests: `features/company-settings/__tests__/matching.test.tsx`.
 

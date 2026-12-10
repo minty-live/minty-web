@@ -10,8 +10,8 @@
  * - Accounts: every account is a row with a Xero account to pick (same code and type was picked for
  *   it; on a reconnect the ones already linked come picked; every other row starts on Minty's closest
  *   match by name - the user, 2026-11-25 - marked in orange for the person to check or change). Every
- *   account needs its own Xero account - used or not, and never one another account has - so the
- *   ones still to match come first. Each pick saves at once, so the page can be left and finished
+ *   account needs a Xero account - used or not; several may share one (owner, 2026-12-09), but a
+ *   Xero bank account takes one account only - so the ones still to match come first. Each pick saves at once, so the page can be left and finished
  *   later.
  * - Contacts (when there are any to ask): each supplier takes its Xero contact (the one of its name
  *   is picked for it) or stays new in Xero, and each daily-closing contact still empty takes a Xero
@@ -54,7 +54,7 @@ import { generalPath, integrationPath } from "@/features/company-settings/lib/pa
 
 export const MATCH_COPY = {
   title: "Match your accounts to Xero",
-  lead: "Every Minty account needs its own Xero account. We've filled each one in with its closest Xero account. Check them, and change any that's wrong.",
+  lead: "Match each Minty account to a Xero account. Several can share one Xero account, but a bank account takes only one. We've filled each one in with its closest Xero account. Check them, and change any that's wrong.",
   matched: (n: number, total: number) => `${n} of ${total} matched`,
   toGo: (n: number) => `${n} to go`,
   blocking: (n: number) =>
@@ -70,10 +70,11 @@ export const MATCH_COPY = {
   allAccounts: "All accounts",
   matchedRow: "Matched",
   heldBy: (name: string) => `matched to ${name}`,
+  alsoHeldBy: (names: string) => `also matched to ${names}`,
   conflict: (code: string, name: string) =>
     `Xero's ${code} is ${name}, a different type - choose the account to use.`,
   nothingFits:
-    "Nothing in Xero fits? Each Minty account needs its own Xero account: add the missing one in Xero, then Refresh from Xero pulls it in.",
+    "Nothing in Xero fits? Add the missing account in Xero, then Refresh from Xero pulls it in.",
   refresh: "Refresh from Xero",
   contactsNothingFits:
     "Not in the list? Add the contact in Xero, then Refresh from Xero pulls it in.",
@@ -96,6 +97,9 @@ export const MATCH_COPY = {
   newOrgTitle: "Match your accounts to your new Xero organisation",
   newOrgLead:
     "This entity now connects to a different Xero organisation. Tell us where each account should post there.",
+  chartReplacedTitle: "Match your accounts to Xero's new chart",
+  chartReplacedLead:
+    "Xero's chart of accounts changed while this entity was disconnected. Match each account to one in the new chart. Records already in Xero stay as they are.",
   newAccountsTitle: "Match your accounts again",
   newAccountsLead:
     "Some accounts or contacts were added or changed while Xero was disconnected. The ones already matched are filled in, and we've filled in the closest Xero account for each new one. Anything you deleted or archived meanwhile is still in Xero, so it comes back. Archive it in Xero to keep it out.",
@@ -199,13 +203,15 @@ function Row({
   const code = shownCode(row.code, row.name);
   const label = `${code ? `${code} ` : ""}${row.name}`;
   const note = row.conflict ? MATCH_COPY.conflict(row.conflict.code, row.conflict.name) : null;
-  // One Minty account per Xero account (the user, 2026-11-24): one another account has is shown,
-  // never picked.
+  // Several accounts may share one Xero account (owner, 2026-12-09): one another account has is
+  // named and may be picked too - except a bank account, which takes one account only.
   const option = (o: MatchOption) => {
     const held = o.held_by && o.id !== picked ? o.held_by : null;
+    const locked = Boolean(held) && o.shareable === false;
+    const note = held ? (locked ? MATCH_COPY.heldBy(held) : MATCH_COPY.alsoHeldBy(held)) : null;
     return (
-      <option key={o.id} value={o.id} disabled={Boolean(held)}>
-        {held ? `${optionLabel(o)} - ${MATCH_COPY.heldBy(held)}` : optionLabel(o)}
+      <option key={o.id} value={o.id} disabled={locked}>
+        {note ? `${optionLabel(o)} - ${note}` : optionLabel(o)}
       </option>
     );
   };
@@ -575,11 +581,13 @@ function FullMatching({ company }: { company: { id: string; name: string } }) {
       ? [MATCH_COPY.changeTitle, MATCH_COPY.changeLead]
       : reason === "new_org"
         ? [MATCH_COPY.newOrgTitle, MATCH_COPY.newOrgLead]
-        : reason === "new_accounts"
-          ? [MATCH_COPY.newAccountsTitle, MATCH_COPY.newAccountsLead]
-          : [MATCH_COPY.title, MATCH_COPY.lead];
+        : reason === "chart_replaced"
+          ? [MATCH_COPY.chartReplacedTitle, MATCH_COPY.chartReplacedLead]
+          : reason === "new_accounts"
+            ? [MATCH_COPY.newAccountsTitle, MATCH_COPY.newAccountsLead]
+            : [MATCH_COPY.title, MATCH_COPY.lead];
   const confirmBody =
-    reason === "change" || reason === "new_accounts"
+    reason === "change" || reason === "new_accounts" || reason === "chart_replaced"
       ? MATCH_COPY.confirmChange
       : reason === "new_org"
         ? MATCH_COPY.confirmNewOrg(page.organisation)
@@ -956,8 +964,9 @@ function Frame({ back, children }: { back: string; children: React.ReactNode }) 
 /**
  * One account mapped again (the owner's decisions doc A3, 2026-11-19): its Xero account was archived
  * or removed, so the person picks the one to use - the matching page's own row, the account's
- * kind only. Only that account's link changes: no records move. A Xero account another account
- * already has is refused - accounts are never merged (the user, 2026-11-24) - and named.
+ * kind only. Only that account's link changes: no records move. Several accounts may share one
+ * Xero account (owner, 2026-12-09), but a Xero bank account another account has is refused (409),
+ * and named. Accounts are never merged (the user, 2026-11-24).
  */
 function OneAccount({
   company,

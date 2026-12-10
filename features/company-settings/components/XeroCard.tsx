@@ -59,6 +59,8 @@ export const XERO_COPY = {
   matchingTitle: "Matching isn't finished",
   matchingLine: "Your accounts stay in Minty until you finish matching them to Xero.",
   newOrgLine: "Your new Xero organisation needs your accounts matched.",
+  chartReplacedLine:
+    "Xero's chart of accounts changed while you were disconnected. Match your accounts to finish reconnecting.",
   newAccountsLine:
     "Some accounts or contacts were added or changed while Xero was disconnected. Match them to finish reconnecting.",
   changeTitle: "Changing your matches",
@@ -125,9 +127,11 @@ export function XeroCard({
             XERO_COPY.matchingTitle,
             reason === "new_org"
               ? XERO_COPY.newOrgLine
-              : reason === "new_accounts"
-                ? XERO_COPY.newAccountsLine
-                : XERO_COPY.matchingLine,
+              : reason === "chart_replaced"
+                ? XERO_COPY.chartReplacedLine
+                : reason === "new_accounts"
+                  ? XERO_COPY.newAccountsLine
+                  : XERO_COPY.matchingLine,
           ]
       : state === "connected"
         ? [XERO_COPY.connectedTitle, XERO_COPY.connectedLine(org)]

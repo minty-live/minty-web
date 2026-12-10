@@ -198,7 +198,8 @@ export function disconnectXero(entityId: string): Promise<IntegrationPage> {
 /** Why a matching is open (Phase 3, 2026-11-12; `entities.xero_matching`): a first connect, accounts
  * or contacts added or changed while disconnected (`new_accounts`; the user, 2026-11-27), a new
  * organisation, or changing the matches. */
-export type MatchReason = "first" | "new_accounts" | "new_org" | "change";
+/** `chart_replaced` (owner, 2026-12-09): the same organisation, but Xero's chart changed while disconnected. */
+export type MatchReason = "first" | "new_accounts" | "new_org" | "change" | "chart_replaced";
 
 export type MatchRow = {
   account_id: string;
@@ -222,13 +223,15 @@ export type MatchRow = {
   changed_offline?: boolean;
 };
 
-/** `held_by`: the account that has this Xero account - one Minty account each (2026-11-24). */
+/** `held_by`: the accounts that have this Xero account, by name. Several may share one (owner,
+ * 2026-12-09); `shareable` is false for a bank account, which takes one account only. */
 export type MatchOption = {
   id: string;
   code: string;
   name: string;
   kind: string | null;
   held_by?: string | null;
+  shareable?: boolean;
 };
 
 export type PettyCashContact = "cash_sale" | "director" | "discrepancy";

@@ -1,6 +1,6 @@
 // Match your accounts to Xero (`/entity/<shortid>/<name>/settings/integration/match`; the user's rules
-// of 2026-11-24) over a STUBBED accounts-api, on a phone first: every account needs its own Xero account
-// (one another account has is shown, never picked), the ones still to match come first and stay put while
+// of 2026-11-24) over a STUBBED accounts-api, on a phone first: every account needs a Xero account
+// (one another account has is named and may be picked too - owner, 2026-12-09), the ones still to match come first and stay put while
 // picked, Next goes on to the contacts step - a supplier new in Xero, a daily-closing contact picked from
 // the searchable list - and Finish confirms and connects. Nothing wider than the screen at 360 / 768 /
 // 1440, the contact list open included.
@@ -26,7 +26,7 @@ type Answer = { xero_contact_id: string | null; auto: boolean; new: boolean } | 
 
 const OPTIONS = [
   { id: "x-pc", code: "090", name: "Petty Cash", kind: "bank" },
-  { id: "x-rent", code: "469", name: "Rent", kind: "expense" },
+  { id: "x-rent", code: "469", name: "Rent", kind: "expense", shareable: true },
   { id: "x-wages", code: "477", name: "Wages and Salaries", kind: "expense" },
   { id: "x-lic", code: "485", name: "Subscriptions", kind: "expense" },
 ];
@@ -192,15 +192,15 @@ for (const width of [360, 768, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     const sent = await arrive(page);
 
-    // the ones still to match first; every row is required; one another account has can't be picked
+    // the ones still to match first; every row is required; one another account has is named, and
+    // may be picked too (owner, 2026-12-09; a bank account excepted)
     const unmatched = page.getByRole("heading", { name: /^Not matched yet/ });
     await expect(unmatched).toBeVisible();
     const lic = page.getByRole("combobox", { name: /Xero account for 6999 Licences/ });
     await expect(lic).toHaveAttribute("aria-required", "true");
-    await expect(lic.getByRole("option", { name: "469 · Rent - matched to Rent" })).toHaveAttribute(
-      "disabled",
-      "",
-    );
+    await expect(
+      lic.getByRole("option", { name: "469 · Rent - also matched to Rent" }),
+    ).toBeEnabled();
     expect(await overflow(page)).toBeLessThanOrEqual(0);
     await page.screenshot({
       path: `test-results/14_matching_accounts_${width}.png`,
