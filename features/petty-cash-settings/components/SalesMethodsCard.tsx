@@ -20,6 +20,7 @@ import {
   catalogueOptions,
   kindFor,
   methodNameProblem,
+  noMethods,
   type CatalogueMethod,
   type MethodType,
   type SalesGroups,
@@ -91,7 +92,12 @@ export function SalesMethodsList({
   actions,
   groups,
   region = false,
-}: ListProps & { region?: boolean }) {
+  required = false,
+}: ListProps & {
+  region?: boolean;
+  /** Its sales account is ticked: an empty list says it needs one (the user, 2026-12-11). */
+  required?: boolean;
+}) {
   const kind = kindFor(type, groups);
   const canMove = permissions.reorder_sales_methods && methods.length > 1;
   const [renaming, setRenaming] = useState<string | null>(null);
@@ -162,8 +168,10 @@ export function SalesMethodsList({
   });
 
   let note: string | null = null;
+  const missing = required && permissions.view_sales_methods && !methods.length;
   if (!permissions.view_sales_methods)
     note = "You can't see the sales methods. Ask an Accountant or an Admin.";
+  else if (missing) note = noMethods(type);
   else if (!methods.length) note = `No ${kind.title.toLowerCase()} methods yet.`;
 
   const body = (
@@ -174,7 +182,10 @@ export function SalesMethodsList({
         </p>
       ) : null}
       {note ? (
-        <p className="text-sm text-set-mute" role="status">
+        <p
+          className={`text-sm ${missing ? "text-set-danger-ink" : "text-set-mute"}`}
+          role={missing ? "alert" : "status"}
+        >
           {note}
         </p>
       ) : null}

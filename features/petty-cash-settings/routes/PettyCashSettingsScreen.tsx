@@ -362,6 +362,7 @@ function SettingsBody({
       permissions={perms}
       busy={busy !== null}
       actions={held.actions}
+      required={held.required[type]}
     />
   );
   const methodsFor = (part: SalesPart, held: HeldLists) => {

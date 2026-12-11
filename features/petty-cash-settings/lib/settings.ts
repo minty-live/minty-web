@@ -104,6 +104,10 @@ export const SALES_ACCOUNT: Record<
   },
 };
 export const NO_SALES_ACCOUNT = "No sales account is ticked yet. Tick at least one to continue.";
+/** A ticked Electronic / Delivery account needs at least one method (the user, 2026-12-11); the
+ * API's sentence (minty-petty-cash-api `NO_METHODS`). */
+export const noMethods = (type: MethodType) =>
+  `Add at least one ${KIND[type].noun}, or untick ${SALES_ACCOUNT[type].name}.`;
 
 /**
  * How the methods are grouped (owner, 2026-11-11; the API's `sales_groups`, from the business type):

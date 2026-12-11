@@ -1220,6 +1220,53 @@ test.describe("petty cash settings", () => {
     }
   });
 
+  // the user, 2026-12-11: a ticked Electronic or Delivery account needs at least one method
+  test("a ticked account with no methods says it needs one; Save waits until one is added", async ({
+    page,
+  }) => {
+    const state = initialState({ parts: { cash: true, electronic: true, delivery: false } });
+    state.electronic = [];
+    state.delivery = [];
+    const sent = await stub(page, state);
+    await handoff(page, CREDS, SETTINGS);
+    const accounts = card(page, "Sales accounts and methods");
+    await expect(accounts.getByRole("region", { name: "Electronic", exact: true })).toBeVisible();
+    await accounts.getByRole("checkbox", { name: /Sales - Delivery/ }).click();
+    // SHOTS_DIR: the card at each width (before / after screenshots of a change)
+    for (const width of [360, 720, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      await expectNoHorizontalScroll(page);
+      if (process.env.SHOTS_DIR)
+        await accounts.screenshot({
+          path: `${process.env.SHOTS_DIR}/${width}/sales-accounts-no-methods.png`,
+        });
+    }
+    const save = accounts.getByRole("button", { name: "Save changes" });
+    await expect(
+      card(page, "Electronic").getByText(
+        "Add at least one payment method, or untick Sales - Electronic Payment.",
+      ),
+    ).toBeVisible();
+    await expect(
+      card(page, "Delivery").getByText(
+        "Add at least one delivery method, or untick Sales - Delivery.",
+      ),
+    ).toBeVisible();
+    await expect(save).toBeDisabled();
+    // one each and it saves
+    for (const [title, name] of [
+      ["Electronic", "Octopus"],
+      ["Delivery", "Keeta"],
+    ]) {
+      await card(page, title).getByRole("combobox", { name: "Method" }).click();
+      await card(page, title).getByRole("option", { name }).click();
+    }
+    await expect(save).toBeEnabled();
+    await save.click();
+    await expect(toast(page, "Your sales accounts and methods are saved.")).toBeVisible();
+    expect(sent.filter((s) => s.path === "/settings/sales")).toHaveLength(1);
+  });
+
   // Auto-saved drafts (the owner's decisions doc L1, @minty/shared/drafts): a choice is kept in this
   // browser 2 s after it is made; the page opened again puts it back at once, with no notice (the
   // user, 2026-11-24) - nothing is sent until the card's own Save.

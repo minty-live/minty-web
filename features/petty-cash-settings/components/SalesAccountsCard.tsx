@@ -59,6 +59,8 @@ export type HeldLists = {
   methods: HeldMethods;
   available: Record<MethodType, CatalogueMethod[]>;
   actions: MethodActions;
+  /** The ticked accounts' types: each needs at least one method (the user, 2026-12-11). */
+  required: Record<MethodType, boolean>;
 };
 
 /** The card's browser draft (shape 2, 2026-11-20): the ticks and the methods it holds. */
@@ -154,6 +156,10 @@ export function SalesAccountsCard({
   const changes =
     SALES_PARTS.filter((k) => ticks[k] !== saved[k]).length + methodChanges(savedMethods, methods);
   const none = SALES_PARTS.every((k) => !ticks[k]);
+  // a ticked Electronic / Delivery account with no methods (the user, 2026-12-11): said in it at
+  // once and Save waits. Someone who can't see the methods leaves it to the API.
+  const empty = (type: MethodType) => holdsMethods && ticks[type] && !methods[type].length;
+  const missing = METHOD_TYPES.some(empty);
   useEffect(() => onDirty(changes > 0), [changes, onDirty]);
   // the ticks and methods as a browser draft, against what the API sent (lib/drafts.ts)
   const savedMark = useMemo(
@@ -253,6 +259,7 @@ export function SalesAccountsCard({
       delivery: heldAvailable(available.delivery, savedMethods.delivery, methods.delivery),
     },
     actions,
+    required: { electronic: ticks.electronic, delivery: ticks.delivery },
   };
 
   const send = async () => {
@@ -260,7 +267,7 @@ export function SalesAccountsCard({
     if (await onSave(salesBody(ticks, holdsMethods ? methods : null, savedMethods))) draft.clear();
   };
   const save = () => {
-    if (none || !changes) return;
+    if (none || missing || !changes) return;
     const turnedOff = SALES_PARTS.filter((k) => saved[k] && !ticks[k]);
     const removed = removedMethods(savedMethods, methods);
     if (turnedOff.length || removed.length) setConfirm({ turnedOff, removed });
@@ -296,7 +303,7 @@ export function SalesAccountsCard({
               key={key}
               className={`flex min-w-0 flex-col rounded-[16px] border transition-colors ${
                 on ? "border-set-edge bg-surface-card" : "border-set-line bg-set-pill"
-              }`}
+              } ${key !== "cash" && empty(key) ? "ring-2 ring-set-danger-line" : ""}`}
             >
               <button
                 type="button"
@@ -356,7 +363,7 @@ export function SalesAccountsCard({
           <button
             type="button"
             className={SETTINGS_PRIMARY}
-            disabled={busy || none || !changes}
+            disabled={busy || none || missing || !changes}
             onClick={save}
           >
             Save changes

@@ -472,7 +472,11 @@ describe("PettyCashSettingsScreen", () => {
       card("Delivery").getByRole("button", { name: "Remove Foodpanda from my list" }),
     );
     expect(screen.queryByRole("dialog")).toBeNull();
-    expect(card("Delivery").getByText("No delivery methods yet.")).toBeInTheDocument();
+    // Delivery is ticked: its empty list says it needs one, and Save waits (the user, 2026-12-11)
+    expect(
+      card("Delivery").getByText("Add at least one delivery method, or untick Sales - Delivery."),
+    ).toBeInTheDocument();
+    expect(salesCard().getByRole("button", { name: "Save changes" })).toBeDisabled();
     // ...and the add field offers it back
     await user.click(card("Delivery").getByRole("combobox", { name: "Method" }));
     expect(
@@ -480,10 +484,12 @@ describe("PettyCashSettingsScreen", () => {
         .getAllByRole("option")
         .map((o) => o.textContent),
     ).toEqual(["Keeta", "Foodpanda"]);
-    await user.keyboard("{Escape}");
+    await user.click(card("Delivery").getByRole("option", { name: "Keeta" }));
+    expect(names("Delivery")).toEqual(["Keeta"]);
+    expect(salesCard().getByRole("button", { name: "Save changes" })).toBeEnabled();
 
-    // an add, a rename, a move and a removal
-    expect(salesCard().getByText("4 changes not saved yet")).toBeInTheDocument();
+    // two adds, a rename, a move and a removal
+    expect(salesCard().getByText("5 changes not saved yet")).toBeInTheDocument();
     expect(writes()).toEqual([]);
 
     // Save changes asks first because something goes; Go back sends nothing
@@ -507,7 +513,7 @@ describe("PettyCashSettingsScreen", () => {
         accounts: PARTS_ON,
         methods: {
           electronic: [{ id: "v2", name: "Alipay HK" }, { id: "v1" }, { sale_info_id: "o1" }],
-          delivery: [],
+          delivery: [{ sale_info_id: "k1" }],
         },
       },
     ]);
@@ -979,6 +985,46 @@ describe("PettyCashSettingsScreen - the sales accounts", () => {
     expect(save()).toBeDisabled();
     expect(writes()).toEqual([]);
   });
+
+  // the user, 2026-12-11: a ticked Electronic or Delivery account needs at least one method
+  it.each([
+    ["Electronic", /Sales - Electronic Payment/, "payment method", "Sales - Electronic Payment"],
+    ["Delivery", /Sales - Delivery/, "delivery method", "Sales - Delivery"],
+  ] as const)(
+    "ticking %s with no methods says it needs one and Save waits until one is added",
+    async (title, tick, noun, account) => {
+      const off = { cash: true, electronic: title !== "Electronic", delivery: false };
+      api({
+        "GET /settings": () =>
+          json(
+            settings({
+              sales_parts: off,
+              sales_methods: {
+                electronic: title === "Electronic" ? [] : [VISA],
+                delivery: [],
+              },
+            }),
+          ),
+        "GET /settings/xero": () => json(xero()),
+      });
+      show();
+      await screen.findByRole("region", { name: "Sales accounts and methods" });
+      const user = userEvent.setup();
+      await user.click(box(tick));
+      const said = `Add at least one ${noun}, or untick ${account}.`;
+      expect(card(title).getByRole("alert")).toHaveTextContent(said);
+      expect(save()).toBeDisabled();
+
+      // adding one lets it save; unticking again takes the sentence away too
+      await user.click(card(title).getByRole("combobox", { name: "Method" }));
+      await user.click(card(title).getAllByRole("option")[0]);
+      expect(card(title).queryByText(said)).toBeNull();
+      expect(save()).toBeEnabled();
+      await user.click(box(tick));
+      expect(screen.queryByText(said)).toBeNull();
+      expect(writes()).toEqual([]);
+    },
+  );
 
   it("each ticked account holds its methods; Cash has none and there are no separate cards", async () => {
     api({
