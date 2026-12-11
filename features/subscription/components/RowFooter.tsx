@@ -20,14 +20,29 @@ export const AUTO_RENEW =
 export const TRIAL_TERMS =
   "Free trials cost nothing. When a trial ends, only the modules you've confirmed continue on a monthly plan, and renew each month after that.";
 
+/**
+ * The renewal sentence. One date when billing starts on the renewal day; two when a subscriber who
+ * already has a billing day is charged at the trial's end and then renews on THEIR day (the user,
+ * 2026-12-11).
+ */
+export function renewalSentence(firstChargeOn: string | null, renewalOn: string | null): string {
+  if (!renewalOn) return "";
+  if (firstChargeOn) {
+    return `Billing starts on ${firstChargeOn}, then renews on ${renewalOn} and each month after. `;
+  }
+  return `Your next subscription renewal date is ${renewalOn} and each month after. `;
+}
+
 export function RowFooter({
   entityName,
   createdOn,
+  firstChargeOn = null,
   renewalOn,
   trial,
 }: {
   entityName: string;
   createdOn: string | null;
+  firstChargeOn?: string | null;
   renewalOn: string | null;
   trial: boolean;
 }) {
@@ -40,7 +55,7 @@ export function RowFooter({
         </p>
       )}
       <p>
-        {renewalOn && `Your next subscription renewal date is ${renewalOn} and each month after. `}
+        {renewalSentence(firstChargeOn, renewalOn)}
         {trial ? TRIAL_TERMS : AUTO_RENEW}
       </p>
     </div>

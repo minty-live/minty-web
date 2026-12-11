@@ -557,6 +557,7 @@ export function SubscriptionSummaryRow({
           <RowFooter
             entityName={entity.entity_name}
             createdOn={view.footer.createdOn}
+            firstChargeOn={view.footer.firstChargeOn}
             renewalOn={view.footer.renewalOn}
             trial={view.footer.trial}
           />

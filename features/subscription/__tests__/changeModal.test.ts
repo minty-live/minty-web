@@ -220,3 +220,19 @@ describe("the ⋮'s items (05·D)", () => {
     expect(buildChangeModal(f.M61, menuCodes(f.M61, "reactivate"))?.kind).toBe("reactivate");
   });
 });
+
+describe("dated on the company's calendar", () => {
+  // 20:00 UTC on 25 Dec is 26 Dec in Hong Kong: the page's zone dates the modal (2026-12-11).
+  it("a trial unticked stays free until the company's day", () => {
+    const page = {
+      ...SUMMARY_FIXTURES.N21a,
+      timezone: "Asia/Hong_Kong",
+      cards: SUMMARY_FIXTURES.N21a.cards.map((c) =>
+        c.code === "PETTY_CASH" ? { ...c, period_end: "2026-12-25T20:00:00+00:00" } : c,
+      ),
+    };
+    expect(text(buildChangeModal(page, ["PETTY_CASH"])!)[0]).toBe(
+      "Petty Cash stays free until 26 December 2026, and you can keep using it until then.",
+    );
+  });
+});

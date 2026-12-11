@@ -698,7 +698,7 @@ design's rules live (`buildSummaryView(page, entity, wallet, today, pending)`, `
   (cancellation pending or suspended ticked), **Removing** (an active module unticked); a
   confirmed trial unticked shows none (the NX-frames: the trial simply stops). The panel takes
   the changing form at once — Current (what bills now, "Until <the earliest period end that
-  changes>") and Future ("From <the day after>": the modules ticked after the change — "Petty
+  changes>") and Future ("From <the same day>": the modules ticked after the change — "Petty
   Cash only", the bundle when both survive, "No modules selected") — and a teal **Confirm
   Subscription Change** button appears under it. A second press undoes the change; closing the
   row, opening another company or reloading drops every pending tick. The confirm button
@@ -717,7 +717,9 @@ design's rules live (`buildSummaryView(page, entity, wallet, today, pending)`, `
   end>" (each module tagged "(Active)", "(Cancellation in progress)" or "(Free Trial)"; the
   singles' sum struck through where the bundle price applies; "No additional charges will apply
   during the trial period." under a trial's HKD 0) and a white "Future Subscription / From <the
-  day after>" card (the survivors — "Petty Cash only", the bundle, or "No modules selected").
+  same day>" card (the survivors — "Petty Cash only", the bundle, or "No modules selected").
+  "Until" and "From" name the SAME day (the user, 2026-12-11): a trial ending 10 Jan is charged
+  on 10 Jan, so "From 11 January" was a day late and disagreed with the footer.
   **A tag sits BESIDE its module's name**, on the name's baseline in small grey type — "Petty
   Cash (Free Trial)", "Payment Request only" (the user, 2026-09-28, reversing an earlier
   "under the name") — and wraps to the next line only when the column cannot hold both
@@ -752,7 +754,14 @@ design's rules live (`buildSummaryView(page, entity, wallet, today, pending)`, `
   a trial, which is most of the design's own frames. The date is `panel.next_invoice.date`, or —
   since the API withholds that until a company has a billing cycle ("Absent while the entity has
   only trials") — the end of the soonest running, not-cancelled trial, which is the day billing
-  would begin. Nothing started at all: no date, no sentence. Both facts come from
+  would begin. A trial-only company whose subscriber already bills on another day (the API's
+  `trial_billing`, 2026-12-11) gets two dates: "Billing starts on <trial end>, then renews on
+  <the subscriber's billing day> and each month after." — the first charge covers the part
+  month up to that day. One date when the two coincide. Every date on a company's row - the
+  panel, this footer, the change modal and the result row - is on the COMPANY's calendar (the
+  user, 2026-12-11): the page model names its zone (`timezone`) and `zonedDay` reads the ISO
+  instants on it; a page naming none reads UTC, as before. The payer screens (billing, the
+  breakdown, transfers) still read UTC. Nothing started at all: no date, no sentence. Both facts come from
   `subscriptionSummary.ts::rowFooter`, derived once for the summary row and the result row.
 - **Money** is a PRICE by the owner's one money rule (2026-10-21, `@minty/shared/money`
   `formatPrice`, the API's `format_price`): the ISO code, a NON-BREAKING space (U+00A0, so a line

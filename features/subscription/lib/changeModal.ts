@@ -41,7 +41,7 @@ import {
   longDate,
   tickOf,
   trialing,
-  utcDay,
+  zonedDay,
   winding,
   type PendingTicks,
   type PlanTone,
@@ -84,8 +84,8 @@ const strong = (text: string): ResultPart => ({ text, style: "strong" });
 const named = (m: ModuleRef): ResultPart => ({ text: m.name, style: m.tone });
 
 /** The day a trial's free days end ("13 November 2026"), or null when the card names none. */
-function trialEnds(card: ModuleCard): string | null {
-  const day = utcDay(card.period_end);
+function trialEnds(card: ModuleCard, zone: string | undefined): string | null {
+  const day = zonedDay(card.period_end, zone);
   return day ? longDate(day) : null;
 }
 
@@ -94,9 +94,9 @@ function trialEnds(card: ModuleCard): string | null {
  * and only stops continuing on a paid plan, so the question names the trial's end and how to
  * undo it - never cancel, remove or the red button.
  */
-function trialStop(cards: ModuleCard[]): ChangeModal {
+function trialStop(cards: ModuleCard[], zone: string | undefined): ChangeModal {
   const paragraphs = cards.map((card) => {
-    const end = trialEnds(card);
+    const end = trialEnds(card, zone);
     return [
       named(ref(card)),
       plain(
@@ -107,7 +107,7 @@ function trialStop(cards: ModuleCard[]): ChangeModal {
     ];
   });
   const only = cards.length === 1 ? cards[0] : null;
-  const end = only ? trialEnds(only) : null;
+  const end = only ? trialEnds(only, zone) : null;
   paragraphs.push([
     plain(
       only
@@ -176,7 +176,7 @@ export function buildChangeModal(page: ModulePage, codes: ModuleCode[]): ChangeM
     const paragraph: ResultPart[] = [];
     for (const r of removed) {
       if (trialing(r.card)) {
-        const end = trialEnds(r.card);
+        const end = trialEnds(r.card, page.timezone);
         paragraph.push(
           named(ref(r.card)),
           plain(
@@ -213,7 +213,11 @@ export function buildChangeModal(page: ModulePage, codes: ModuleCode[]): ChangeM
   }
 
   if (removed.length > 0) {
-    if (removedPaid.length === 0) return trialStop(removed.map((c) => c.card));
+    if (removedPaid.length === 0)
+      return trialStop(
+        removed.map((c) => c.card),
+        page.timezone,
+      );
     if (tickedAfter.length === 0) {
       return {
         kind: "cancel_subscription",
@@ -269,7 +273,7 @@ export function buildChangeModal(page: ModulePage, codes: ModuleCode[]): ChangeM
   switch (only.seam) {
     case "resume": {
       if (only.card.trial_cancelled) {
-        const end = trialEnds(only.card);
+        const end = trialEnds(only.card, page.timezone);
         return {
           kind: "continue",
           title: { lead: "Continue", module: m, tail: "" },

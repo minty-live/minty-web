@@ -44,7 +44,7 @@ import {
   shortDate,
   trialConfirmed,
   trialing,
-  utcDay,
+  zonedDay,
   winding,
   type Forecast,
   type PlanTone,
@@ -133,9 +133,17 @@ function celebrateLines(added: { card: ModuleCard; outcome: Outcome }[], page: M
   ) {
     // not `module`: Next forbids assigning that identifier (no-assign-module-variable)
     const bundle = bundleRef(page);
-    return [{ module: bundle, text: lineFor(added[0].outcome, added[0].card, bundle.name) }];
+    return [
+      {
+        module: bundle,
+        text: lineFor(added[0].outcome, added[0].card, page.timezone, bundle.name),
+      },
+    ];
   }
-  return added.map((d) => ({ module: ref(d.card), text: lineFor(d.outcome, d.card) }));
+  return added.map((d) => ({
+    module: ref(d.card),
+    text: lineFor(d.outcome, d.card, page.timezone),
+  }));
 }
 
 /** What happened to one module between the two page models. */
@@ -160,8 +168,8 @@ export function outcomeOf(before: ModuleCard, after: ModuleCard): Outcome | null
 }
 
 /** The day a module's access ends, as the page model after the change says it. */
-function accessEnd(card: ModuleCard): Date | null {
-  return utcDay(card.access_end_date) ?? utcDay(card.period_end);
+function accessEnd(card: ModuleCard, zone: string | undefined): Date | null {
+  return zonedDay(card.access_end_date, zone) ?? zonedDay(card.period_end, zone);
 }
 
 /**
@@ -172,7 +180,7 @@ function accessEnd(card: ModuleCard): Date | null {
 export function moneyLine(f: Forecast): string {
   const money = (n: number) => formatPrice(n, f.currency);
   const ends = f.cancelling
-    .map(accessEnd)
+    .map((card) => accessEnd(card, f.timezone))
     .filter((d): d is Date => d !== null)
     .sort((a, b) => a.getTime() - b.getTime());
   const until = ends[0] ?? f.until;
@@ -188,7 +196,12 @@ export function moneyLine(f: Forecast): string {
 }
 
 /** ``name`` overrides the card's own, so the bundle can say one sentence for all of it. */
-function lineFor(outcome: Outcome, card: ModuleCard, name: string = card.name): string {
+function lineFor(
+  outcome: Outcome,
+  card: ModuleCard,
+  zone: string | undefined,
+  name: string = card.name,
+): string {
   switch (outcome) {
     case "started":
       return `${name} free trial has started — ${TRIAL_DAYS} days, free.`;
@@ -199,13 +212,13 @@ function lineFor(outcome: Outcome, card: ModuleCard, name: string = card.name): 
     case "restored":
       return `${name} is restored and billing carries on as before.`;
     case "ending": {
-      const end = accessEnd(card);
+      const end = accessEnd(card, zone);
       return end
         ? `${card.name} is scheduled to end on ${shortDate(end)}.`
         : `${card.name} is scheduled to end.`;
     }
     case "stopped": {
-      const end = accessEnd(card);
+      const end = accessEnd(card, zone);
       return end
         ? `${card.name}'s trial ends on ${shortDate(end)} and will not be billed.`
         : `${card.name}'s trial will not be billed.`;
@@ -271,7 +284,9 @@ export function buildChangeResult(
   if (removed.length > 0 && added.length === 0 && !stopped) {
     const gone = new Set(removed.map((d) => d.card.code));
     const others = after.cards.filter((c) => billable(c) && !gone.has(c.code));
-    const ends = removed.map((d) => accessEnd(d.card)).filter((d): d is Date => d !== null);
+    const ends = removed
+      .map((d) => accessEnd(d.card, after.timezone))
+      .filter((d): d is Date => d !== null);
     const last = ends.length > 0 ? new Date(Math.max(...ends.map((d) => d.getTime()))) : null;
 
     if (others.length > 0 && removed.length === 1) {
@@ -351,7 +366,10 @@ export function buildChangeResult(
   if (removed.length > 0) {
     // A removal and an addition in one change: the design's "Subscription updated" row.
     const lines: ResultLine[] = [
-      ...removed.map((d) => ({ module: ref(d.card), text: lineFor(d.outcome, d.card) })),
+      ...removed.map((d) => ({
+        module: ref(d.card),
+        text: lineFor(d.outcome, d.card, after.timezone),
+      })),
       ...added.map((d) => ({ module: ref(d.card), text: `${d.card.name} is available now.` })),
     ];
     return {
@@ -418,7 +436,7 @@ export function startedTrialResult(
   if (!after || !card || !trialing(card) || card.trial_cancelled) return null;
   return celebrateRow(
     entity.entity_name,
-    [{ module: ref(card), text: lineFor("started", card) }],
+    [{ module: ref(card), text: lineFor("started", card, after.timezone) }],
     after,
     today,
     rowFooter(entity, after),

@@ -108,6 +108,20 @@ export type ModulePage = {
   /** The "Your subscription" panel model (`build_subscription_panel`); the keys the summary reads. */
   panel?: ModulePanel | null;
   consent_takeover?: unknown;
+  /**
+   * While the company has only trials (the panel then names no next invoice): the first charge,
+   * at the soonest running trial's end, and the renewal after it - the subscriber's own billing
+   * day when they have one. Null when nobody would be billed; absent on an older answer.
+   */
+  /** The company's IANA zone: every date on this page is on its calendar (2026-12-11). Absent
+   *  from an older API, read as UTC. */
+  timezone?: string;
+  trial_billing?: {
+    first_charge: string;
+    first_charge_on: string;
+    renews: string;
+    renews_on: string;
+  } | null;
 };
 
 /**

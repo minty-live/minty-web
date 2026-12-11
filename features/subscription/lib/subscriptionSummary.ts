@@ -137,6 +137,8 @@ export type SummaryView = {
  */
 export type RowFooterFacts = {
   createdOn: string | null;
+  /** Set when billing starts on a different day from the renewals that follow (2026-12-11). */
+  firstChargeOn: string | null;
   renewalOn: string | null;
   trial: boolean;
 };
@@ -188,6 +190,29 @@ export function utcDay(value: string | null | undefined): Date | null {
   return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
 }
 
+/**
+ * The day an instant falls on in `zone` - a company's own calendar (the owner's rule,
+ * 2026-11-04: its country's zone, never the browser's) - as midnight UTC, the form `utcDay`
+ * returns so `longDate`/`shortDate` print it unchanged. No zone (an older API): `utcDay`. A
+ * bare `YYYY-MM-DD` is already a day and is not moved.
+ */
+export function zonedDay(
+  value: string | null | undefined,
+  zone: string | null | undefined,
+): Date | null {
+  if (!value || !zone || /^\d{4}-\d{2}-\d{2}$/.test(value)) return utcDay(value);
+  const instant = Date.parse(value);
+  if (Number.isNaN(instant)) return null;
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: zone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(new Date(instant));
+  const part = (type: string) => Number(parts.find((p) => p.type === type)!.value);
+  return new Date(Date.UTC(part("year"), part("month") - 1, part("day")));
+}
+
 /** "16 August 2026" */
 export function longDate(day: Date): string {
   return day.toLocaleDateString("en-GB", {
@@ -206,10 +231,6 @@ export function shortDate(day: Date): string {
     year: "numeric",
     timeZone: "UTC",
   });
-}
-
-export function dayAfter(day: Date): Date {
-  return new Date(day.getTime() + 86_400_000);
 }
 
 // ---- the cards -----------------------------------------------------------------------------
@@ -322,6 +343,8 @@ function bundleLine(page: ModulePage): PlanLine {
 export type Forecast = {
   /** The summary's ISO currency code ("HKD"); "" when none is known. */
   currency: string;
+  /** The company's zone, which its dates are read on (`ModulePage.timezone`). */
+  timezone: string | undefined;
   /** What bills today: ACTIVE, winding down or not. */
   billed: ModuleCard[];
   trials: ModuleCard[];
@@ -361,20 +384,20 @@ export function forecast(page: ModulePage, today: Date, pending: PendingTicks = 
   const shown = cards.map((c) => ({ card: c, ...shownTick(c, pending) }));
   const changed = shown.filter((s) => s.changed).map((s) => s.card);
   const future = shown.filter((s) => s.tick === "ticked").map((s) => s.card);
+  const day = (value: string | null | undefined) => zonedDay(value, page.timezone);
   // Ends at the period end of whatever changes; the future starts the day after. A module with
   // no period running (expired, suspended - a date already behind it, or none) changes today,
   // and names no date.
   const until =
     [
-      ...[...cancelling, ...converting].map(
-        (c) => utcDay(c.period_end) ?? utcDay(c.access_end_date),
-      ),
-      ...changed.map((c) => utcDay(c.period_end)),
+      ...[...cancelling, ...converting].map((c) => day(c.period_end) ?? day(c.access_end_date)),
+      ...changed.map((c) => day(c.period_end)),
     ]
       .filter((d): d is Date => d !== null && d.getTime() > today.getTime())
       .sort((a, b) => a.getTime() - b.getTime())[0] ?? null;
   return {
     currency,
+    timezone: page.timezone,
     billed,
     trials,
     cancelling,
@@ -452,7 +475,9 @@ export function buildSummaryView(
       future: showFuture
         ? {
             heading: "Future Subscription",
-            dateLine: until ? `From ${longDate(dayAfter(until))}` : null,
+            // The same day as "Until": the period ends and the next one starts at one moment,
+            // and its charge is taken that day (the user, 2026-12-11).
+            dateLine: until ? `From ${longDate(until)}` : null,
             lines:
               futureLines.length > 0
                 ? futureLines
@@ -515,17 +540,45 @@ export function rowFooter(
   entity: Pick<PortalEntity, "created_at"> | null | undefined,
   page: ModulePage | null,
 ): RowFooterFacts {
-  const created = utcDay(entity?.created_at ?? null);
+  const created = zonedDay(entity?.created_at ?? null, page?.timezone);
   const cards = page?.cards ?? [];
+  const { firstChargeOn, renewalOn } = renewalDates(page);
   return {
     createdOn: created ? shortDate(created) : null,
-    renewalOn: page?.panel?.next_invoice?.date ?? nextTrialEnd(page),
+    firstChargeOn,
+    renewalOn,
     // A trial confirmed, unconfirmed or unticked: all trial. A paid module (winding down too) or
     // a suspended one beside it keeps the standing terms - there is something paid to end.
     trial:
       cards.some(trialing) &&
       !cards.some((c) => billable(c) || c.subscription_status === "past_due"),
   };
+}
+
+/**
+ * The footer's dates. A company that bills names the panel's next invoice. One on trials only
+ * names when billing starts: the API's `trial_billing` (2026-12-11) when the page model carries
+ * it - a subscriber who already has a billing day is charged at the trial's end and then renews
+ * on THEIR day, so both dates are named; one never billed renews on the first charge's day, so
+ * that one date is. Before the page model lands (or with nobody to bill), the trial's end.
+ */
+function renewalDates(page: ModulePage | null): {
+  firstChargeOn: string | null;
+  renewalOn: string | null;
+} {
+  const invoice = page?.panel?.next_invoice?.date;
+  if (invoice) return { firstChargeOn: null, renewalOn: invoice };
+  const billing = page?.trial_billing;
+  const first = zonedDay(billing?.first_charge, page?.timezone);
+  const renews = zonedDay(billing?.renews, page?.timezone);
+  if (!first || !renews) return { firstChargeOn: null, renewalOn: nextTrialEnd(page) };
+  const monthOn = new Date(
+    Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, first.getUTCDate()),
+  );
+  if (monthOn.getTime() === renews.getTime()) {
+    return { firstChargeOn: null, renewalOn: shortDate(first) };
+  }
+  return { firstChargeOn: shortDate(first), renewalOn: shortDate(renews) };
 }
 
 /** The soonest running trial's end, in the same form the API writes `next_invoice.date`. */
@@ -536,7 +589,7 @@ function nextTrialEnd(page: ModulePage | null): string | null {
     // will not convert either - it lapses - but the blue ⓘ notice above the panel says so, and
     // excluding it would leave the sentence off exactly the company this fixes.
     .filter((c) => trialing(c) && !c.trial_cancelled)
-    .map((c) => utcDay(c.period_end))
+    .map((c) => zonedDay(c.period_end, page?.timezone))
     .filter((d): d is Date => d !== null)
     .sort((a, b) => a.getTime() - b.getTime());
   // Formatted here rather than taken from the card's `period_end_long`: the API writes that as

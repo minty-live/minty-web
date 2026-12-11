@@ -144,6 +144,7 @@ export function ChangeResultRow({
       <RowFooter
         entityName={entity.entity_name}
         createdOn={result.footer.createdOn}
+        firstChargeOn={result.footer.firstChargeOn}
         renewalOn={result.footer.renewalOn}
         trial={result.footer.trial}
       />

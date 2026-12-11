@@ -277,3 +277,19 @@ describe("startedTrialResult (RV11, rebuilt from the page model alone)", () => {
     expect(no(SUMMARY_FIXTURES.N21a, "PETTY_CASH")).not.toBeNull();
   });
 });
+
+describe("dated on the company's calendar", () => {
+  // 20:00 UTC on 25 Dec is 26 Dec in Hong Kong: the page's zone dates the result (2026-12-11).
+  it("a trial unticked ends on the company's day", () => {
+    const { before, asked, after } = RESULT_FIXTURES.RNX21a;
+    const zoned = {
+      ...after,
+      timezone: "Asia/Hong_Kong",
+      cards: after.cards.map((c, i) =>
+        i === 0 ? { ...c, period_end: "2026-12-25T20:00:00+00:00", access_end_date: null } : c,
+      ),
+    };
+    const r = buildChangeResult(asked, before, zoned, entity, TODAY);
+    expect(text(r)).toEqual(["Petty Cash's trial ends on 26 Dec 2026 and will not be billed."]);
+  });
+});

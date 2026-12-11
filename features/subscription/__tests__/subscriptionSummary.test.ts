@@ -216,11 +216,13 @@ describe("the panel", () => {
       struck: null,
       greyed: false,
     });
-    // Until the cancelling module's period end; from the day after.
+    // Until the cancelling module's period end, and from that SAME day: the period ends and the
+    // next one starts at one moment, and the charge for it is taken that day (the user,
+    // 2026-12-11 - "From" the day after named a day later than billing actually starts).
     const end = SUMMARY_FIXTURES.M45.cards[1].period_end as string;
     const until = new Date(end.slice(0, 10) + "T00:00:00Z");
     expect(p.current.dateLine).toBe(`Until ${longDate(until)}`);
-    expect(p.future?.dateLine).toBe(`From ${longDate(new Date(until.getTime() + 86_400_000))}`);
+    expect(p.future?.dateLine).toBe(`From ${longDate(until)}`);
   });
 
   it("M51: cancelling the only module leaves an empty future", () => {
@@ -321,6 +323,40 @@ describe("the payment method and the footer", () => {
     expect(buildSummaryView(cancelled, ENTITY, WALLET, TODAY).footer.renewalOn).toBeNull();
   });
 
+  it("a trial-only company on a subscriber with a billing day starts billing, then renews on it", () => {
+    // The API's `trial_billing` (2026-12-11): the first charge at the trial's end, then the
+    // subscriber's own billing day - Digitalisation's M11 trial ends 10 Jan, renews 6 Feb.
+    const first = "2027-01-10T11:59:00+00:00";
+    const page = {
+      ...SUMMARY_FIXTURES.M21,
+      trial_billing: {
+        first_charge: first,
+        first_charge_on: "10 Jan 2027",
+        renews: "2027-02-06T12:00:00+00:00",
+        renews_on: "6 Feb 2027",
+      },
+    };
+    const footer = buildSummaryView(page, ENTITY, WALLET, TODAY).footer;
+    expect(footer.firstChargeOn).toBe(shortDate(utcDay(first)!));
+    expect(footer.renewalOn).toBe(shortDate(utcDay("2027-02-06T12:00:00+00:00")!));
+  });
+
+  it("a never-billed subscriber renews on the first charge's day, so the footer names that", () => {
+    const first = "2027-01-10T11:59:00+00:00";
+    const page = {
+      ...SUMMARY_FIXTURES.M21,
+      trial_billing: {
+        first_charge: first,
+        first_charge_on: "10 Jan 2027",
+        renews: "2027-02-10T11:59:00+00:00",
+        renews_on: "10 Feb 2027",
+      },
+    };
+    const footer = buildSummaryView(page, ENTITY, WALLET, TODAY).footer;
+    expect(footer.firstChargeOn).toBeNull();
+    expect(footer.renewalOn).toBe(shortDate(utcDay(first)!));
+  });
+
   it("the footer is a trial's while the company is on trials only (owner, 2026-11-10)", () => {
     const trial = (frame: SummaryFrame) => view(frame).footer.trial;
     expect(trial("M21")).toBe(true); // a trial nobody has confirmed
@@ -348,6 +384,61 @@ describe("the payment method and the footer", () => {
       .map((m) => utcDay(m.date_iso)!)
       .sort((a, b) => a.getTime() - b.getTime())[0];
     expect(loading.footer.renewalOn).toBe(shortDate(soonest));
+  });
+});
+
+describe("dated on the company's calendar", () => {
+  // The owner's rule (2026-11-04): a company's dates follow its own zone, never the browser's;
+  // the page names it (`timezone`, 2026-12-11). 20:00 UTC on 25 Dec is already 26 Dec in Hong
+  // Kong, so a Hong Kong company's trial ending then ends on the 26th.
+  const LATE = "2026-12-25T20:00:00+00:00";
+  const trialEndingLate = (timezone?: string): ModulePage => ({
+    ...SUMMARY_FIXTURES.N21a,
+    timezone,
+    cards: SUMMARY_FIXTURES.N21a.cards.map((c) =>
+      c.code === "PETTY_CASH" ? { ...c, period_end: LATE } : c,
+    ),
+  });
+
+  const changingPanel = (page: ModulePage) => {
+    const p = buildSummaryView(page, ENTITY, WALLET, TODAY).panel;
+    if (p.kind !== "changing") throw new Error(`expected a changing panel, got ${p.kind}`);
+    return p;
+  };
+
+  it("the panel's Until and From name the company's day", () => {
+    const p = changingPanel(trialEndingLate("Asia/Hong_Kong"));
+    expect(p.current.dateLine).toBe("Until 26 December 2026");
+    expect(p.future?.dateLine).toBe("From 26 December 2026");
+  });
+
+  it("the footer's dates name the company's day too", () => {
+    const page = {
+      ...trialEndingLate("Asia/Hong_Kong"),
+      trial_billing: {
+        first_charge: LATE,
+        first_charge_on: "26 Dec 2026",
+        renews: "2027-01-06T12:00:00+00:00",
+        renews_on: "6 Jan 2027",
+      },
+    };
+    const footer = buildSummaryView(
+      page,
+      { created_at: "2026-12-11T19:00:00+00:00" },
+      WALLET,
+      TODAY,
+    ).footer;
+    expect(footer.createdOn).toBe("12 Dec 2026");
+    expect(footer.firstChargeOn).toBe("26 Dec 2026");
+    expect(footer.renewalOn).toBe("6 Jan 2027");
+    // Only a trial: the trial's own end, on the company's calendar.
+    expect(
+      buildSummaryView(trialEndingLate("Asia/Hong_Kong"), ENTITY, WALLET, TODAY).footer.renewalOn,
+    ).toBe("26 Dec 2026");
+  });
+
+  it("a page that names no zone is read in UTC, as before", () => {
+    expect(changingPanel(trialEndingLate()).current.dateLine).toBe("Until 25 December 2026");
   });
 });
 
