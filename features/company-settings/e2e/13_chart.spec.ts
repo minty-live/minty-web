@@ -191,8 +191,9 @@ test.describe("accounts and contacts", () => {
     const sent = await arrive(page);
     const chart = page.getByRole("region", { name: "Chart of accounts" });
     await expect(chart.getByRole("button", { name: "Edit 477 - Wages" })).toBeVisible();
-    // no "Comes with Minty" tag on an account or a contact (the user, 2026-12-11)
+    // no "Comes with Minty" tag on an account or a contact, and no Xero tag on a linked row (the user, 2026-12-11)
     await expect(page.getByText("Comes with Minty")).toHaveCount(0);
+    await expect(page.getByText("Linked to Xero", { exact: true })).toHaveCount(0);
 
     // a used account can't be deleted (owner, 2026-11-18): its bin says why and sends nothing
     await chart.getByRole("button", { name: "Delete 469 - Rent" }).click();

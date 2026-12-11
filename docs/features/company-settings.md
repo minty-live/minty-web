@@ -411,7 +411,7 @@ never from a role. Viewing is cashier and up; changing is accountant and up.
   "Archived accounts (N)" / "Archived contacts (N)", each with **Restore** (`POST .../<id>/restore`; the
   add right; an account not while live; contacts as the table above).
 - **A row linked to Xero while Xero is off** (disconnected; the reads' `xero_live` false and
-  `matching_open` false; the user, 2026-11-27): its badge reads "Linked to Xero" (while Xero is connected a row has no Xero tag - "In Xero" until the user, 2026-12-11), it
+  `matching_open` false; the user, 2026-11-27): it carries no Xero tag (nor while connected: "Linked to Xero" / "In Xero" until the user, 2026-12-11), it
   has Edit and Delete (a contact: Edit and Archive) like Minty's own, and the card says "Xero is disconnected, so you can change accounts
   (contacts) linked to Xero here. When you reconnect, you match them with Xero again." While a matching is
   open (`matching_open`) linked rows have no Edit, Delete or Archive and the card says "Accounts (Contacts) linked

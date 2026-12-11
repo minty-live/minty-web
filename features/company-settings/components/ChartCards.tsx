@@ -88,13 +88,6 @@ function Icon({ name }: { name: string }) {
   );
 }
 
-/** A row with a Xero id: "Linked to Xero" while Xero is off (disconnected, or part-way through
- * matching; Xero optional, 2026-11-10); no tag while Xero is connected (the user, 2026-12-11 - was "In
- * Xero"). */
-function XeroBadge({ live }: { live: boolean }) {
-  return live ? null : <Badge>Linked to Xero</Badge>;
-}
-
 /** Where Xero stands for the rows linked to it: `live` (changed in Xero), `matching` (they wait
  * for the matching) or `off` (Minty-only: changed here, matched again at reconnect). */
 export type XeroSide = "live" | "matching" | "off";
@@ -447,13 +440,8 @@ export function AccountsCard({
                     title={accountTitle(a)}
                     detail={a.description || undefined}
                     badges={
-                      <>
-                        {a.gone_from_xero ? (
-                          <Badge>Archived in Xero</Badge>
-                        ) : a.in_xero ? (
-                          <XeroBadge live={read.xero_live} />
-                        ) : null}
-                      </>
+                      // a row linked to Xero has no tag (the user, 2026-12-11: was "In Xero" / "Linked to Xero")
+                      a.gone_from_xero ? <Badge>Archived in Xero</Badge> : null
                     }
                     note={
                       a.gone_from_xero ? (
@@ -1000,11 +988,6 @@ export function ContactsCard({
                     <span className="min-w-0 text-[14.5px] [overflow-wrap:anywhere] text-set-ink">
                       {c.name}
                     </span>
-                    {c.in_xero ? (
-                      <span className="flex flex-wrap gap-1.5">
-                        <XeroBadge live={read.xero_live} />
-                      </span>
-                    ) : null}
                   </span>
                 </label>
               </li>
@@ -1016,7 +999,7 @@ export function ContactsCard({
               <Row
                 key={c.id}
                 title={c.name}
-                badges={c.in_xero ? <XeroBadge live={read.xero_live} /> : null}
+                badges={null}
                 // linked to Xero: renamed in Xero only (the user, 2026-11-19); never deleted (2026-12-02)
                 canEdit={may.edit && mayEditContact(c)}
                 canDelete={false}

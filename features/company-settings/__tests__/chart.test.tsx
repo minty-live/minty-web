@@ -230,7 +230,8 @@ describe("the two lists", () => {
 
     const chart = card("Chart of accounts");
     expect(await chart.findByText("469 - Rent")).toBeInTheDocument();
-    expect(chart.getByText("Linked to Xero")).toBeInTheDocument();
+    // no Xero tag on a linked row while Xero is off either (the user, 2026-12-11)
+    expect(chart.queryByText("Linked to Xero")).toBeNull();
     expect(chart.queryByText("In Xero")).toBeNull();
     expect(chart.getByRole("button", { name: "Edit 469 - Rent" })).toBeInTheDocument();
     expect(chart.getByRole("button", { name: "Delete 469 - Rent" })).toBeInTheDocument();
@@ -242,7 +243,7 @@ describe("the two lists", () => {
     expect(chart.getByRole("button", { name: "Edit 477 - Wages" })).toBeInTheDocument();
 
     const people = card("Contacts");
-    expect(people.getByText("Linked to Xero")).toBeInTheDocument();
+    expect(people.queryByText("Linked to Xero")).toBeNull();
     expect(people.getByRole("button", { name: "Edit ABC Supplies" })).toBeInTheDocument();
     expect(people.getByRole("button", { name: "Archive ABC Supplies" })).toBeInTheDocument();
     expect(
