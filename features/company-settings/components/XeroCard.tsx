@@ -14,7 +14,7 @@
  *   Reconnect, and Disconnect stays possible.
  * - **Matching not finished** (Settings Phase 2, 2026-11-11): a company that kept its books in Minty
  *   signed in to Xero, and its accounts (or, after Finish, some suppliers) aren't matched yet.
- *   Continue matching, or Disconnect from Xero (2026-11-19). Its Connect first asks (SET-1b, `onConnect`): its accounts need matching.
+ *   Continue matching, or Disconnect from Xero (2026-11-19). Its Connect goes straight to Xero (the SET-1b question was removed, the user 2026-12-11).
  *   Phase 3 (2026-11-12): the line names why - a new organisation, accounts added while
  *   disconnected - and a change of the matches is "Changing your matches" (publishing goes on).
  *   A connected company's card offers **Change matches** (`onChangeMatches`).
@@ -91,24 +91,16 @@ function day(iso: string | null): string | null {
   return Number.isNaN(d.getTime()) ? null : formatInstantDay(d) || null;
 }
 
-/** A company that keeps its books in Minty, with its own accounts: its connect matches them first. */
-export function connectNeedsMatching(page: IntegrationPage): boolean {
-  return page.setup_mode === "minty" && (page.own_accounts ?? 0) > 0;
-}
-
 export function XeroCard({
   page,
   busy,
   onDisconnect,
-  onConnect,
   matchingHref,
   onChangeMatches,
 }: {
   page: IntegrationPage;
   busy: boolean;
   onDisconnect: () => void;
-  /** SET-1b: asked instead of going straight to Xero, when the accounts need matching. */
-  onConnect?: () => void;
   /** Where Continue matching goes. */
   matchingHref?: string;
   /** Phase 3: start changing the matches (a connected company). */
@@ -141,7 +133,6 @@ export function XeroCard({
             ? [XERO_COPY.reconnectTitle, XERO_COPY.waitingLine(org)]
             : [XERO_COPY.offTitle, XERO_COPY.offLine];
   const canConnect = page.can_edit && state !== "connected" && state !== "matching";
-  const asksFirst = onConnect !== undefined && connectNeedsMatching(page);
   // Disconnect stays possible while a matching is open (the user, 2026-11-19): it closes the
   // matching; a first one never finished drops the organisation too (accounts-api's disconnect)
   const canDisconnect =
@@ -198,11 +189,7 @@ export function XeroCard({
               {XERO_COPY.changeMatches}
             </button>
           ) : null}
-          {canConnect && asksFirst ? (
-            <button type="button" onClick={onConnect} className={SETTINGS_PRIMARY}>
-              {state === "off" && !xero.last_connected_at ? XERO_COPY.connect : XERO_COPY.reconnect}
-            </button>
-          ) : canConnect ? (
+          {canConnect ? (
             <a href={xeroConnectUrl(page.company.id)} className={SETTINGS_PRIMARY}>
               {state === "off" && !xero.last_connected_at ? XERO_COPY.connect : XERO_COPY.reconnect}
             </a>

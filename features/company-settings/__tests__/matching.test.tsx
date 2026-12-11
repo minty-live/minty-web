@@ -181,19 +181,14 @@ describe("Matching a company's accounts to Xero", () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it("SET-1b: a company with its own accounts is asked first, with the rows to match", async () => {
+  it("a company with its own accounts connects straight to Xero, no question first (2026-12-11)", async () => {
     api({ "GET /api/me/company/integration": () => json(MINTY) });
     wrap(<IntegrationScreen company={COMPANY} flash={null} xeroConflict={null} />);
-    await userEvent.click(await screen.findByRole("button", { name: "Connect to Xero" }));
-    const dialog = screen.getByRole("dialog", { name: "One step before we connect" });
-    expect(
-      within(dialog).getByText("You will be asked to map your chart of accounts after connecting."),
-    ).toBeInTheDocument();
-    expect(within(dialog).getByRole("link", { name: "Continue to integrate" })).toHaveAttribute(
+    expect(await screen.findByRole("link", { name: "Connect to Xero" })).toHaveAttribute(
       "href",
       expect.stringContaining("xero_reconnect"),
     );
-    await userEvent.click(within(dialog).getByRole("button", { name: "Not Now" }));
+    expect(screen.queryByRole("button", { name: "Connect to Xero" })).toBeNull();
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 

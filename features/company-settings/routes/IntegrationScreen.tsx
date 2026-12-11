@@ -11,11 +11,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-import {
-  SETTINGS_DANGER_FILL,
-  SETTINGS_OUTLINE,
-  SETTINGS_PRIMARY,
-} from "@/components/ui/settingsButtons";
+import { SETTINGS_DANGER_FILL, SETTINGS_OUTLINE } from "@/components/ui/settingsButtons";
 import {
   LoadState,
   ReadOnlyNotice,
@@ -40,14 +36,6 @@ export const DISCONNECT_COPY = {
   busy: "Disconnecting…",
 } as const;
 
-/** SET-1b (Settings Phase 2, 2026-11-11): before a Minty company's connect, its accounts need matching. */
-export const MATCH_FIRST_COPY = {
-  title: "One step before we connect",
-  body: "You will be asked to map your chart of accounts after connecting.",
-  notNow: "Not Now",
-  signIn: "Continue to integrate",
-} as const;
-
 export function IntegrationScreen({
   company,
   flash,
@@ -60,7 +48,6 @@ export function IntegrationScreen({
 }) {
   const tab = useIntegrationTab(company.id, flash, xeroConflict);
   const [confirming, setConfirming] = useState(false);
-  const [matchFirst, setMatchFirst] = useState(false);
   const [starting, setStarting] = useState(false);
   const router = useRouter();
   const { showToast } = useToast();
@@ -83,7 +70,6 @@ export function IntegrationScreen({
             page={page}
             busy={disconnecting}
             onDisconnect={() => setConfirming(true)}
-            onConnect={() => setMatchFirst(true)}
             matchingHref={matchingPath(shown.id, shown.name)}
             // Phase 3 (2026-11-12): the same matching page, prefilled with today's matches
             onChangeMatches={() => {
@@ -130,29 +116,6 @@ export function IntegrationScreen({
           entityName={shown.name}
           onClose={tab.dismissDialogNotice}
         />
-      ) : null}
-
-      {matchFirst && page ? (
-        <SettingsDialog
-          title={MATCH_FIRST_COPY.title}
-          onClose={() => setMatchFirst(false)}
-          actions={
-            <>
-              <button
-                type="button"
-                className={SETTINGS_OUTLINE}
-                onClick={() => setMatchFirst(false)}
-              >
-                {MATCH_FIRST_COPY.notNow}
-              </button>
-              <a href={xeroConnectUrl(shown.id)} className={SETTINGS_PRIMARY}>
-                {MATCH_FIRST_COPY.signIn}
-              </a>
-            </>
-          }
-        >
-          <p>{MATCH_FIRST_COPY.body}</p>
-        </SettingsDialog>
       ) : null}
 
       {confirming && page ? (

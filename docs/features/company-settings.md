@@ -191,10 +191,9 @@ Connect / Reconnect navigate to accounts-api's `/entity/<id>/enter?…&next=/xer
 
 ### Matching a Minty company's accounts to Xero (Settings Phase 2, 2026-11-11; SET-1b, frames 3-5)
 
-A company that keeps its books in Minty (`setup_mode` `minty`, `own_accounts` > 0 in the read) is
-asked first: **Connect to Xero** opens SET-1b, "One step before we connect / You will be asked to map
-your chart of accounts after connecting." Not Now / **Continue to integrate** (the same
-`/xero_reconnect`; copy owner 2026-12-09).
+A company that keeps its books in Minty (`setup_mode` `minty`, `own_accounts` > 0 in the read):
+**Connect to Xero** goes straight to `/xero_reconnect` like any other company - the SET-1b question
+("One step before we connect") was removed (the user, 2026-12-11).
 Its connect never mirrors (accounts-api `xero/services/matching.py`): it lands on
 `/settings/integration/match` (`routes/MatchingScreen.tsx`, `CompanyMatchingPage`). While it isn't
 finished (`matching.accounts`, or after Finish `matching.contacts`) the card is a fifth state,
