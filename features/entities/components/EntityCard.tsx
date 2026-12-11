@@ -7,7 +7,8 @@
  *
  * Owner, 2026-12-08: both module badges always - in their colours when the module is activated,
  * grey when it is not; no Xero mark and no last-opened clock (that history is to move to the
- * company's user settings); and the trial countdown ("Trial ending in 7 days") in place of the
+ * company's user settings) - except in development (`APP_ENV=development`), where both stay
+ * after the module badges (the user, 2026-12-11); and the trial countdown ("Trial ending in 7 days") in place of the
  * Free Trial tag, a link into Manage subscriptions for whoever that list shows the company to.
  * The row is a "stretched link" so the countdown can be a link of its own: the company's link
  * is the name, its ::after covering the whole card, and the countdown sits above it.
@@ -36,7 +37,10 @@ import {
   isArchived,
   isLockedSetup,
   isSettingUp,
+  lastAccessedLabel,
+  lastOpenedLabel,
   manageSubscriptionHref,
+  NOT_OPENED_YET,
   RESTORE,
   SETUP_IN_PROGRESS,
   SETUP_CONTACT_LEAD,
@@ -44,7 +48,9 @@ import {
   setupContact,
   setupLockedHint,
   trialCountdown,
+  XERO_CONNECTED,
 } from "@/features/entities/lib/entityRows";
+import { IS_DEVELOPMENT } from "@/lib/env";
 
 /**
  * One module's badge (owner, 2026-12-08): always drawn - on its wash disc in its colours when the
@@ -75,7 +81,100 @@ function ModuleBadge({
   );
 }
 
-/** Petty Cash, then Payment Request - the same on every kind of row, so they never drift apart. */
+const CLOCK_PATH =
+  "m612-292 56-56-148-148v-184h-80v216l172 172ZM480-80q-83 0-156-31.5T197-197q-54-54-85.5-127T80-480q0-83 31.5-156T197-763q54-54 127-85.5T480-880q83 0 156 31.5T763-763q54 54 85.5 127T880-480q0 83-31.5 156T763-197q-54 54-127 85.5T480-80Z";
+
+function ClockGlyph() {
+  return (
+    <svg className="h-4 w-4" viewBox="0 -960 960 960" fill="currentColor" aria-hidden>
+      <path d={CLOCK_PATH} />
+    </svg>
+  );
+}
+
+/**
+ * Connected to Xero (2026-11-16; development only since 2026-12-11): the mark Settings >
+ * Integration draws, at the module badges' size, and the organisation's name in a hover card
+ * ("Connected to Xero" only when no name was sent). A disconnected company gets no badge.
+ */
+function XeroBadge({ row }: { row: EntityRow }) {
+  if (row.status !== "connected") return null;
+  const org = row.xero_org_name?.trim() || null;
+  return (
+    <span className="group/xero relative inline-flex">
+      <span
+        className="inline-flex h-7 w-7"
+        role="img"
+        aria-label={org ? `Xero: ${org}` : XERO_CONNECTED}
+      >
+        <Image
+          className="h-7 w-7"
+          src="/settings/xero-mark.svg"
+          alt=""
+          width={40}
+          height={40}
+          unoptimized
+        />
+      </span>
+      <span
+        className="pointer-events-none absolute bottom-full right-0 z-20 mb-2 hidden w-max max-w-[16rem] rounded-lg border border-border-default bg-surface-raised px-3 py-1.5 text-right shadow-md group-hover/xero:block"
+        aria-hidden
+      >
+        <span className="block break-words text-[12px] leading-snug text-text-muted">
+          {org ?? XERO_CONNECTED}
+        </span>
+      </span>
+    </span>
+  );
+}
+
+/**
+ * When the company was last opened, and by whom, on hover (development only since 2026-12-11);
+ * a grey clock for a company nobody has opened yet.
+ */
+function LastOpened({ row }: { row: EntityRow }) {
+  const when = lastAccessedLabel(row.last_accessed_at);
+  if (!when) {
+    return (
+      <span
+        className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-border-subtle text-text-muted"
+        role="img"
+        title={NOT_OPENED_YET}
+        aria-label={NOT_OPENED_YET}
+      >
+        <ClockGlyph />
+      </span>
+    );
+  }
+  return (
+    <span className="group/clock relative inline-flex">
+      <span
+        className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-accent-avatar-bg text-accent-avatar-ink"
+        role="img"
+        aria-label={lastOpenedLabel(when, row.last_accessed_by)}
+      >
+        <ClockGlyph />
+      </span>
+      <span
+        className="pointer-events-none absolute bottom-full right-0 z-20 mb-2 hidden whitespace-nowrap rounded-lg border border-border-default bg-surface-raised px-3 py-1.5 text-right shadow-md group-hover/clock:block"
+        aria-hidden
+      >
+        <span className="block text-[12px] leading-snug text-text-muted">{when}</span>
+        {row.last_accessed_by ? (
+          <span className="block text-[12px] leading-snug text-text-muted">
+            By {row.last_accessed_by}
+          </span>
+        ) : null}
+      </span>
+    </span>
+  );
+}
+
+/**
+ * Petty Cash, then Payment Request - the same on every kind of row, so they never drift apart -
+ * and, in development only (`IS_DEVELOPMENT`, the user 2026-12-11), the Xero mark and the
+ * last-opened clock the owner took off on 2026-12-08.
+ */
 function CompanyBadges({ row }: { row: EntityRow }) {
   return (
     <>
@@ -110,6 +209,12 @@ function CompanyBadges({ row }: { row: EntityRow }) {
           />
         )}
       />
+      {IS_DEVELOPMENT ? (
+        <>
+          <XeroBadge row={row} />
+          <LastOpened row={row} />
+        </>
+      ) : null}
     </>
   );
 }

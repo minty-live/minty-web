@@ -15,6 +15,8 @@ import {
   isArchived,
   isLockedSetup,
   isSettingUp,
+  lastAccessedLabel,
+  lastOpenedLabel,
   setupContact,
   setupLockedHint,
   DEFAULT_SORT,
@@ -205,5 +207,20 @@ describe("entityRows", () => {
     const older = { ...ARCHIVED_ROW };
     delete older.archived_at;
     expect(isArchived(older)).toBe(false);
+  });
+});
+
+describe("the development-only clock (the user, 2026-12-11)", () => {
+  it("reads the last opening in the viewer's zone, as Flask's page did", () => {
+    // built from local fields, so the expectation holds in whatever zone the suite runs
+    expect(lastAccessedLabel(new Date(2026, 5, 9, 17, 42).toISOString())).toBe("9 Jun 5:42 PM");
+    expect(lastAccessedLabel(new Date(2026, 0, 3, 0, 5).toISOString())).toBe("3 Jan 12:05 AM");
+    expect(lastAccessedLabel(new Date(2026, 11, 31, 12, 0).toISOString())).toBe("31 Dec 12:00 PM");
+    expect(lastAccessedLabel(null)).toBeNull();
+    expect(lastAccessedLabel("not a date")).toBeNull();
+    expect(lastOpenedLabel("9 Jun 5:42 PM", "Olive Vine")).toBe(
+      "Last opened 9 Jun 5:42 PM by Olive Vine",
+    );
+    expect(lastOpenedLabel("9 Jun 5:42 PM", null)).toBe("Last opened 9 Jun 5:42 PM");
   });
 });

@@ -74,7 +74,11 @@ else, and on the Archive, AI and locked-setup rows, it is text. So the row can h
 the company's link is its name, whose `::after` covers the whole card (a "stretched link"). **No
 Xero badge and no last-opened clock since 2026-12-08 (owner):** that history is to move to the
 company's user settings or a user log history (known-gaps); accounts-api still sends
-`last_accessed_at`/`_by` and `xero_org_name`. **The card's layout (owner, 2026-11-16):** one row -
+`last_accessed_at`/`_by` and `xero_org_name`. **In development both stay (the user, 2026-12-11):**
+with `APP_ENV=development` (the dev-* hub and a local `npm run dev`; `lib/env.ts`'s `IS_DEVELOPMENT`,
+inlined through `next.config.ts`'s `env`) every row draws, after its module badges, the Xero mark
+(a connected company only; its organisation on hover) and the last-opened clock (when and by whom
+on hover; grey "Not opened yet" without one) - `EntityListDev.test.tsx`. **The card's layout (owner, 2026-11-16):** one row -
 name, then the badges and chevron - while the whole name fits beside them, at any width. A name too
 long for that is never cut short: it goes lower left (wrapping if it must), the badges top right,
 the chevron lower right.

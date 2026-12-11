@@ -33,3 +33,9 @@ export const env = {
   /** minty-payment-request-api - the Payment Settings tab (in the hub since 2026-11-10, owner). */
   PAYMENT_REQUEST_API_URL: url(process.env.PAYMENT_REQUEST_API_URL, "http://localhost:8020"),
 } as const;
+
+/**
+ * `APP_ENV=development` - the one switch for every development-only feature (owner, 2026-11-20):
+ * the dev-* hub and a local `npm run dev` (.env.local). Anything else is production.
+ */
+export const IS_DEVELOPMENT = (process.env.APP_ENV ?? "").trim().toLowerCase() === "development";

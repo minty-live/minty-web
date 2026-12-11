@@ -37,6 +37,30 @@ export function setupContact(row: EntityRow): { name: string | null; email: stri
   if (!/^[^\s@,]+@[^\s@,]+$/.test(address)) return { name: who, email: null };
   return { name: cut === -1 ? null : who.slice(0, cut).trim() || null, email: address };
 }
+/** The Xero mark and the last-opened clock - development only since 2026-12-11 (EntityCard). */
+export const NOT_OPENED_YET = "Not opened yet";
+export const XERO_CONNECTED = "Connected to Xero";
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/**
+ * "9 Jun 5:42 PM" in the VIEWER's zone - the format and the zone Flask's page ended up with. Null
+ * for a missing or unreadable value: the clock then says "Not opened yet" rather than a guess.
+ */
+export function lastAccessedLabel(iso: string | null): string | null {
+  if (!iso) return null;
+  const at = new Date(iso);
+  if (Number.isNaN(at.getTime())) return null;
+  const hour24 = at.getHours();
+  const minute = String(at.getMinutes()).padStart(2, "0");
+  return `${at.getDate()} ${MONTHS[at.getMonth()]} ${hour24 % 12 || 12}:${minute} ${hour24 < 12 ? "AM" : "PM"}`;
+}
+
+/** The clock's accessible name: when, and by whom when known. */
+export function lastOpenedLabel(when: string, by: string | null): string {
+  return `Last opened ${when}${by ? ` by ${by}` : ""}`;
+}
+
 export const NO_MATCH = "No entities found.";
 export const EMPTY_TITLE = "No Entity Found";
 /** Xero is optional (2026-11-10): the empty page never sends a person to Xero first. */

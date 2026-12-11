@@ -112,7 +112,7 @@ describe("EntityListScreen", () => {
     expect(card.getByRole("img", { name: "Payment Request module" })).toHaveClass(
       "bg-module-payment-wash",
     );
-    // no Xero mark and no last-opened clock any more (owner, 2026-12-08)
+    // no Xero mark and no last-opened clock outside development (owner, 2026-12-08; EntityListDev.test.tsx)
     expect(list().queryByRole("img", { name: /Xero|Last opened|Not opened yet/ })).toBeNull();
 
     // a module not activated: its icon still there, grey (owner, 2026-12-08)
