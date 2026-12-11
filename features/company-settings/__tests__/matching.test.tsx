@@ -503,6 +503,15 @@ describe("Matching a company's accounts to Xero", () => {
     expect(back).not.toHaveAttribute("data-back-link");
   });
 
+  it("the list's columns are Current account and New account (the user, 2026-12-11)", async () => {
+    api({ "GET /api/me/company/xero/matching": () => json(matchingPage()) });
+    wrap(<MatchingScreen company={COMPANY} />);
+    await screen.findByText("1 of 3 matched");
+    expect(screen.getByText("Current account")).toBeInTheDocument();
+    expect(screen.getByText("New account")).toBeInTheDocument();
+    expect(screen.queryByText("Minty account")).toBeNull();
+  });
+
   it("with no contacts to ask, Finish connects at once, with no question, and goes back to Integration", async () => {
     const posted: string[] = [];
     api({

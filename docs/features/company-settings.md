@@ -247,6 +247,9 @@ The page (frame 3, under "Connect to Xero") has two steps (the user, 2026-11-24)
   under the heading, **Connect to Xero again** with accounts-api's sentence and **Connect to Xero**
   (`xeroConnectUrl`, the Integration card's reconnect). Any other refusal stays a toast.
 - The page scrolls as one document (the header is sticky).
+- The list's two column headers say **Current account** (the Minty account) and **New account** (its
+  Xero account) (the user, 2026-12-11; were "Minty account" / "Xero account"). Each picker's own label
+  stays "Xero account for <account>".
 
 **Contacts** - only when there are contacts to ask, and never for a change of the matches (the API's
 `contacts.required`). The accounts step's button is then **Next: contacts** ("Step 1 of 2 · Accounts";

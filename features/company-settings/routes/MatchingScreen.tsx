@@ -63,7 +63,9 @@ export const MATCH_COPY = {
   guessed: (n: number) =>
     `Minty filled in ${n} ${n === 1 ? "account" : "accounts"} by name. Check ${n === 1 ? "it" : "them"} before you finish.`,
   guessNote: "Filled in by Minty. Check it's right.",
-  minty: "Minty account",
+  // the list's column headers (the user, 2026-12-11: Current account / New account)
+  currentColumn: "Current account",
+  newColumn: "New account",
   xero: "Xero account",
   choose: "Choose a Xero account",
   suggested: "Suggested",
@@ -803,8 +805,8 @@ function FullMatching({ company }: { company: { id: string; name: string } }) {
 
           <section className="min-w-0 overflow-hidden rounded-[14px] border border-set-edge bg-surface-card">
             <div className="hidden border-b border-set-line px-4 py-2.5 text-[12px] font-semibold uppercase tracking-wide text-set-mute md:flex">
-              <span className="flex-1">{MATCH_COPY.minty}</span>
-              <span className="w-[44%]">{MATCH_COPY.xero}</span>
+              <span className="flex-1">{MATCH_COPY.currentColumn}</span>
+              <span className="w-[44%]">{MATCH_COPY.newColumn}</span>
             </div>
             {laidOut(page, layout).map((group) => {
               const done = group.rows.filter((r) => r.pick).length;
