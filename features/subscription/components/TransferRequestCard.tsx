@@ -21,10 +21,9 @@ export function TransferRequestCard({
         {transfer.entity_name}
       </p>
       <p className="flex-1 text-xl text-text-primary">
-        Transfer request received.
-        {transfer.from_name ? (
-          <span className="block text-base text-[var(--ink-soft)]">from {transfer.from_name}</span>
-        ) : null}
+        {transfer.from_name
+          ? `Transfer request received from ${transfer.from_name}.`
+          : "Transfer request received."}
       </p>
       <button
         type="button"

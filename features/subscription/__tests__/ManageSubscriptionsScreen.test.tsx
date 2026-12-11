@@ -293,6 +293,7 @@ describe("ManageSubscriptionsScreen", { timeout: 30_000 }, () => {
     expect(screen.getByRole("button", { name: "Back to the previous page" })).toBeInTheDocument();
     const transfers = within(screen.getByRole("region", { name: "Transfer requests" }));
     expect(transfers.getByText("New Company Limited")).toBeInTheDocument();
+    expect(transfers.getByText("Transfer request received from Priya Chan.")).toBeInTheDocument();
     await userEvent.click(transfers.getByRole("button", { name: "Review and accept" }));
     expect(push).toHaveBeenCalledWith("/subscription/subscriptions/incoming?transfer=t-1");
 
