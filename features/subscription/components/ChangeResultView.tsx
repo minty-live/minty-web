@@ -43,7 +43,7 @@ function BackButton({ label = BACK_TO_LIST, onBack }: { label?: string; onBack: 
     <button
       type="button"
       onClick={onBack}
-      className="h-[66px] w-[368px] max-w-full rounded-[24px] bg-brand-primary text-xl font-bold text-action-on-primary hover:opacity-90"
+      className="h-[56px] w-[368px] max-w-full rounded-[24px] bg-brand-primary text-lg font-semibold text-action-on-primary hover:opacity-90"
     >
       {label}
     </button>
@@ -53,7 +53,7 @@ function BackButton({ label = BACK_TO_LIST, onBack }: { label?: string; onBack: 
 function Part({ part }: { part: ResultPart }) {
   if (part.style === "plain") return <>{part.text}</>;
   if (part.style === "strong")
-    return <strong className="font-normal text-text-primary">{part.text}</strong>;
+    return <strong className="font-semibold text-text-primary">{part.text}</strong>;
   if (part.style === "company") return <span className="text-text-link">{part.text}</span>;
   return <span className={PLAN_TONE[part.style]}>{part.text}</span>;
 }
@@ -186,7 +186,7 @@ export function ChangeResultPage({
       <div className="grid grid-cols-1 items-center gap-8 md:grid-cols-[minmax(0,1fr)_auto] md:px-12">
         <div className="flex flex-col gap-6">
           <div className="flex flex-col gap-2">
-            <h2 className="text-[28px] font-bold leading-tight text-text-link sm:text-[40px]">
+            <h2 className="text-[28px] font-bold leading-tight text-text-primary sm:text-[36px]">
               {result.headline.module && (
                 <span className={PLAN_TONE[result.headline.module.tone]}>
                   {result.headline.module.name}
@@ -194,9 +194,9 @@ export function ChangeResultPage({
               )}
               {result.headline.text}
             </h2>
-            <p className="text-2xl text-text-primary">{result.company}</p>
+            <p className="text-xl text-text-primary">{result.company}</p>
           </div>
-          <div className="flex max-w-[520px] flex-col gap-4 pl-6 text-[15px] text-text-muted">
+          <div className="flex max-w-[520px] flex-col gap-3 text-base leading-relaxed text-text-secondary">
             {result.paragraphs.map((parts, i) => (
               <p key={i}>
                 {parts.map((part, j) => (
