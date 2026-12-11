@@ -1,9 +1,8 @@
 // Match your accounts to Xero (`/entity/<shortid>/<name>/settings/integration/match`; the user's rules
 // of 2026-11-24) over a STUBBED accounts-api, on a phone first: every account needs a Xero account
 // (one another account has is named and may be picked too - owner, 2026-12-09), the ones still to match come first and stay put while
-// picked, Next goes on to the contacts step - a supplier new in Xero, a daily-closing contact picked from
-// the searchable list - and Finish asks first, then connects. Nothing wider than the screen at 360 / 768 /
-// 1440, the contact list open included.
+// picked, and Finish asks first, then connects. No contacts step (the user, 2026-12-11): the accounts
+// page ends with Finish. Nothing wider than the screen at 360 / 768 / 1440.
 
 import { expect, test, type Page, type Route } from "@playwright/test";
 
@@ -22,7 +21,6 @@ const creds = () => ({ ...(credentials() ?? STUB_CREDS), entityId: ID, entityNam
 
 type Sent = { method: string; path: string; body: unknown };
 type Pick = { xero_account_id: string; auto: boolean; guess?: boolean } | null;
-type Answer = { xero_contact_id: string | null; auto: boolean; new: boolean } | null;
 
 const OPTIONS = [
   { id: "x-pc", code: "090", name: "Petty Cash", kind: "bank" },
@@ -64,16 +62,11 @@ const ROWS = [
     key: "running",
   },
 ];
-const CONTACT_OPTIONS = [
-  { id: "xc-abc", name: "ABC Supplies" },
-  { id: "xc-ada", name: "Ada Director" },
-  // another Minty contact has it: shown, never picked for a supplier (the user, 2026-11-25)
-  { id: "xc-held", name: "Held Supplies", held_by: "Held Supplies Ltd" },
-  // a long list: the picker shows the first 50 and asks for more typing
-  ...Array.from({ length: 80 }, (_, i) => ({ id: `xc-${i}`, name: `Supplier ${i + 1}` })),
-];
-
-async function arrive(page: Page, guesses: Record<string, Pick> = {}): Promise<Sent[]> {
+async function arrive(
+  page: Page,
+  guesses: Record<string, Pick> = {},
+  contactsMissing: string[] = [],
+): Promise<Sent[]> {
   const sent: Sent[] = [];
   const picks: Record<string, Pick> = {
     "a-pc": { xero_account_id: "x-pc", auto: true },
@@ -82,11 +75,6 @@ async function arrive(page: Page, guesses: Record<string, Pick> = {}): Promise<S
     "a-lic": null,
     ...guesses,
   };
-  const suppliers: Record<string, Answer> = {
-    "c-abc": { xero_contact_id: "xc-abc", auto: true, new: false },
-    "c-wing": null,
-  };
-  let director: Answer = null;
 
   const read = () => {
     const rows = ROWS.map((r) => ({
@@ -120,7 +108,6 @@ async function arrive(page: Page, guesses: Record<string, Pick> = {}): Promise<S
         .filter(([, p]) => p)
         .map(([id, p]) => [p!.xero_account_id, ROWS.find((r) => r.id === id)!.name]),
     );
-    const blockingContacts = Object.values(suppliers).filter((a) => !a).length + (director ? 0 : 1);
     return {
       organisation: "Olive Ltd",
       reason: "first",
@@ -130,18 +117,7 @@ async function arrive(page: Page, guesses: Record<string, Pick> = {}): Promise<S
       guessed: rows.filter((r) => r.pick?.guess).length,
       total: rows.length,
       blocking: unmatched.length,
-      contacts: {
-        required: true,
-        suppliers: [
-          { contact_id: "c-abc", name: "ABC Supplies", pick: suppliers["c-abc"] },
-          { contact_id: "c-wing", name: "Wing Lee Trading Co.", pick: suppliers["c-wing"] },
-        ],
-        slots: [{ slot: "director", pick: director }],
-        options: CONTACT_OPTIONS,
-        blocking: blockingContacts,
-      },
-      pending: { accounts: true, contacts: false, reason: "first" },
-      failed_contacts: [],
+      pending: { accounts: true, reason: "first" },
       can_edit: true,
     };
   };
@@ -162,17 +138,14 @@ async function arrive(page: Page, guesses: Record<string, Pick> = {}): Promise<S
         : null;
       return route.fulfill({ json: read() });
     }
-    if (path === "/xero/matching/contacts" && req.method() === "PATCH") {
-      const answer = body.new
-        ? { xero_contact_id: null, auto: false, new: true }
-        : { xero_contact_id: body.xero_contact_id, auto: false, new: false };
-      if (body.contact_id) suppliers[body.contact_id] = answer;
-      else director = answer;
-      return route.fulfill({ json: read() });
-    }
     if (path === "/xero/matching/finish") {
       return route.fulfill({
-        json: { ...read(), pending: { accounts: false, contacts: false }, connected: true },
+        json: {
+          ...read(),
+          pending: { accounts: false },
+          connected: true,
+          pettycash_contacts_missing: contactsMissing,
+        },
       });
     }
     return route.fulfill({ status: 404, json: { error: "Not stubbed" } });
@@ -185,7 +158,7 @@ const overflow = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
 for (const width of [360, 768, 1440]) {
-  test(`matching: every account, then the contacts, then Finish, at ${width}px`, async ({
+  test(`matching: every account, then Finish - no contacts step, at ${width}px`, async ({
     page,
   }) => {
     await requireApp();
@@ -207,55 +180,32 @@ for (const width of [360, 768, 1440]) {
       fullPage: true,
     });
 
-    await expect(page.getByRole("button", { name: "Next: contacts" })).toBeDisabled();
+    const finish = page.getByRole("button", { name: "Finish" });
+    await expect(finish).toBeDisabled();
+    await expect(page.getByText(/Step \d of 2/)).toHaveCount(0);
     await lic.selectOption("x-lic");
     await page
       .getByRole("combobox", { name: /Xero account for 6001 Salaries - Full Time/ })
       .selectOption("x-wages");
     // picked rows stay where the person is working
     await expect(unmatched).toHaveText("Not matched yet · 2 of 2 matched");
-    await page.getByRole("button", { name: "Next: contacts" }).click();
-
-    await expect(page.getByRole("heading", { name: "Choose your contacts in Xero" })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Finish" })).toBeDisabled();
-    await page.getByRole("combobox", { name: "Xero contact for Wing Lee Trading Co." }).click();
-    await expect(page.getByText("Held Supplies - matched to Held Supplies Ltd")).toBeVisible();
-    await expect(page.getByRole("option", { name: /Held Supplies/ })).toHaveCount(0);
-    // new in Xero, offered under the supplier's own name (the user, 2026-12-03)
-    await page
-      .getByRole("option", { name: /^Wing Lee Trading Co\..*Minty adds it to Xero/ })
-      .click();
-    const director = page.getByRole("combobox", {
-      name: "Xero contact for The person who pays personally",
-    });
-    await director.click();
-    await expect(page.getByText("Keep typing to find more")).toBeVisible();
-    expect(await overflow(page)).toBeLessThanOrEqual(0);
+    await expect(page.getByRole("button", { name: /contacts/i })).toHaveCount(0);
     await page.screenshot({
-      path: `test-results/14_matching_contacts_list_${width}.png`,
+      path: `test-results/14_matching_matched_${width}.png`,
       fullPage: true,
     });
-    await director.fill("Ada");
-    await page.getByRole("option", { name: "Ada Director" }).click();
-    await expect(page.getByText("Every contact has its answer.")).toBeVisible();
-    expect(await overflow(page)).toBeLessThanOrEqual(0);
-    await page.screenshot({
-      path: `test-results/14_matching_contacts_${width}.png`,
-      fullPage: true,
-    });
-    // Refresh from Xero on the contacts step too (2026-12-09): Xero read again, the step kept
+    // Refresh from Xero: Xero read again, the page kept
     await page.getByRole("button", { name: "Refresh from Xero" }).click();
     await expect
       .poll(() => sent.filter((s) => s.path === "/xero/matching/refresh" && !s.body).length)
       .toBe(1);
-    await expect(page.getByRole("heading", { name: "Choose your contacts in Xero" })).toBeVisible();
 
     // Finish asks first (the user, 2026-12-11)
-    await page.getByRole("button", { name: "Finish" }).click();
+    await finish.click();
     const confirm = page.getByRole("dialog", { name: "Finish matching?" });
     await expect(confirm).toBeVisible();
     await expect(confirm).toContainText("Are you sure you want to update account code?");
-    await expect(confirm).toContainText("Update in account code and contact cannot be undone.");
+    await expect(confirm).toContainText("Update in account code cannot be undone.");
     await page.screenshot({ path: `test-results/14_matching_confirm_${width}.png` });
     expect(await overflow(page)).toBeLessThanOrEqual(0);
     await confirm.getByRole("button", { name: "Finish" }).click();
@@ -266,9 +216,8 @@ for (const width of [360, 768, 1440]) {
     expect(sent.filter((s) => s.method === "PATCH").map((s) => s.body)).toEqual([
       { account_id: "a-lic", xero_account_id: "x-lic" },
       { account_id: "a-wages", xero_account_id: "x-wages" },
-      { contact_id: "c-wing", new: true },
-      { slot: "director", xero_contact_id: "xc-ada" },
     ]);
+    expect(sent.some((s) => s.path.startsWith("/xero/matching/contacts"))).toBe(false);
   });
 }
 
@@ -293,7 +242,7 @@ for (const width of [360, 768, 1440]) {
     });
     await expect(wages).toHaveValue("__guess__");
     await expect(wages.locator("option:checked")).toHaveText("477 · Wages and Salaries");
-    await expect(page.getByRole("button", { name: "Next: contacts" })).toBeEnabled();
+    await expect(page.getByRole("button", { name: "Finish" })).toBeEnabled();
     await expect(page.getByRole("button", { name: /^Keep/ })).toHaveCount(0);
     expect(await overflow(page)).toBeLessThanOrEqual(0);
     await page.screenshot({
@@ -316,5 +265,36 @@ for (const width of [360, 768, 1440]) {
       path: `test-results/14_matching_guess_chosen_${width}.png`,
       fullPage: true,
     });
+  });
+}
+
+// The user, 2026-12-11: no contacts step, so a Finish that leaves daily closing's contacts empty
+// says so in a pop-up that opens Petty Cash Settings.
+for (const width of [360, 768, 1440]) {
+  test(`matching: after Finish, the Petty Cash contacts still to set, at ${width}px`, async ({
+    page,
+  }) => {
+    await requireApp();
+    await page.setViewportSize({ width, height: 900 });
+    await arrive(page, {}, ["director", "discrepancy"]);
+    await page
+      .getByRole("combobox", { name: /Xero account for 6999 Licences/ })
+      .selectOption("x-lic");
+    await page
+      .getByRole("combobox", { name: /Xero account for 6001 Salaries - Full Time/ })
+      .selectOption("x-wages");
+    await page.getByRole("button", { name: "Finish" }).click();
+    await page
+      .getByRole("dialog", { name: "Finish matching?" })
+      .getByRole("button", { name: "Finish" })
+      .click();
+    const popup = page.getByRole("dialog", { name: "Set your Petty Cash contacts" });
+    await expect(popup).toBeVisible();
+    await expect(popup).toContainText("Director contact");
+    await expect(popup).toContainText("Discrepancy contact");
+    expect(await overflow(page)).toBeLessThanOrEqual(0);
+    await page.screenshot({ path: `test-results/14_matching_contacts_missing_${width}.png` });
+    await popup.getByRole("button", { name: "Go to Petty Cash Settings" }).click();
+    await page.waitForURL(/\/settings\/petty-cash$/);
   });
 }

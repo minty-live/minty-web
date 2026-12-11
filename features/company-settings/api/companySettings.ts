@@ -88,8 +88,8 @@ export type IntegrationPage = {
   setup_mode?: "minty" | "xero" | null;
   /** A `minty` company's own accounts - what the matching page will ask about (SET-1b's count). */
   own_accounts?: number;
-  /** Matching started and not finished: the accounts, or (after Finish) suppliers Xero refused. */
-  matching?: { accounts: boolean; contacts: boolean; reason?: MatchReason | null };
+  /** Matching started and not finished (accounts only: no contacts step since the user, 2026-12-11). */
+  matching?: { accounts: boolean; reason?: MatchReason | null };
   notices: Notice[];
   /** Only on a read that carried a refused connect; null the rest of the time. */
   xero_conflict: XeroConflict | null;
@@ -196,8 +196,8 @@ export function disconnectXero(entityId: string): Promise<IntegrationPage> {
 // ---- Match your accounts to Xero (Settings Phase 2, 2026-11-11; accounts-api hub/xero_matching.py) ----
 
 /** Why a matching is open (Phase 3, 2026-11-12; `entities.xero_matching`): a first connect, accounts
- * or contacts added or changed while disconnected (`new_accounts`; the user, 2026-11-27), a new
- * organisation, or changing the matches. */
+ * added or changed while disconnected (`new_accounts`; the user, 2026-11-27), a new organisation, or
+ * changing the matches. */
 /** `chart_replaced` (owner, 2026-12-09): the same organisation, but Xero's chart changed while disconnected. */
 export type MatchReason = "first" | "new_accounts" | "new_org" | "change" | "chart_replaced";
 
@@ -239,30 +239,6 @@ export type MatchOption = {
 
 export type PettyCashContact = "cash_sale" | "director" | "discrepancy";
 
-/** A contacts-step answer: a Xero contact, or (a supplier only) new in Xero - its first publish puts it there. */
-export type MatchContactPick = { xero_contact_id: string | null; auto: boolean; new: boolean };
-/** `held_by`: the Minty contact that already has it - a supplier can't pick it (matching never merges,
- * the user, 2026-11-25); a daily-closing slot can. */
-export type MatchContactOption = { id: string; name: string; held_by?: string | null };
-
-/** The contacts step (the user, 2026-11-24): asked before Finish. `required` is false for a change. */
-export type MatchContacts = {
-  required: boolean;
-  suppliers: {
-    contact_id: string;
-    name: string;
-    pick: MatchContactPick | null;
-    /** Changed in Minty while Xero was off (the user, 2026-11-27). */
-    changed_offline?: boolean;
-  }[];
-  slots: { slot: PettyCashContact; pick: MatchContactPick | null }[];
-  options: MatchContactOption[];
-  /** Suppliers and slots with no answer - Finish is refused until it is 0. */
-  blocking: number;
-};
-
-export type ContactAnswer = { xero_contact_id: string | null } | { new: true };
-
 export type MatchingPage = {
   organisation: string | null;
   reason?: MatchReason | null;
@@ -274,12 +250,11 @@ export type MatchingPage = {
   total: number;
   /** Accounts with no match - Finish is refused until it is 0. */
   blocking: number;
-  contacts: MatchContacts;
-  pending: { accounts: boolean; contacts: boolean; reason?: MatchReason | null };
-  failed_contacts: string[];
+  /** No contacts step (the user, 2026-12-11): the page asks about the accounts only. */
+  pending: { accounts: boolean; reason?: MatchReason | null };
   connected?: boolean;
   error?: string;
-  /** Finish / Try again only: daily closing's contacts still to choose - Xero's rules need them. */
+  /** Finish only: daily closing's contacts still empty - Xero's rules need them; set in Petty Cash Settings. */
   pettycash_contacts_missing?: PettyCashContact[];
   /** GET only: this person may refresh from Xero (and pick). */
   can_edit?: boolean;
@@ -316,18 +291,6 @@ export function refreshMatching(
   });
 }
 
-/** One answer of the contacts step: a supplier's (`contact_id`) or a daily-closing contact's (`slot`). */
-export function pickContactMatch(
-  entityId: string,
-  answer: ({ contact_id: string } | { slot: PettyCashContact }) & ContactAnswer,
-): Promise<MatchingPage> {
-  return mintyFetch<MatchingPage>(`${MATCHING}/contacts`, {
-    method: "PATCH",
-    query: q(entityId),
-    json: answer,
-  });
-}
-
 export function finishMatching(entityId: string): Promise<MatchingPage> {
   return mintyFetch<MatchingPage>(`${MATCHING}/finish`, { method: "POST", query: q(entityId) });
 }
@@ -340,10 +303,6 @@ export function startChangeMatches(entityId: string): Promise<MatchingPage> {
 /** Leave a change of the matches; nothing changed. */
 export function cancelChangeMatches(entityId: string): Promise<MatchingPage> {
   return mintyFetch<MatchingPage>(`${MATCHING}/cancel`, { method: "POST", query: q(entityId) });
-}
-
-export function retryContacts(entityId: string): Promise<MatchingPage> {
-  return mintyFetch<MatchingPage>(`${MATCHING}/contacts`, { method: "POST", query: q(entityId) });
 }
 
 /**

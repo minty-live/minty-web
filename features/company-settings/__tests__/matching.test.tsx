@@ -3,8 +3,8 @@
 // its own accounts and shows "Matching isn't finished" while it is pending. On the page every account
 // needs a Xero account (one another account has may be picked too, a bank account excepted - owner,
 // 2026-12-09), the ones still to match
-// come first and stay put while picked, the contacts step comes before Finish, and Finish asks first
-// (the user, 2026-12-11), then connects.
+// come first and stay put while picked, and Finish asks first (the user, 2026-12-11), then connects.
+// No contacts step (the user, 2026-12-11): the accounts page ends with Finish.
 
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -15,7 +15,6 @@ import { setAuth } from "@/lib/auth";
 
 import type {
   IntegrationPage,
-  MatchContacts,
   MatchingPage,
   MatchRow,
 } from "@/features/company-settings/api/companySettings";
@@ -61,7 +60,7 @@ const MINTY: IntegrationPage = {
   can_rename: true,
   setup_mode: "minty",
   own_accounts: 24,
-  matching: { accounts: false, contacts: false },
+  matching: { accounts: false },
   notices: [],
   xero_conflict: null,
 };
@@ -82,15 +81,6 @@ function row(id: string, code: string, name: string, extra: Partial<MatchRow> = 
     ...extra,
   };
 }
-
-/** No contacts to ask: Finish sits on the accounts step. */
-const NO_CONTACTS: MatchContacts = {
-  required: true,
-  suppliers: [],
-  slots: [],
-  options: [],
-  blocking: 0,
-};
 
 const OPTIONS = [
   { id: "x-rent", code: "469", name: "Rent", kind: "expense", held_by: "Rent", shareable: true },
@@ -135,9 +125,7 @@ function matchingPage(over: Partial<MatchingPage> = {}): MatchingPage {
     matched: 1,
     total: 3,
     blocking: 2,
-    contacts: NO_CONTACTS,
-    pending: { accounts: true, contacts: false },
-    failed_contacts: [],
+    pending: { accounts: true },
     ...over,
   };
 }
@@ -194,8 +182,7 @@ describe("Matching a company's accounts to Xero", () => {
 
   it("an unfinished match says so and offers Continue matching, and Disconnect (2026-11-19)", async () => {
     api({
-      "GET /api/me/company/integration": () =>
-        json({ ...MINTY, matching: { accounts: true, contacts: false } }),
+      "GET /api/me/company/integration": () => json({ ...MINTY, matching: { accounts: true } }),
     });
     wrap(<IntegrationScreen company={COMPANY} flash={null} xeroConflict={null} />);
     expect(
@@ -512,18 +499,18 @@ describe("Matching a company's accounts to Xero", () => {
     expect(screen.queryByText("Minty account")).toBeNull();
   });
 
-  it("with no contacts to ask, Finish asks first, then connects and goes back to Integration", async () => {
+  it("the accounts page ends with Finish, which asks first, then connects and goes back to Integration", async () => {
     const posted: string[] = [];
     api({
       "GET /api/me/company/xero/matching": () => json(MATCHED),
       "POST /api/me/company/xero/matching/finish": (url) => {
         posted.push(url.pathname);
-        return json({ ...MATCHED, pending: { accounts: false, contacts: false }, connected: true });
+        return json({ ...MATCHED, pending: { accounts: false }, connected: true });
       },
     });
     wrap(<MatchingScreen company={COMPANY} />);
-    expect(screen.queryByText(MATCH_COPY.stepAccounts)).toBeNull();
     await userEvent.click(await screen.findByRole("button", { name: "Finish" }));
+    expect(screen.queryByText(/Step 1 of 2/)).toBeNull();
     const confirm = screen.getByRole("dialog", { name: MATCH_COPY.confirmTitle });
     expect(within(confirm).getByText(MATCH_COPY.confirmBody)).toBeInTheDocument();
     expect(within(confirm).getByText(MATCH_COPY.confirmNote)).toBeInTheDocument();
@@ -543,225 +530,122 @@ describe("Matching a company's accounts to Xero", () => {
     );
   });
 
-  // The user, 2026-11-24: the contacts are chosen before Finish - each supplier its Xero contact or new
-  // in Xero, each daily-closing contact still empty a Xero contact - not warned about after it.
-  const ASKED: MatchContacts = {
+  // The user, 2026-12-11: no contacts step - "Step 2 of 2 · Contacts" is gone. Contacts keep syncing,
+  // publishing finds or makes each one in Xero, and the Petty Cash contacts are set in Petty Cash
+  // Settings. An older API answer still carrying contacts to ask never brings the step back.
+  const OLD_CONTACTS = {
     required: true,
-    suppliers: [
-      {
-        contact_id: "c-abc",
-        name: "ABC Supplies",
-        pick: { xero_contact_id: "xc-abc", auto: true, new: false },
-      },
-      { contact_id: "c-wing", name: "Wing Lee Trading Co.", pick: null },
-    ],
+    suppliers: [{ contact_id: "c-wing", name: "Wing Lee Trading Co.", pick: null }],
     slots: [{ slot: "director", pick: null }],
-    options: [
-      { id: "xc-abc", name: "ABC Supplies" },
-      { id: "xc-ada", name: "Ada Director" },
-    ],
+    options: [{ id: "xc-ada", name: "Ada Director" }],
     blocking: 2,
   };
 
-  it("the contacts step: Next from the accounts, each one answered, then Finish", async () => {
-    const answers: unknown[] = [];
-    let contacts = ASKED;
+  it("no contacts step: Finish follows the accounts, whatever contacts the answer carries", async () => {
+    const posted: string[] = [];
     api({
-      "GET /api/me/company/xero/matching": () => json({ ...MATCHED, contacts }),
-      "PATCH /api/me/company/xero/matching/contacts": (_url, init) => {
-        const body = JSON.parse(String(init.body));
-        answers.push(body);
-        contacts =
-          "contact_id" in body
-            ? {
-                ...contacts,
-                suppliers: contacts.suppliers.map((s) =>
-                  s.contact_id === body.contact_id
-                    ? { ...s, pick: { xero_contact_id: null, auto: false, new: true } }
-                    : s,
-                ),
-                blocking: contacts.blocking - 1,
-              }
-            : {
-                ...contacts,
-                slots: [
-                  {
-                    slot: "director",
-                    pick: { xero_contact_id: body.xero_contact_id, auto: false, new: false },
-                  },
-                ],
-                blocking: contacts.blocking - 1,
-              };
-        return json({ ...MATCHED, contacts });
+      "GET /api/me/company/xero/matching": () => json({ ...MATCHED, contacts: OLD_CONTACTS }),
+      "POST /api/me/company/xero/matching/finish": (url) => {
+        posted.push(url.pathname);
+        return json({ ...MATCHED, pending: { accounts: false }, connected: true });
       },
-      "POST /api/me/company/xero/matching/finish": () =>
-        json({ ...MATCHED, pending: { accounts: false, contacts: false }, connected: true }),
     });
     wrap(<MatchingScreen company={COMPANY} />);
     const user = userEvent.setup();
-    expect(await screen.findByText(MATCH_COPY.stepAccounts)).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Finish" })).toBeNull();
-    await user.click(screen.getByRole("button", { name: MATCH_COPY.next }));
-
-    expect(screen.getByRole("heading", { name: MATCH_COPY.contactsTitle })).toBeInTheDocument();
-    expect(screen.getByText(MATCH_COPY.stepContacts)).toBeInTheDocument();
-    expect(screen.getByText(MATCH_COPY.contactsBlocking(2))).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Finish" })).toBeDisabled();
-    expect(screen.getByRole("combobox", { name: "Xero contact for ABC Supplies" })).toHaveValue(
-      "ABC Supplies",
-    );
-    expect(screen.getByText(MATCH_COPY.contactNames.director)).toBeInTheDocument();
-
-    await user.click(
-      screen.getByRole("combobox", { name: "Xero contact for Wing Lee Trading Co." }),
-    );
-    // new in Xero is offered under the supplier's own name (the user, 2026-12-03)
-    await user.click(
-      screen.getByRole("option", { name: /^Wing Lee Trading Co\..*Minty adds it to Xero/ }),
-    );
-    await waitFor(() =>
-      expect(screen.getByText(MATCH_COPY.contactsBlocking(1))).toBeInTheDocument(),
-    );
-    expect(
-      screen.getByRole("combobox", { name: "Xero contact for Wing Lee Trading Co." }),
-    ).toHaveValue("Wing Lee Trading Co.");
-
-    const director = screen.getByRole("combobox", {
-      name: `Xero contact for ${MATCH_COPY.contactNames.director}`,
-    });
-    await user.click(director);
-    expect(screen.queryByRole("option", { name: /Minty adds it to Xero/ })).toBeNull();
-    await user.type(director, "Ada");
-    await user.click(screen.getByRole("option", { name: "Ada Director" }));
-    await waitFor(() => expect(screen.getByText(MATCH_COPY.contactsDone)).toBeInTheDocument());
-    expect(answers).toEqual([
-      { contact_id: "c-wing", new: true },
-      { slot: "director", xero_contact_id: "xc-ada" },
-    ]);
-
-    await user.click(screen.getByRole("button", { name: "Finish" }));
+    const finish = await screen.findByRole("button", { name: "Finish" });
+    expect(finish).toBeEnabled();
+    expect(screen.queryByRole("button", { name: /contacts/i })).toBeNull();
+    expect(screen.queryByText(/Step \d of 2/)).toBeNull();
+    expect(screen.queryByText("Wing Lee Trading Co.")).toBeNull();
+    await user.click(finish);
     await user.click(
       within(screen.getByRole("dialog", { name: MATCH_COPY.confirmTitle })).getByRole("button", {
         name: "Finish",
       }),
     );
-    await waitFor(() =>
-      expect(router.push).toHaveBeenCalledWith(expect.stringMatching(/\/settings\/integration$/)),
+    await waitFor(() => expect(posted).toEqual(["/api/me/company/xero/matching/finish"]));
+    expect(fetchMock.mock.calls.some(([u]) => String(u).includes("/matching/contacts"))).toBe(
+      false,
     );
   });
 
-  it("Next waits for every account, and the contacts step goes back to the accounts", async () => {
+  // The user, 2026-12-11: with no contacts step, a Finish that leaves daily closing's contacts empty
+  // says so in a pop-up and offers Petty Cash Settings, where they are set.
+  it("after Finish, a pop-up names the Petty Cash contacts still to set and opens Petty Cash Settings", async () => {
     api({
-      "GET /api/me/company/xero/matching": () => json(matchingPage({ contacts: ASKED })),
-    });
-    wrap(<MatchingScreen company={COMPANY} />);
-    const next = await screen.findByRole("button", { name: MATCH_COPY.next });
-    expect(next).toBeDisabled();
-    expect(screen.getByText(MATCH_COPY.nextBlocked)).toBeInTheDocument();
-  });
-
-  it("the contacts step has Refresh from Xero: a contact made in Xero meanwhile can be picked", async () => {
-    let refreshes = 0;
-    api({
-      "GET /api/me/company/xero/matching": () => json({ ...MATCHED, contacts: ASKED }),
-      "POST /api/me/company/xero/matching/refresh": () => {
-        refreshes += 1;
-        return json({
+      "GET /api/me/company/xero/matching": () => json(MATCHED),
+      "POST /api/me/company/xero/matching/finish": () =>
+        json({
           ...MATCHED,
-          contacts: { ...ASKED, options: [...ASKED.options, { id: "xc-wing", name: "Wing Lee" }] },
-        });
-      },
+          pending: { accounts: false },
+          connected: true,
+          pettycash_contacts_missing: ["director", "discrepancy"],
+        }),
     });
     wrap(<MatchingScreen company={COMPANY} />);
     const user = userEvent.setup();
-    await user.click(await screen.findByRole("button", { name: MATCH_COPY.next }));
-    expect(screen.getByText(MATCH_COPY.contactsNothingFits)).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: MATCH_COPY.refresh }));
-    await waitFor(() => expect(refreshes).toBe(1));
-    // still on the contacts step, with the new Xero contact offered
-    expect(screen.getByRole("heading", { name: MATCH_COPY.contactsTitle })).toBeInTheDocument();
-    const wing = screen.getByRole("combobox", { name: "Xero contact for Wing Lee Trading Co." });
-    await user.click(wing);
-    await user.type(wing, "Wing Lee");
-    expect(await screen.findByRole("option", { name: "Wing Lee" })).toBeInTheDocument();
-  });
-
-  it("a Xero contact another contact has is shown, never picked for a supplier; a slot may take it (2026-11-25)", async () => {
-    const held = {
-      ...ASKED,
-      options: [
-        ...ASKED.options,
-        { id: "xc-old", name: "Old Supplies", held_by: "Old Supplies Ltd" },
-      ],
-    };
-    api({ "GET /api/me/company/xero/matching": () => json({ ...MATCHED, contacts: held }) });
-    wrap(<MatchingScreen company={COMPANY} />);
-    const user = userEvent.setup();
-    await user.click(await screen.findByRole("button", { name: MATCH_COPY.next }));
-    expect(screen.getByText(MATCH_COPY.heldNote, { exact: false })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: MATCH_COPY.openContacts })).toHaveAttribute(
-      "href",
-      expect.stringMatching(/\/settings\/general$/),
-    );
-
+    await user.click(await screen.findByRole("button", { name: "Finish" }));
     await user.click(
-      screen.getByRole("combobox", { name: "Xero contact for Wing Lee Trading Co." }),
-    );
-    expect(
-      screen.getByText(MATCH_COPY.heldContact("Old Supplies", "Old Supplies Ltd")),
-    ).toBeInTheDocument();
-    expect(screen.queryByRole("option", { name: /Old Supplies/ })).toBeNull();
-    await user.keyboard("{Escape}");
-
-    await user.click(
-      screen.getByRole("combobox", {
-        name: `Xero contact for ${MATCH_COPY.contactNames.director}`,
+      within(screen.getByRole("dialog", { name: MATCH_COPY.confirmTitle })).getByRole("button", {
+        name: "Finish",
       }),
     );
-    expect(screen.getByRole("option", { name: "Old Supplies" })).toBeInTheDocument();
+    const popup = await screen.findByRole("dialog", { name: MATCH_COPY.contactsMissingTitle });
+    expect(within(popup).getByText("Director contact")).toBeInTheDocument();
+    expect(within(popup).getByText("Discrepancy contact")).toBeInTheDocument();
+    expect(within(popup).queryByText("Cash sale contact")).toBeNull();
+    expect(router.push).not.toHaveBeenCalled();
+    await user.click(within(popup).getByRole("button", { name: MATCH_COPY.contactsMissingGo }));
+    expect(router.push).toHaveBeenCalledWith(expect.stringMatching(/\/settings\/petty-cash$/));
   });
 
-  it("a company the old rules left disconnected gets Try again", async () => {
-    let tries = 0;
+  it("the Petty Cash contacts pop-up's Later goes back to Integration", async () => {
     api({
-      "GET /api/me/company/xero/matching": () =>
-        json({ ...MATCHED, pending: { accounts: false, contacts: true } }),
-      "POST /api/me/company/xero/matching/contacts": () => {
-        tries += 1;
-        return json({ ...MATCHED, pending: { accounts: false, contacts: false }, connected: true });
-      },
+      "GET /api/me/company/xero/matching": () => json(MATCHED),
+      "POST /api/me/company/xero/matching/finish": () =>
+        json({
+          ...MATCHED,
+          pending: { accounts: false },
+          connected: true,
+          pettycash_contacts_missing: ["cash_sale"],
+        }),
     });
     wrap(<MatchingScreen company={COMPANY} />);
-    await userEvent.click(await screen.findByRole("button", { name: MATCH_COPY.tryAgain }));
-    await waitFor(() => expect(tries).toBe(1));
-    await waitFor(() => expect(router.push).toHaveBeenCalled());
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Finish" }));
+    await user.click(
+      within(screen.getByRole("dialog", { name: MATCH_COPY.confirmTitle })).getByRole("button", {
+        name: "Finish",
+      }),
+    );
+    const popup = await screen.findByRole("dialog", { name: MATCH_COPY.contactsMissingTitle });
+    await user.click(within(popup).getByRole("button", { name: MATCH_COPY.contactsMissingLater }));
+    expect(router.push).toHaveBeenCalledWith(expect.stringMatching(/\/settings\/integration$/));
   });
 
-  it("Xero away: the refusal is a toast, and Try again stays", async () => {
-    const away = "Xero didn't send your contacts just now. Mind trying again in a moment?";
+  it("Xero away on Refresh: the refusal is a toast, and Refresh stays", async () => {
+    const away = "Xero didn't send your accounts just now. Try Refresh again in a moment.";
     api({
-      "GET /api/me/company/xero/matching": () =>
-        json({ ...MATCHED, pending: { accounts: false, contacts: true } }),
-      "POST /api/me/company/xero/matching/contacts": () => json({ error: away }, 502),
+      "GET /api/me/company/xero/matching": () => json(MATCHED),
+      "POST /api/me/company/xero/matching/refresh": () => json({ error: away }, 502),
     });
     wrap(<MatchingScreen company={COMPANY} />);
-    await userEvent.click(await screen.findByRole("button", { name: MATCH_COPY.tryAgain }));
+    await userEvent.click(await screen.findByRole("button", { name: MATCH_COPY.refresh }));
     expect(await screen.findByText(away)).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: MATCH_COPY.connectAgain })).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: MATCH_COPY.tryAgain })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: MATCH_COPY.refresh })).toBeInTheDocument();
   });
 
   it("Xero no longer lets Minty read the organisation: says so and offers Connect to Xero (2026-12-03)", async () => {
     const lost =
       "Xero no longer lets Minty read this organisation. Connect to Xero again to carry on.";
     api({
-      "GET /api/me/company/xero/matching": () =>
-        json({ ...MATCHED, pending: { accounts: false, contacts: true } }),
-      "POST /api/me/company/xero/matching/contacts": () =>
+      "GET /api/me/company/xero/matching": () => json(MATCHED),
+      "POST /api/me/company/xero/matching/refresh": () =>
         json({ error: lost, code: "xero_reconnect" }, 409),
     });
     wrap(<MatchingScreen company={COMPANY} />);
-    await userEvent.click(await screen.findByRole("button", { name: MATCH_COPY.tryAgain }));
+    await userEvent.click(await screen.findByRole("button", { name: MATCH_COPY.refresh }));
     const alert = await screen.findByRole("alert", { name: MATCH_COPY.lostTitle });
     expect(within(alert).getByText(lost)).toBeInTheDocument();
     expect(within(alert).getByRole("link", { name: MATCH_COPY.connectAgain })).toHaveAttribute(
@@ -791,19 +675,19 @@ describe("Phase 3: a new organisation, new accounts, changing the matches (owner
       organisation: "Olive Ltd",
       last_connected_at: "2026-11-10T02:00:00Z",
     },
-    matching: { accounts: false, contacts: false, reason: null },
+    matching: { accounts: false, reason: null },
   };
 
   it.each([
     ["new_org", "Your new Xero organisation needs your accounts matched."],
     [
       "new_accounts",
-      "Some accounts or contacts were added or changed while Xero was disconnected. Match them to finish reconnecting.",
+      "Some accounts were added or changed while Xero was disconnected. Match them to finish reconnecting.",
     ],
   ] as const)("the card names why a %s matching is open", async (reason, line) => {
     api({
       "GET /api/me/company/integration": () =>
-        json({ ...CONNECTED, matching: { accounts: true, contacts: false, reason } }),
+        json({ ...CONNECTED, matching: { accounts: true, reason } }),
     });
     wrap(<IntegrationScreen company={COMPANY} flash={null} xeroConflict={null} />);
     expect(
@@ -835,7 +719,7 @@ describe("Phase 3: a new organisation, new accounts, changing the matches (owner
   it("a change in progress says so on the card, publishing going on meanwhile", async () => {
     api({
       "GET /api/me/company/integration": () =>
-        json({ ...CONNECTED, matching: { accounts: true, contacts: false, reason: "change" } }),
+        json({ ...CONNECTED, matching: { accounts: true, reason: "change" } }),
     });
     wrap(<IntegrationScreen company={COMPANY} flash={null} xeroConflict={null} />);
     expect(
@@ -848,11 +732,10 @@ describe("Phase 3: a new organisation, new accounts, changing the matches (owner
   it("the page in change mode: its own heading and Cancel", async () => {
     const posted: string[] = [];
     api({
-      "GET /api/me/company/xero/matching": () =>
-        json({ ...MATCHED, reason: "change", contacts: { ...NO_CONTACTS, required: false } }),
+      "GET /api/me/company/xero/matching": () => json({ ...MATCHED, reason: "change" }),
       "POST /api/me/company/xero/matching/cancel": (url) => {
         posted.push(url.pathname);
-        return json({ ...MATCHED, reason: null, pending: { accounts: false, contacts: false } });
+        return json({ ...MATCHED, reason: null, pending: { accounts: false } });
       },
     });
     wrap(<MatchingScreen company={COMPANY} />);
@@ -881,7 +764,7 @@ describe("Phase 3: a new organisation, new accounts, changing the matches (owner
     );
   });
 
-  it("an account or contact changed while Xero was off says so on its row (the user, 2026-11-27)", async () => {
+  it("an account changed while Xero was off says so on its row (the user, 2026-11-27)", async () => {
     const changed = (r: MatchRow): MatchRow =>
       r.name === "Rent" ? { ...r, changed_offline: true } : r;
     api({
@@ -890,28 +773,11 @@ describe("Phase 3: a new organisation, new accounts, changing the matches (owner
           ...MATCHED,
           reason: "new_accounts",
           groups: MATCHED.groups.map((g) => ({ ...g, rows: g.rows.map(changed) })),
-          contacts: {
-            required: true,
-            suppliers: [
-              {
-                contact_id: "c-abc",
-                name: "ABC Supplies Ltd",
-                pick: { xero_contact_id: "xc-abc", auto: true, new: false },
-                changed_offline: true,
-              },
-            ],
-            slots: [],
-            options: [{ id: "xc-abc", name: "ABC Supplies" }],
-            blocking: 0,
-          },
         }),
     });
     wrap(<MatchingScreen company={COMPANY} />);
-    const user = userEvent.setup();
     expect(await screen.findByText(MATCH_COPY.newAccountsLead)).toBeInTheDocument();
     expect(screen.getAllByText(MATCH_COPY.changedOffline)).toHaveLength(1);
-    await user.click(screen.getByRole("button", { name: MATCH_COPY.next }));
-    expect(screen.getByText(MATCH_COPY.contactChangedOffline)).toBeInTheDocument();
   });
 
   it("the page for a new organisation has its own heading and no Cancel", async () => {

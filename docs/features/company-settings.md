@@ -196,13 +196,18 @@ A company that keeps its books in Minty (`setup_mode` `minty`, `own_accounts` > 
 ("One step before we connect") was removed (the user, 2026-12-11).
 Its connect never mirrors (accounts-api `xero/services/matching.py`): it lands on
 `/settings/integration/match` (`routes/MatchingScreen.tsx`, `CompanyMatchingPage`). While it isn't
-finished (`matching.accounts`, or after Finish `matching.contacts`) the card is a fifth state,
+finished (`matching.accounts`) the card is a fifth state,
 **Matching isn't finished** / "Your accounts stay in Minty until you finish matching them to Xero.",
 pill Matching, **Continue matching**.
 
-The page (frame 3, under "Connect to Xero") has two steps (the user, 2026-11-24).
-
-**Accounts.**
+The page (frame 3, under "Connect to Xero") asks about the accounts only and ends with **Finish**.
+**No contacts step** (the user, 2026-12-11; "Step 2 of 2 · Contacts" ran from 2026-11-24): contacts keep
+syncing, publishing finds each one in Xero by name or makes it there, and the three Petty Cash contacts
+are set in Petty Cash Settings. The API still sends an empty `contacts` and `pending.contacts: false`
+for older pages; the page reads neither, and `.../xero/matching/contacts` is gone. After Finish, when
+the answer's `pettycash_contacts_missing` lists any, a pop-up ("Set your Petty Cash contacts") names
+them and offers **Go to Petty Cash Settings** or **Later** (Integration); with none, Finish goes
+straight to Integration (the user, 2026-12-11).
 
 - **Every account needs a Xero account**: used or not (nothing is archived any more). Several accounts
   may share one Xero account, each taking Xero's name and keeping its own Minty code and history
@@ -229,7 +234,7 @@ The page (frame 3, under "Connect to Xero") has two steps (the user, 2026-11-24)
   the same one included, makes it the person's: green, with the tick (the select sits on a hidden
   stand-in option carrying the guess's name, because a native select fires no change for its
   current option). The progress card adds "Minty filled in N accounts by name. Check them before you
-  finish." Guesses count as matched and never hold Next or Finish. A row left empty (nothing in Xero
+  finish." Guesses count as matched and never hold Finish. A row left empty (nothing in Xero
   fits, or the person cleared it) shows a suggestion leading the select in its own "Suggested" group
   (never one another account has). The select is the frames' compact one with its own chevron
   (44px on a phone, 36px for a pointer).
@@ -238,10 +243,7 @@ The page (frame 3, under "Connect to Xero") has two steps (the user, 2026-11-24)
 - **Refresh from Xero** pulls an account made there meanwhile ("Nothing in Xero fits? Add the missing
   account in Xero, then Refresh from Xero pulls it in."). Opening
   the page does the same for someone who may edit (`{"throttle": true}`: at most every 2 minutes;
-  production, 2026-11-23 - banks made in Xero after the connect never showed). The contacts step has
-  the same button (2026-12-09: "Not in the list? Add the contact in Xero, then Refresh from Xero pulls
-  it in.") - the one refresh reads Xero's contacts too, and the page stays on that step. Not on the
-  after-Finish Try again card (no matching open there).
+  production, 2026-11-23 - banks made in Xero after the connect never showed).
 - **Xero no longer lets Minty read the organisation** (production, 2026-12-03): a refusal with
   `code: "xero_reconnect"` (accounts-api's 409 for Xero's 403, or no Xero token) is not a toast but a box
   under the heading, **Connect to Xero again** with accounts-api's sentence and **Connect to Xero**
@@ -251,43 +253,21 @@ The page (frame 3, under "Connect to Xero") has two steps (the user, 2026-11-24)
   Xero account) (the user, 2026-12-11; were "Minty account" / "Xero account"). Each picker's own label
   stays "Xero account for <account>".
 
-**Contacts** - only when there are contacts to ask, and never for a change of the matches (the API's
-`contacts.required`). The accounts step's button is then **Next: contacts** ("Step 1 of 2 · Accounts";
-off, its reason beside it, until every account is matched). The step asks:
-
-- **Suppliers**: each supplier not yet in the organisation takes its Xero contact (the one of its name
-  is picked for it) or a new Xero contact, offered under the supplier's own name with "Minty adds it to
-  Xero the first time it's published." beneath (the user, 2026-12-03; was "New in Xero").
-- **Petty Cash contacts**: each daily-closing contact still empty ("The customer for cash sales", "The
-  person who pays personally", "The person for the cash difference") takes a Xero contact. Xero's books
-  need them (production, 2026-11-23: Publish was refused after Finish). This replaces the "Choose your
-  Petty Cash contacts" question that came after Finish.
-
-Each answer is `components/ui/Combo` (the searchable picker, the first 50 matches then "Keep typing to
-find more") and saves at once (`PATCH .../xero/matching/contacts`). "Back to accounts" returns.
-
-**Matching never merges (the user, 2026-11-25):**
-
-- A Xero contact another contact already has (the API's `held_by`) is listed in a supplier's picker as
-  "<name> - matched to <holder>" and can't be picked.
-- A Petty Cash contact may take it.
-- The step says "A Xero contact another contact already has can't be picked for a supplier. Merge the two
-  in Settings first." with **Open your contacts** (General).
-
-**Finish** stays off, its reason beside it, until every account (and every contact) has its answer. It
+**Finish** stays off, its reason beside it ("Match every account marked * to finish."), until every account has its Xero account. It
 asks first: "Finish matching?" - "Are you sure you want to update account code?" / "Update in account
-code and contact cannot be undone." with **Go back** and **Finish** (the user, 2026-12-11: one wording for every case). Each
+code cannot be undone." with **Go back** and **Finish** (the user, 2026-12-11: one wording for every case). Each
 account takes Xero's code and name, and its Minty code is still kept. Then "Connecting to Xero…", and it goes
-back to Integration ("Connected to Xero."). A company the old rules left disconnected (before
-2026-11-19) gets **Try again**. On a phone each row stacks (name over its picker). Tests:
-`__tests__/matching.test.tsx`.
+back to Integration ("Connected to Xero."). (A company the old rules left disconnected before
+2026-11-19 had a **Try again** card here; gone with the contacts step - accounts-api connects such a
+company at its next Integration read.) On a phone each row stacks (name over its picker). Tests:
+`__tests__/matching.test.tsx`, `e2e/14_matching.spec.ts`.
 
 **Phase 3 (owner, 2026-11-12).** The card's Matching state names why the matching is open (the
 accounts API's `matching.reason`): "Your new Xero organisation needs your accounts matched."
-(`new_org`), "Some accounts or contacts were added or changed while Xero was disconnected. Match them to
+(`new_org`), "Some accounts were added or changed while Xero was disconnected. Match them to
 finish reconnecting." (`new_accounts` - the page then shows every account, the ones already matched filled
 in and the new ones first: "Match your accounts again"; a row changed while Xero was off says "Changed while
-Xero was off. Once you finish, Xero's name and type are kept." - "Xero's name is kept." on a contact - and
+Xero was off. Once you finish, Xero's name and type are kept." - and
 the lead warns that anything deleted or archived meanwhile is still in Xero, so it comes back; the user,
 2026-11-27), "Xero's chart of accounts changed while you were disconnected. Match your accounts to finish
 reconnecting." (`chart_replaced`, owner 2026-12-09: the same organisation, but Xero no longer has an

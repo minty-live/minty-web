@@ -13,7 +13,8 @@
  * - **Reconnect needed** (filled in): still connected, but Xero no longer accepts Minty's sign-in.
  *   Reconnect, and Disconnect stays possible.
  * - **Matching not finished** (Settings Phase 2, 2026-11-11): a company that kept its books in Minty
- *   signed in to Xero, and its accounts (or, after Finish, some suppliers) aren't matched yet.
+ *   signed in to Xero, and its accounts aren't matched yet (contacts are never matched: the user,
+ *   2026-12-11).
  *   Continue matching, or Disconnect from Xero (2026-11-19). Its Connect goes straight to Xero (the SET-1b question was removed, the user 2026-12-11).
  *   Phase 3 (2026-11-12): the line names why - a new organisation, accounts added while
  *   disconnected - and a change of the matches is "Changing your matches" (publishing goes on).
@@ -62,7 +63,7 @@ export const XERO_COPY = {
   chartReplacedLine:
     "Xero's chart of accounts changed while you were disconnected. Match your accounts to finish reconnecting.",
   newAccountsLine:
-    "Some accounts or contacts were added or changed while Xero was disconnected. Match them to finish reconnecting.",
+    "Some accounts were added or changed while Xero was disconnected. Match them to finish reconnecting.",
   changeTitle: "Changing your matches",
   changeLine: "Publishing goes on meanwhile; the new matches apply once you finish.",
   continueMatching: "Continue matching",
@@ -77,7 +78,7 @@ export function xeroConnectUrl(entityId: string): string {
 
 function xeroState(page: IntegrationPage): State {
   const { xero } = page;
-  if (page.matching?.accounts || page.matching?.contacts) return "matching";
+  if (page.matching?.accounts) return "matching";
   if (xero.connected) return "connected";
   if (xero.needs_reconnect && xero.organisation) {
     return xero.status === "disconnected" ? "disconnected" : "reconnect";
