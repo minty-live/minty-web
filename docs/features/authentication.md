@@ -41,9 +41,10 @@ Flask's flashes from the way here arrive signed in `?flash=` and are read back f
 `GET /auth/notices`, shown as toasts. **Sign-up's terms popup (the T&C rework, 2026-12-03):** the
 form asks for the name and email only; Continue opens `features/auth/components/SignUpTermsPopup`
 (the owner's brief, with the user's markup of 2026-12-08: the cat holding the Terms
-(`public/legal/minty-terms.png`, `TermsPicture`) above the heading; **Agree** - a tick with no
-sentence, ticking both boxes below - then Terms and Privacy _(required)_ (written out, no red `*`;
-still `aria-required`) and Marketing communications _(optional)_ indented under it, each
+(`public/legal/minty-terms.png`, `TermsPicture`) above the heading; **Agree All** ("All" the user,
+2026-12-11) - a tick with no sentence, ticking both boxes below - then Terms and Privacy _(required)_
+(written out, no red `*`; still `aria-required`) and Marketing communications _(optional)_ indented
+under it with no border of their own (2026-12-11), nothing ticked at first, each
 description - with the document names in the Terms and Privacy sentence as the links - closed
 until its chevron is clicked (a button beside the tick's label, `aria-expanded`; it never ticks)). Its agree button stays disabled until Terms
 and Privacy is ticked, with no hint line under it; it sends the code (_Agree and send code_) or, for a held Xero
@@ -152,8 +153,9 @@ the owner's brief) stands alone - the page behind is not drawn (2026-12-02). Wha
 Terms and the Privacy Policy, and the Beta Transition Terms for a beta account (title "Minty is
 moving from beta to the full service", and the deadline line when accounts-api names one); anyone
 else reads "We've updated our terms". The cat holding the Terms sits above the heading; the
-boxes are Agree (no sentence; ticks both), then Terms and Privacy (required) and Marketing
-communications (optional, starting at the person's choice so far) indented under it, as on the
+boxes are Agree All (no sentence; ticks both), then Terms and Privacy (required) and Marketing
+communications (optional) indented under it without borders, nothing ticked at first whatever the
+person chose before (the user, 2026-12-11), as on the
 sign-up popup (the user's markup, 2026-12-08: no red `*`, no hint line, each description closed
 until its chevron is clicked); the owed documents' names in the Terms and Privacy sentence are the
 links - the Terms and the Privacy Policy open the Legal centre on www in a new tab (the user,

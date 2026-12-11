@@ -83,7 +83,7 @@ async function agreeInPopup(agreeLabel: string, { marketing = false } = {}) {
   expect(agree).toBeDisabled(); // nothing ticked yet
   // The user, 2026-12-08: the cat above the heading, Agree as the first box, no hint line.
   expect(popup.querySelector('img[src*="minty-terms"]')).toHaveAttribute("alt", "");
-  expect(within(popup).getByRole("checkbox", { name: "Agree" })).not.toBeChecked();
+  expect(within(popup).getByRole("checkbox", { name: "Agree All" })).not.toBeChecked();
   expect(within(popup).queryByText(/to continue\./)).toBeNull();
   await userEvent.click(within(popup).getByRole("checkbox", { name: /^Terms and Privacy/ }));
   if (marketing)

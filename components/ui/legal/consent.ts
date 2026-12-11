@@ -25,7 +25,8 @@ export const DOCUMENT_NAMES: Record<DocumentKind, string> = {
 export const DOCUMENT_ORDER: DocumentKind[] = [BETA_TRANSITION, TERMS, PRIVACY];
 
 export const CONSENT_COPY = {
-  agree: "Agree",
+  /** "Agree All" (the user, 2026-12-11; was "Agree"). */
+  agree: "Agree All",
   required: "Terms and Privacy",
   requiredMark: "(required)",
   marketing: "Marketing communications",

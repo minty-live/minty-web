@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * The three boxes - Agree, then Terms and Privacy (required) and Marketing communications
+ * The three boxes - Agree All ("All": the user, 2026-12-11), then Terms and Privacy (required) and Marketing communications
  * (optional) indented under it - as the owner's brief draws them (2026-12-03, replacing layout B's
  * separate review list) with the user's markup of 2026-12-08 (Agree has no sentence; "(required)"
  * is written out, not a red *; the two boxes Agree ticks sit indented under it): the document names
@@ -35,6 +35,7 @@ function Box({
   mark,
   required = false,
   text,
+  bordered = true,
   checked,
   onChange,
 }: {
@@ -45,6 +46,8 @@ function Box({
   required?: boolean;
   /** The sentence under the title, closed until the chevron opens it; Agree has none. */
   text?: ReactNode;
+  /** Agree All keeps its border; the two boxes under it have none (the user, 2026-12-11). */
+  bordered?: boolean;
   checked: boolean;
   onChange: () => void;
 }) {
@@ -54,7 +57,9 @@ function Box({
   // title and the sentence name it. The chevron sits outside the label, over its top right corner
   // beside the title: opening never ticks, and an open sentence keeps the box's full width.
   return (
-    <div className="relative rounded-xl border border-border-default bg-surface-card">
+    <div
+      className={`relative rounded-xl bg-surface-card ${bordered ? "border border-border-default" : ""}`}
+    >
       <label className="flex cursor-pointer items-start gap-3 p-3.5">
         <span className="mt-0.5 inline-flex">
           <Tick checked={checked} disabled={false} required={required} onChange={onChange} />
@@ -180,6 +185,7 @@ export function ConsentBoxes({
           title={CONSENT_COPY.required}
           mark={CONSENT_COPY.requiredMark}
           required
+          bordered={false}
           text={withLinks(requiredSentence(beta), documents, onView)}
           checked={ticks.required}
           onChange={() => onTicks({ ...ticks, required: !ticks.required })}
@@ -187,6 +193,7 @@ export function ConsentBoxes({
         <Box
           title={CONSENT_COPY.marketing}
           mark={CONSENT_COPY.optionalMark}
+          bordered={false}
           text={CONSENT_COPY.marketingText}
           checked={ticks.marketing}
           onChange={() => onTicks({ ...ticks, marketing: !ticks.marketing })}

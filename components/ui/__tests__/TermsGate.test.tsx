@@ -153,8 +153,8 @@ describe("TermsGate", () => {
     expect(box("Marketing communications")).not.toBeChecked();
     await userEvent.click(details("Terms and Privacy"));
     expect(documentLinks()).toEqual([]);
-    // Agree is the tick alone, with no sentence (the user, 2026-12-08).
-    expect(box("Agree")).toHaveAccessibleName("Agree");
+    // Agree All is the tick alone, with no sentence (the user, 2026-12-08; "All" 2026-12-11).
+    expect(box("Agree All")).toHaveAccessibleName("Agree All");
     // Terms and Privacy is mandatory: "(required)" to see and hear - no red * (the user,
     // 2026-12-08) - and aria-required.
     expect(screen.queryByText("*")).toBeNull();
@@ -190,24 +190,25 @@ describe("TermsGate", () => {
     });
   });
 
-  it("Agree ticks both boxes, and sends marketing Yes; unticking it unticks both", async () => {
+  it("Agree All ticks both boxes, and sends marketing Yes; unticking it unticks both", async () => {
     await owe();
-    await userEvent.click(box("Agree"));
+    await userEvent.click(box("Agree All"));
     expect(box("Terms and Privacy")).toBeChecked();
     expect(box("Marketing communications")).toBeChecked();
-    await userEvent.click(box("Agree"));
+    await userEvent.click(box("Agree All"));
     expect(box("Terms and Privacy")).not.toBeChecked();
     expect(acceptButton()).toBeDisabled();
-    await userEvent.click(box("Agree"));
+    await userEvent.click(box("Agree All"));
     serve({ ok: true });
     await userEvent.click(acceptButton());
     await screen.findByText("Olive Shop");
     expect(sentBody(3).marketing).toBe(true);
   });
 
-  it("marketing starts at the person's choice so far", async () => {
+  it("nothing starts ticked, whatever the person chose before (the user, 2026-12-11)", async () => {
     await owe({ ...OWED, marketing: true });
-    expect(box("Marketing communications")).toBeChecked();
+    expect(box("Marketing communications")).not.toBeChecked();
+    expect(box("Agree All")).not.toBeChecked();
   });
 
   it("a beta account: moving from beta, the Beta Transition Terms first, and the deadline line", async () => {

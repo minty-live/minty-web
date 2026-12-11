@@ -70,10 +70,8 @@ export function AcceptancePage({
   agree = acceptDocuments,
 }: AcceptancePageProps) {
   const titleId = useId();
-  const [ticks, setTicks] = useState<Ticks>({
-    required: false,
-    marketing: owed.marketing === true,
-  });
+  // Nothing starts ticked, whatever the person chose before (the user, 2026-12-11).
+  const [ticks, setTicks] = useState<Ticks>({ required: false, marketing: false });
   const [viewing, setViewing] = useState<DocumentKind | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
