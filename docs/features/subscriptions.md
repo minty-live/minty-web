@@ -580,6 +580,8 @@ re-homed and redrawn to Figma section "04 · Manage Subscriptions — the payer 
   subscription_ when a module is ACTIVE (it unticks every active one); _Reactivate_ when any
   module is not ACTIVE (it ticks every one of them). The two ticks open the row and ask with the
   modal for that change (§13, 05·D); _Request transfer_ opens the change-subscriber page (§14).
+  During a cancellation (any module `cancelled`; the user, 2026-12-11) there is no _Request
+  transfer_, and _Reactivate_ reads _Revert cancellation_ (the same ticks).
 - **Start Trial from the list** (04-G/H): a confirmation card, then the company's `start-trial`
   action with `X-Entity-Id` (the `/api/me/*` surface is read-only), then the result row (§12). A
   refusal is a toast and the card stays.

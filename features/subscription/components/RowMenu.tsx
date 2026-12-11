@@ -2,8 +2,8 @@
 
 /**
  * The ⋮ on a list row (Figma 04·M): a small white popover with only the items that apply -
- * Request transfer always; Cancel subscription when a module is active; Reactivate when one is
- * not. Closes on an outside press or Escape. minty-payment-request-web's SubscriptionRowMenu is the
+ * Request transfer unless a module is cancelling; Cancel subscription when a module is active;
+ * Reactivate when one is not (Revert cancellation while one is cancelling). Closes on an outside press or Escape. minty-payment-request-web's SubscriptionRowMenu is the
  * behaviour reference (outside-click, Escape, drop-up near the bottom of the window).
  */
 
@@ -15,6 +15,7 @@ const LABEL: Record<MenuItem, string> = {
   request_transfer: "Request transfer",
   cancel_subscription: "Cancel subscription",
   reactivate: "Reactivate",
+  revert_cancellation: "Revert cancellation",
 };
 
 export function RowMenu({

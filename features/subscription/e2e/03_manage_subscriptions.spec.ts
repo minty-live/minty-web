@@ -126,10 +126,10 @@ test.describe("manage subscriptions", () => {
     await handoff(page, creds(), "/subscription/subscriptions", { entity_id: "" });
 
     await body(page).getByRole("button", { name: "Actions for Solera Group Limited" }).click();
+    // cancelling: no Request transfer, Reactivate reads Revert cancellation (the user, 2026-12-11)
     await expect(page.getByRole("menuitem")).toHaveText([
-      "Request transfer",
       "Cancel subscription",
-      "Reactivate",
+      "Revert cancellation",
     ]);
     // 05·D: Cancel subscription is the tick of every active module - the row opens, the modal
     // asks for exactly that change (M45 for everyone: Petty Cash active, nothing else ticked).
@@ -144,13 +144,13 @@ test.describe("manage subscriptions", () => {
       opened.getByRole("checkbox", { name: "Petty Cash subscription" }),
     ).not.toBeChecked();
     await expect(opened.locator("[data-chip]")).toHaveText("Removing");
-    // Request transfer is still a seam to the change-subscriber page.
-    await opened.getByRole("button", { name: "Actions for Solera Group Limited" }).click();
+    // Request transfer is still a seam to the change-subscriber page (a row with nothing cancelling).
+    await body(page).getByRole("button", { name: "Actions for Nexora Health Limited" }).click();
     await page.getByRole("menuitem", { name: "Request transfer" }).click();
     await page.waitForURL(
       (u) =>
         u.pathname === "/subscription/subscriptions/subscriber" &&
-        u.searchParams.get("entity") === "e-solera-group-limited",
+        u.searchParams.get("entity") === "e-nexora-health-limited",
     );
   });
 

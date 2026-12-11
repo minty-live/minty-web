@@ -74,12 +74,18 @@ describe("menuFor - the three shapes of the ⋮", () => {
       "cancel_subscription",
     ]);
   });
-  it("active + cancelling: transfer + cancel + reactivate (04·M-45)", () => {
+  // During a cancellation (the user, 2026-12-11): no transfer, and Reactivate reads Revert
+  // cancellation.
+  it("active + cancelling: cancel + revert cancellation, no transfer (04·M-45)", () => {
     expect(menuFor(byName("Solera Group Limited").modules)).toEqual([
-      "request_transfer",
       "cancel_subscription",
-      "reactivate",
+      "revert_cancellation",
     ]);
+  });
+  it("cancelling beside anything else: revert cancellation, no transfer", () => {
+    expect(menuFor(byName("Tidal Works Limited").modules)).toEqual(["revert_cancellation"]);
+    expect(menuFor(byName("Northgate Limited").modules)).toEqual(["revert_cancellation"]);
+    expect(menuFor(byName("Redwood Post Limited").modules)).toEqual(["revert_cancellation"]);
   });
   it("nothing active: transfer + reactivate (04·M-66)", () => {
     expect(menuFor(byName("Halcyon Labs Limited").modules)).toEqual([

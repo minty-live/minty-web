@@ -344,7 +344,8 @@ describe("ManageSubscriptionsScreen", { timeout: 30_000 }, () => {
     items = within(screen.getByRole("menu"))
       .getAllByRole("menuitem")
       .map((el) => el.textContent);
-    expect(items).toEqual(["Request transfer", "Cancel subscription", "Reactivate"]);
+    // cancelling: no Request transfer, and Reactivate reads Revert cancellation (the user, 2026-12-11)
+    expect(items).toEqual(["Cancel subscription", "Revert cancellation"]);
     // 05·D: Cancel subscription is the tick of every active module - the row opens (M44 for
     // everyone here: both active, so nothing is left) and the modal asks for that change.
     await userEvent.click(screen.getByRole("menuitem", { name: "Cancel subscription" }));
