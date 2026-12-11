@@ -100,13 +100,13 @@ export function ChangeResultRow({
       <div className="grid grid-cols-1 items-center gap-8 md:grid-cols-[minmax(0,1fr)_auto] md:px-12">
         <div className="flex flex-col gap-8">
           <h4
-            className={`text-[28px] font-bold leading-tight sm:text-[40px] ${celebrate ? "text-text-link" : "text-text-primary"}`}
+            className={`text-[28px] font-bold leading-tight sm:text-[36px] ${celebrate ? "text-text-link" : "text-text-primary"}`}
           >
             {result.headline.text}
           </h4>
-          <div className="flex flex-col gap-1 text-xl text-text-primary">
+          <div className="flex flex-col gap-1 text-lg text-text-primary">
             {result.paragraphs.map((parts, i) => (
-              <p key={i} className="text-[15px] text-text-secondary">
+              <p key={i} className="text-base leading-relaxed text-text-secondary">
                 {parts.map((part, j) => (
                   <Part key={j} part={part} />
                 ))}
@@ -121,7 +121,7 @@ export function ChangeResultRow({
               </p>
             ))}
             {result.money && (
-              <p className="mt-4 font-bold text-text-secondary" data-money>
+              <p className="mt-4 font-semibold text-text-primary" data-money>
                 {result.money}
               </p>
             )}

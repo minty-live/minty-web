@@ -95,7 +95,7 @@ export function RequestList({
           <button
             type="button"
             onClick={() => onReview(row)}
-            className="h-[58px] rounded-[24px] bg-action-primary px-6 text-xl font-bold text-action-on-primary hover:opacity-90"
+            className="h-[58px] rounded-[24px] bg-action-primary px-6 text-lg font-semibold text-action-on-primary hover:opacity-90"
           >
             Review and accept
           </button>
@@ -364,7 +364,7 @@ export function IncomingRequestReview({
             onClick={onAccept}
             disabled={busy || blocked || needsAccount || undated !== null}
             aria-busy={busy || undefined}
-            className="h-[66px] rounded-2xl bg-action-primary text-xl font-bold text-action-on-primary hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
+            className="h-[56px] rounded-2xl bg-action-primary text-lg font-semibold text-action-on-primary hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
           >
             {CONFIRM_TRANSFER}
           </button>
@@ -379,7 +379,7 @@ export function IncomingRequestReview({
         </section>
       </div>
 
-      <p className="text-[15px] text-text-muted">
+      <p className="text-[15px] leading-relaxed text-text-secondary">
         {unconfirmed ? UNCONFIRMED_NOTE : TRANSFER_CHARGE_NOTE}
       </p>
     </section>

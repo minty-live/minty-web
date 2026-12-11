@@ -33,7 +33,7 @@ export function ResponsibilityNote({ note, entityName }: { note: string; entityN
   const tail = parts[1] ?? "";
   const [beforeDate, afterDate] = date ? tail.split(date) : [tail, ""];
   return (
-    <p className="text-[15px] text-text-muted">
+    <p className="text-base leading-relaxed text-text-secondary">
       {parts[0]}
       <span className="text-text-link">{entityName}</span>
       {date ? (
@@ -322,9 +322,11 @@ export function TransferRequested({
       className="grid grid-cols-1 items-center gap-8 md:grid-cols-[minmax(0,1fr)_auto] md:px-6"
     >
       <div className="flex flex-col gap-6">
-        <h2 className="text-[40px] font-bold leading-tight text-text-link">Transfer requested</h2>
-        <div className="flex flex-col gap-3 pl-5">
-          <p className="text-[15px] text-text-muted">
+        <h2 className="text-[28px] font-bold leading-tight text-text-primary sm:text-[36px]">
+          Transfer requested
+        </h2>
+        <div className="flex max-w-[520px] flex-col gap-3">
+          <p className="text-base leading-relaxed text-text-secondary">
             Request has been sent to <span className="text-text-link">{email}</span>.
           </p>
           <ResponsibilityNote
@@ -335,7 +337,7 @@ export function TransferRequested({
         <button
           type="button"
           onClick={onBack}
-          className="h-[66px] w-[368px] max-w-full rounded-[24px] bg-action-primary text-xl font-bold text-action-on-primary hover:opacity-90"
+          className="h-[56px] w-[368px] max-w-full rounded-[24px] bg-action-primary text-lg font-semibold text-action-on-primary hover:opacity-90"
         >
           Back to Manage Subscriptions
         </button>

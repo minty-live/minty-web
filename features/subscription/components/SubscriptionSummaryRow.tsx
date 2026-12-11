@@ -183,7 +183,7 @@ function UnderCard({
         onClick={() => on.onStartTrial(module.code)}
         disabled={disabled}
         aria-label={`Start Free Trial · ${module.name}`}
-        className="h-[50px] w-full max-w-[195px] rounded-full bg-action-primary text-xl font-bold text-action-on-primary hover:opacity-90 disabled:opacity-60"
+        className="h-[50px] w-full max-w-[195px] rounded-full bg-action-primary text-lg font-semibold text-action-on-primary hover:opacity-90 disabled:opacity-60"
       >
         Start Free Trial
       </button>
