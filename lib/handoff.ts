@@ -63,14 +63,17 @@ export function redirectToHandoff(next?: string, entityId?: string) {
 }
 
 /**
- * The hub's sign-in page (this app's `/login`) when the sign-in behind the token has ENDED
- * (lib/sessionExpired.ts, 2026-11-19), with `next` = the re-hand-off (a path on accounts-api)
- * that brings the person back to this page, for the company the cookie names, once signed in.
+ * The hub's sign-in page when the sign-in behind the token has ENDED (lib/sessionExpired.ts,
+ * 2026-11-19): accounts-api's front door (`/`), which sends the person to this app's `/login`
+ * with `next` = the re-hand-off (a path on accounts-api) back to this page, for the company the
+ * cookie names. Someone signed in again meanwhile (another tab) goes straight back: going to
+ * `/login` directly made them sign in again, which ended the other tab's sign-in, and the two
+ * tabs took turns saying "Your session has expired" (2026-12-11).
  */
 export function sessionExpiredLoginUrl(entityId?: string): string {
   const company = entityId ?? (getAuth()?.entityId || undefined);
   const back = new URL(handoffUrl(window.location.pathname + window.location.search, company));
-  return `/login?${new URLSearchParams({ next: back.pathname + back.search }).toString()}`;
+  return `${env.ACCOUNTS_API_URL}/?${new URLSearchParams({ next: back.pathname + back.search }).toString()}`;
 }
 
 /** "Your session has expired": the cookie cleared, then `showSessionExpired` - once. */

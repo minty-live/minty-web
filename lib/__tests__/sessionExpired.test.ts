@@ -1,13 +1,14 @@
 // "Your session has expired" (owner, 2026-11-19): a 401 whose body says `reason: session_expired`
 // (the hub sign-in behind the token has ended - 60 minutes without activity, or signed out) goes
 // through ONE call, `showSessionExpired(loginUrl)`, once however many calls fail together: the
-// hub's sign-in page with `next` = the re-hand-off back to the page the person was on. Any other
+// hub's sign-in page, through accounts-api's front door, with `next` = the re-hand-off back to the page the person was on. Any other
 // 401 still renews the token quietly.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ApiError, apiFetch, mintyFetch } from "@/lib/apiClient";
 import { getAuth, setAuth } from "@/lib/auth";
+import { env } from "@/lib/env";
 import { _resetHandoffForTests, sessionExpiredLoginUrl } from "@/lib/handoff";
 import { _resetSessionExpiredForTests, isSessionExpired } from "@/lib/sessionExpired";
 
@@ -62,7 +63,9 @@ describe("a 401 whose sign-in has ended", () => {
     expect(handoff).not.toHaveBeenCalled(); // no quiet re-hand-off
     expect(expired).toHaveBeenCalledTimes(1);
     const target = new URL(expired.mock.calls[0][0], window.location.origin);
-    expect(target.origin + target.pathname).toBe(window.location.origin + "/login");
+    // accounts-api's front door, never this app's /login: signed in again in another tab, the
+    // person goes straight back - a second sign-in here would end that tab's (2026-12-11).
+    expect(target.origin + target.pathname).toBe(new URL("/", env.ACCOUNTS_API_URL).href);
     const back = new URL(target.searchParams.get("next") ?? "", "http://accounts.test");
     expect(back.pathname).toBe("/handoff/minty-web");
     expect(back.searchParams.get("next")).toBe("/entity/e1/settings/users?tab=2");
