@@ -137,10 +137,10 @@ describe("resolveModuleState", () => {
     });
   });
 
-  it("03-C: active is a text link", () => {
+  it("03-C: active is the outlined Manage Subscription (a text link until 2026-12-11)", () => {
     const v = resolveModuleState(petty("C"), TODAY);
     expect(v.status).toEqual({ text: "Currently Active", tone: "teal" });
-    expect(v.cta.variant).toBe("link");
+    expect(v.cta.variant).toBe("outline");
     expect(v.daysRemaining).toBeNull();
   });
 
@@ -148,7 +148,7 @@ describe("resolveModuleState", () => {
     const v = resolveModuleState(petty("D"), TODAY);
     expect(v.status).toEqual({ text: "Trial Expired", tone: "muted" });
     expect(v.live).toBe(false);
-    expect(v.cta).toEqual({ kind: "activate", label: "Activate Subscription", variant: "outline" });
+    expect(v.cta).toEqual({ kind: "activate", label: "Activate Subscription", variant: "filled" });
   });
 
   it("03-E: a pending cancellation counts down to the access end", () => {
@@ -169,8 +169,28 @@ describe("resolveModuleState", () => {
     expect(v.cta).toEqual({
       kind: "reactivate",
       label: "Reactivate Subscription",
-      variant: "outline",
+      variant: "filled",
     });
+  });
+});
+
+describe("CTA looks", () => {
+  it("only Manage Subscription is outlined; every other CTA is solid", () => {
+    // the user, 2026-12-11: "only manage subscription uses this, others are solid colour"
+    const all = (Object.keys(FIXTURES) as (keyof typeof FIXTURES)[]).flatMap((frame) =>
+      FIXTURES[frame].cards.flatMap((c) => [
+        resolveModuleState(c, TODAY, true),
+        resolveModuleState(c, TODAY, false),
+      ]),
+    );
+    const kinds = new Set(all.map((v) => v.cta.kind));
+    expect([...kinds].sort()).toEqual(
+      ["activate", "activate_trial", "manage", "reactivate", "resume", "start_trial"].sort(),
+    );
+    for (const v of all) {
+      if (v.cta.kind === "manage") expect(v.cta.variant).toBe("outline");
+      else expect(v.cta.variant).toBe("filled");
+    }
   });
 });
 
@@ -201,11 +221,18 @@ describe("sharedCta / paymentFailed", () => {
       label: "Manage Subscription",
       variant: "outline",
     });
-    expect(sharedCta(views("C"))?.variant).toBe("link");
+    expect(sharedCta(views("C"))?.variant).toBe("outline");
     expect(sharedCta(views("A"))).toBeNull();
     expect(sharedCta(views("D"))).toBeNull();
     expect(sharedCta(views("E"))).toBeNull();
-    expect(sharedCta(views("F"))).toBeNull();
+  });
+
+  it("03-F: two suspended cards share ONE Reactivate - the failed payment is the company's", () => {
+    expect(sharedCta(views("F"))).toEqual({
+      kind: "reactivate",
+      label: "Reactivate Subscription",
+      variant: "filled",
+    });
   });
 
   it("the banner shows only when a module is suspended", () => {

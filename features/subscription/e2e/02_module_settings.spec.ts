@@ -280,8 +280,9 @@ test.describe("module settings page", () => {
 
     const banner = body(page).getByRole("alert");
     await expect(banner).toContainText("Payment failed. Update your payment method here.");
+    // one Reactivate for the company, centred under the pair (the user, 2026-12-11)
     await expect(body(page).getByRole("button", { name: "Reactivate Subscription" })).toHaveCount(
-      2,
+      1,
     );
     // not 03-A: the cards end under the status line, equal to each other, the CTAs below
     const heights = await Promise.all(

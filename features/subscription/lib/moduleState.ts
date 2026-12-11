@@ -49,7 +49,7 @@ export type ModuleState =
 export type ModuleCtaKind =
   "reactivate" | "resume" | "manage" | "start_trial" | "activate" | "activate_trial";
 
-export type ModuleCtaVariant = "filled" | "outline" | "link";
+export type ModuleCtaVariant = "filled" | "outline";
 
 export type ModuleCta = { kind: ModuleCtaKind; label: string; variant: ModuleCtaVariant };
 
@@ -76,13 +76,13 @@ export type ModuleView = {
 };
 
 const CTA: Record<ModuleState, ModuleCta> = {
-  past_due: { kind: "reactivate", label: "Reactivate Subscription", variant: "outline" },
+  past_due: { kind: "reactivate", label: "Reactivate Subscription", variant: "filled" },
   pending_cancel: { kind: "resume", label: "Resume Subscription", variant: "filled" },
   needs_activation: { kind: "activate_trial", label: "Activate Subscription", variant: "filled" },
   trialing: { kind: "manage", label: "Manage Subscription", variant: "outline" },
-  active: { kind: "manage", label: "Manage Subscription", variant: "link" },
+  active: { kind: "manage", label: "Manage Subscription", variant: "outline" },
   trial_eligible: { kind: "start_trial", label: "Start Free Trial", variant: "filled" },
-  expired: { kind: "activate", label: "Activate Subscription", variant: "outline" },
+  expired: { kind: "activate", label: "Activate Subscription", variant: "filled" },
 };
 
 /** Free trials are thirty days (`billing_policy.TRIAL_DAYS`); the eligible card says so. */
@@ -200,11 +200,14 @@ export function resolveModuleState(
  * The CTAs that act on the COMPANY rather than on one module, so two of them side by side would
  * be the same button twice. `manage` opens the company's row; `activate_trial` confirms billing
  * for the company, which stamps every one of its module rows at once (the user, 2026-10-08:
- * "when both modules are active it should only have 1 activate subscription").
+ * "when both modules are active it should only have 1 activate subscription"). `reactivate`
+ * settles the company's failed payment, so two suspended cards show it once (the user,
+ * 2026-12-11), ticking every suspended module on the list's row.
  */
 const COMPANY_WIDE: ReadonlySet<ModuleCtaKind> = new Set<ModuleCtaKind>([
   "manage",
   "activate_trial",
+  "reactivate",
 ]);
 
 /**

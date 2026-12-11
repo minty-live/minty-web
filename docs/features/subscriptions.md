@@ -363,15 +363,16 @@ docs/features/company-settings.md). What is on it:
 
   | state          | card says                                                                          | CTA                                              |
   | -------------- | ---------------------------------------------------------------------------------- | ------------------------------------------------ |
-  | past_due       | Subscription Suspended + the page banner                                           | Reactivate Subscription (outline) → seam         |
+  | past_due       | Subscription Suspended + the page banner                                           | Reactivate Subscription (filled) → seam          |
   | pending_cancel | Cancellation pending · Ends in N days                                              | Resume Subscription (filled) → seam              |
   | trialing       | Trial · N days remaining (red, ≤ 7 days) / Trial Active · N days remaining (black) | Manage Subscription (outline) → seam             |
-  | active         | Currently Active                                                                   | Manage Subscription → (link) → seam              |
+  | active         | Currently Active                                                                   | Manage Subscription (outline) → seam             |
   | trial_eligible | Get Started · 30 days trial available                                              | Start Free Trial (filled) → **asks, then posts** |
-  | expired        | Trial Expired                                                                      | Activate Subscription (outline) → seam           |
+  | expired        | Trial Expired                                                                      | Activate Subscription (filled) → seam            |
 
-  When both cards carry the same _Manage Subscription_ (frames B and C), it is drawn once,
-  centred. A closing trial is still a trial: the access gate ends it, never the date. Days count
+  When both cards carry the same _Manage Subscription_ (frames B and C), _Activate Subscription_
+  (an unconfirmed trial) or _Reactivate Subscription_ (frame F, the user 2026-12-11), it is drawn
+  once, centred; the shared Reactivate ticks both modules (`?tick=PETTY_CASH,PAYMENT_REQUEST`). A closing trial is still a trial: the access gate ends it, never the date. Days count
   calendar days (the `YYYY-MM-DD` of both sides, today's in HONG KONG since 2026-10-19 -
   `@/lib/calendarDays`' `daysFromToday`; it was UTC's, a day behind from 00:00 to 08:00 HKT),
   floored at zero.
@@ -461,7 +462,8 @@ started=<code>` and let the list rebuild the row from the company's page model a
   SUBSCRIBER, so a company running one that nobody has confirmed shows _Activate Subscription_
   in place of _Manage Subscription_ (`moduleState`'s `needs_activation`, keyed on the page
   model's `has_subscriber`; the card's own line - "Trial / N days remaining" - is unchanged,
-  only the button differs). Pressing it asks in the **same section-06 modal** a change asks in,
+  only the button differs; every Activate Subscription is solid Minty, as Start Free Trial is,
+  the user 2026-12-11). Pressing it asks in the **same section-06 modal** a change asks in,
   then opens the same Billing Accounts sheet Manage Subscriptions asks with, mounted over this
   page; Confirm posts ONE request (`activate-subscription` with the account) which places the
   company, records consent and makes the viewer its subscriber. It charges nothing - every

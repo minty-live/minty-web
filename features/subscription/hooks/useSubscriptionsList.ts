@@ -250,7 +250,7 @@ export type UseSubscriptionsListArgs = {
   startedCode?: string | null;
   /**
    * Arrived from a module card's *Activate* / *Resume* / *Reactivate* (`?tick=<code>` beside
-   * `?entity=`): that module starts ticked, so the person reads what the change costs and
+   * `?entity=`; the shared Reactivate names both, comma-separated): those modules start ticked, so the person reads what the change costs and
    * presses *Confirm Subscription Change* themselves. Nothing is posted by arriving.
    */
   tickCode?: string | null;
@@ -610,7 +610,7 @@ export function useSubscriptionsList({
     const key = `${openEntity.entity_id}#${tickCode}`;
     if (tickSeeded.current === key) return;
     tickSeeded.current = key;
-    const pending = ticksFor(summaryPage, [tickCode as ModuleCode]);
+    const pending = ticksFor(summaryPage, tickCode.split(",") as ModuleCode[]);
     if (Object.keys(pending).length > 0) summary.setTicksFor(openEntity.entity_id, pending);
     // The company is identified by its id; the page model must have loaded.
     // eslint-disable-next-line react-hooks/exhaustive-deps

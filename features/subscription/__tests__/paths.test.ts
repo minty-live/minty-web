@@ -69,8 +69,12 @@ describe("subscription paths", () => {
       "/subscription/subscriptions?entity=abc-123&tick=PETTY_CASH",
     );
     expect(r.resume("PETTY_CASH")).toBe(r.activate("PETTY_CASH"));
-    expect(r.reactivate("PAYMENT_REQUEST")).toBe(
+    expect(r.reactivate(["PAYMENT_REQUEST"])).toBe(
       "/subscription/subscriptions?entity=abc-123&tick=PAYMENT_REQUEST",
+    );
+    // the shared Reactivate (both suspended) ticks both
+    expect(r.reactivate(["PETTY_CASH", "PAYMENT_REQUEST"])).toBe(
+      "/subscription/subscriptions?entity=abc-123&tick=PETTY_CASH,PAYMENT_REQUEST",
     );
     // The open row's Change is a sheet, not a route: nothing else is named here.
     // `started` went with the module page's landing in place (2026-10-08).

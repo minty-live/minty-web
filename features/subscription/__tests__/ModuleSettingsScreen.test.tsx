@@ -210,7 +210,14 @@ describe("ModuleSettingsScreen", () => {
   it("03-F: both suspended, the banner, and 'here' opens the company's billing account", async () => {
     await show(FIXTURES.F);
     expect(screen.getAllByText("Subscription Suspended")).toHaveLength(2);
-    expect(screen.getAllByRole("button", { name: "Reactivate Subscription" })).toHaveLength(2);
+    // One Reactivate for the company, not one per card (the user, 2026-12-11): it opens the
+    // list's row with every suspended module ticked.
+    const reactivate = screen.getAllByRole("button", { name: "Reactivate Subscription" });
+    expect(reactivate).toHaveLength(1);
+    await userEvent.click(reactivate[0]);
+    expect(push).toHaveBeenCalledWith(
+      "/subscription/subscriptions?entity=e1&tick=PETTY_CASH,PAYMENT_REQUEST",
+    );
     const banner = screen.getByRole("alert");
     expect(banner).toHaveTextContent("Payment failed. Update your payment method here.");
     await userEvent.click(within(banner).getByRole("button", { name: "here" }));

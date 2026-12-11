@@ -102,8 +102,10 @@ export function modulesPath(entityId: string, entityName: string): string {
 }
 
 /** The list with a company's row open and one module ticked, ready to confirm. */
-function tickPath(entityId: string, code: string): string {
-  return `${PORTAL.subscriptions}?entity=${encodeURIComponent(entityId)}&tick=${encodeURIComponent(code)}`;
+/** `tick=` names one module, or several comma-separated (the shared Reactivate). */
+function tickPath(entityId: string, ...codes: string[]): string {
+  const tick = codes.map(encodeURIComponent).join(",");
+  return `${PORTAL.subscriptions}?entity=${encodeURIComponent(entityId)}&tick=${tick}`;
 }
 
 /**
@@ -134,7 +136,10 @@ export function moduleRoutes(entityId: string) {
     activate: (code: string) => tickPath(entityId, code),
     /** Resume Subscription - a module with a cancellation pending. */
     resume: (code: string) => tickPath(entityId, code),
-    /** Reactivate Subscription - a module suspended for a failed payment. */
-    reactivate: (code: string) => tickPath(entityId, code),
+    /**
+     * Reactivate Subscription - modules suspended for a failed payment. Two suspended cards
+     * share one button, which ticks both.
+     */
+    reactivate: (codes: string[]) => tickPath(entityId, ...codes),
   } as const;
 }

@@ -82,7 +82,7 @@ describe("useModulePage", () => {
 
     act(() => result.current.reload());
     await waitFor(() => expect(result.current.status).toBe("ready"));
-    expect(result.current.shared?.variant).toBe("link");
+    expect(result.current.shared?.variant).toBe("outline");
   });
 
   it("the API's 501 stub reads as 'not wired yet', not as its body", async () => {
@@ -171,7 +171,8 @@ describe("useModulePage", () => {
     act(() => result.current.manage());
     act(() => result.current.activate("PETTY_CASH"));
     act(() => result.current.resume("PETTY_CASH"));
-    act(() => result.current.reactivate("PAYMENT_REQUEST"));
+    act(() => result.current.reactivate(["PAYMENT_REQUEST"]));
+    act(() => result.current.reactivate(["PETTY_CASH", "PAYMENT_REQUEST"]));
     act(() => result.current.updatePaymentMethod());
 
     expect(push.mock.calls.map((c) => c[0])).toEqual([
@@ -179,6 +180,7 @@ describe("useModulePage", () => {
       "/subscription/subscriptions?entity=e1&tick=PETTY_CASH",
       "/subscription/subscriptions?entity=e1&tick=PETTY_CASH",
       "/subscription/subscriptions?entity=e1&tick=PAYMENT_REQUEST",
+      "/subscription/subscriptions?entity=e1&tick=PETTY_CASH,PAYMENT_REQUEST",
       // 03-F's banner: the company's billing account, not a per-company screen.
       "/subscription/billing?entity=e1",
     ]);

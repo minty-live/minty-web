@@ -12,6 +12,7 @@ import { env } from "@/lib/env";
 import { _resetHandoffForTests } from "@/lib/handoff";
 
 import {
+  FIXTURES,
   RESULT_FIXTURES,
   SUMMARY_FIXTURES,
   TODAY,
@@ -1056,6 +1057,27 @@ describe("useSubscriptionsList", () => {
       chip: "Adding",
     });
     // Arriving posts nothing and asks nothing - the person confirms.
+    expect(result.current.changePrompt).toBeNull();
+    expect(fetchMock.mock.calls.every((c) => (c[1]?.method ?? "GET") === "GET")).toBe(true);
+  });
+
+  it("arriving from the shared Reactivate ticks every module named", async () => {
+    // 03-F: both modules suspended; the module page's one button names both.
+    serveRow(fetchMock, FIXTURES.F);
+    const e = ENTITIES[0];
+    const { result } = renderHook(
+      () =>
+        useSubscriptionsList({
+          focusEntityId: e.entity_id,
+          tickCode: "PETTY_CASH,PAYMENT_REQUEST",
+          today: TODAY,
+        }),
+      { wrapper },
+    );
+    await waitFor(() => expect(result.current.status).toBe("ready"));
+    await waitFor(() =>
+      expect(result.current.summary.view?.modules.map((m) => m.tick)).toEqual(["ticked", "ticked"]),
+    );
     expect(result.current.changePrompt).toBeNull();
     expect(fetchMock.mock.calls.every((c) => (c[1]?.method ?? "GET") === "GET")).toBe(true);
   });

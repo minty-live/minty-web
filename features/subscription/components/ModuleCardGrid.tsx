@@ -1,7 +1,7 @@
 /**
  * The two cards side by side, laid out as onboarding's module step lays its cards out (300px
  * cards 42px apart, what goes under a card 34px below it). Each card's CTA sits under it - or,
- * when both cards share the same "Manage Subscription" (frames 03-B, 03-C), one CTA centred
+ * when both cards share the same company-wide CTA (frames 03-B, 03-C, 03-F), one CTA centred
  * under the pair. No CTAs at all for a viewer who may not manage the subscription.
  */
 
@@ -24,10 +24,12 @@ export type ModuleCtaHandlers = {
    */
   activateTrial: () => void;
   resume: (code: ModuleCode) => void;
-  reactivate: (code: ModuleCode) => void;
+  reactivate: (codes: ModuleCode[]) => void;
 };
 
-function press(cta: ModuleCtaModel, code: ModuleCode, on: ModuleCtaHandlers): () => void {
+/** `codes`: the card's own, or every card's for the shared CTA (only Reactivate uses them all). */
+function press(cta: ModuleCtaModel, codes: ModuleCode[], on: ModuleCtaHandlers): () => void {
+  const code = codes[0];
   switch (cta.kind) {
     case "start_trial":
       return () => on.startTrial(code);
@@ -40,7 +42,7 @@ function press(cta: ModuleCtaModel, code: ModuleCode, on: ModuleCtaHandlers): ()
     case "resume":
       return () => on.resume(code);
     case "reactivate":
-      return () => on.reactivate(code);
+      return () => on.reactivate(codes);
   }
 }
 
@@ -67,18 +69,24 @@ export function ModuleCardGrid({
               <ModuleCta
                 cta={view.cta}
                 busy={busyCode === view.code}
-                onClick={press(view.cta, view.code, on)}
+                onClick={press(view.cta, [view.code], on)}
               />
             )}
           </li>
         ))}
       </ul>
       {/* Dispatched through `press` like any other CTA, not hard-wired to `on.manage`: the
-          shared slot carries `activate_trial` too since both cards awaiting activation are one
-          company-wide act. The code is irrelevant for either kind - that is what COMPANY_WIDE
-          means - but it is `press` that knows which handler to call. */}
+          shared slot carries `activate_trial` and `reactivate` too, each one company-wide act.
+          Every card's code goes along - Reactivate ticks them all; the others ignore them. */}
       {canManage && shared && views.length > 0 && (
-        <ModuleCta cta={shared} onClick={press(shared, views[0].code, on)} />
+        <ModuleCta
+          cta={shared}
+          onClick={press(
+            shared,
+            views.map((v) => v.code),
+            on,
+          )}
+        />
       )}
     </div>
   );

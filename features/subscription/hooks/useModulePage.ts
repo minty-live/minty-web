@@ -132,7 +132,8 @@ export type UseModulePageResult = {
   manage: () => void;
   activate: (code: ModuleCode) => void;
   resume: (code: ModuleCode) => void;
-  reactivate: (code: ModuleCode) => void;
+  /** Every module named starts ticked: one card's, or the shared button's suspended pair. */
+  reactivate: (codes: ModuleCode[]) => void;
   updatePaymentMethod: () => void;
   /** The Billing Accounts sheet while the subscription is being activated. */
   accountAsk: ModuleAccountAsk | null;
@@ -428,7 +429,7 @@ export function useModulePage({
     [router, routes],
   );
   const reactivate = useCallback(
-    (code: ModuleCode) => router.push(routes.reactivate(code)),
+    (codes: ModuleCode[]) => router.push(routes.reactivate(codes)),
     [router, routes],
   );
   // 03-F's "Payment failed … here": the card that failed is the company's BILLING ACCOUNT's
