@@ -148,19 +148,21 @@ describe("the two lists", () => {
 
     const chart = card("Chart of accounts");
     expect(await chart.findByText("477 - Wages")).toBeInTheDocument();
-    // a copy of Minty's is the company's own too (owner, 2026-11-12), marked where it came from
+    // a copy of Minty's is the company's own too (owner, 2026-11-12), with no "Comes with Minty" tag (the user, 2026-12-11)
     expect(chart.getByRole("button", { name: "Edit 477 - Wages" })).toBeInTheDocument();
     expect(chart.getByRole("button", { name: "Delete 477 - Wages" })).toBeInTheDocument();
     // accounts are never merged (the user, 2026-11-24)
     expect(chart.queryByRole("button", { name: /^Merge/ })).toBeNull();
     expect(chart.getByRole("button", { name: /Add an account/ })).toBeInTheDocument();
-    expect(chart.getByText("Comes with Minty")).toBeInTheDocument();
+    expect(chart.queryByText("Comes with Minty")).toBeNull();
 
     // a contact is archived, never deleted (owner, 2026-12-02)
     const people = card("Contacts");
     expect(people.getByRole("button", { name: "Edit Kee Wah" })).toBeInTheDocument();
     expect(people.getByRole("button", { name: "Archive Walk-in Customer" })).toBeInTheDocument();
     expect(people.queryByRole("button", { name: /^Delete / })).toBeNull();
+    // a copy of Minty's contact carries no "Comes with Minty" tag either (the user, 2026-12-11)
+    expect(people.queryByText("Comes with Minty")).toBeNull();
     // contacts merge the Xero way, from the card (the user, 2026-11-25): no Merge on a row
     expect(people.getByRole("button", { name: /Merge contacts/ })).toBeInTheDocument();
     expect(people.queryByRole("button", { name: "Merge Kee Wah" })).toBeNull();

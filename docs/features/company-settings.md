@@ -340,7 +340,8 @@ never from a role. Viewing is cashier and up; changing is accountant and up.
 
 - **Every row is the company's own copy, to edit and delete** (owner, 2026-11-12): the accounts and
   contacts it made, those from its Xero, and its copies of Minty's starter chart and template
-  contacts - marked **Comes with Minty** (`source` `template`), a label of where they came from.
+  contacts. A copy of Minty's (`source` `template`) carries no tag (the user, 2026-12-11; was marked
+  **Comes with Minty** until then).
   Minty's own list is never touched. Only the hidden system accounts daily closing needs stay out of
   the list.
 - **Live on Xero: no account is added, changed or deleted here** (the user, 2026-11-23). While the

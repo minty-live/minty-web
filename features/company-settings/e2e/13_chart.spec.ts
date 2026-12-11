@@ -184,14 +184,15 @@ test.describe("accounts and contacts", () => {
     await requireApp();
   });
 
-  test("on a phone: add an account, rename then archive a contact; Minty's copies marked", async ({
+  test("on a phone: add an account, rename then archive a contact; Minty's copies untagged", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 360, height: 780 });
     const sent = await arrive(page);
     const chart = page.getByRole("region", { name: "Chart of accounts" });
     await expect(chart.getByRole("button", { name: "Edit 477 - Wages" })).toBeVisible();
-    await expect(chart.getByText("Comes with Minty")).toBeVisible();
+    // no "Comes with Minty" tag on an account or a contact (the user, 2026-12-11)
+    await expect(page.getByText("Comes with Minty")).toHaveCount(0);
 
     // a used account can't be deleted (owner, 2026-11-18): its bin says why and sends nothing
     await chart.getByRole("button", { name: "Delete 469 - Rent" }).click();

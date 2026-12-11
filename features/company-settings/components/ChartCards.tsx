@@ -4,7 +4,7 @@
  * General's chart of accounts and contacts cards (owner, 2026-11-12; their own tab first): the company's chart of accounts and
  * its contacts, every row with **Edit** and **Delete** (a contact: **Archive** - contacts are archived,
  * never deleted, as in Xero; owner, 2026-12-02) - each is the company's own copy, those from
- * Minty's starter chart marked "Comes with Minty" (owner, 2026-11-12). Add (the
+ * Minty's starter chart (owner, 2026-11-12), with no "Comes with Minty" tag (the user, 2026-12-11). Add (the
  * card's top-right button) and Edit open a form inline at the top of the card, above the list - no
  * dialog, as Petty Cash Settings' Add New Method (owner, 2026-11-12) - checked as typed
  * (`lib/rules.ts`); Delete asks first, saying what happens to records and to Xero. Every change is
@@ -452,7 +452,6 @@ export function AccountsCard({
                         ) : a.in_xero ? (
                           <XeroBadge live={read.xero_live} />
                         ) : null}
-                        {a.source === "template" ? <Badge>Comes with Minty</Badge> : null}
                       </>
                     }
                     note={
@@ -1016,12 +1015,7 @@ export function ContactsCard({
               <Row
                 key={c.id}
                 title={c.name}
-                badges={
-                  <>
-                    {c.in_xero ? <XeroBadge live={read.xero_live} /> : null}
-                    {c.source === "template" ? <Badge>Comes with Minty</Badge> : null}
-                  </>
-                }
+                badges={c.in_xero ? <XeroBadge live={read.xero_live} /> : null}
                 // linked to Xero: renamed in Xero only (the user, 2026-11-19); never deleted (2026-12-02)
                 canEdit={may.edit && mayEditContact(c)}
                 canDelete={false}
