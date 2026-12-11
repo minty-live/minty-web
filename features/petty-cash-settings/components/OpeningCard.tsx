@@ -44,6 +44,10 @@ import {
 } from "@/features/petty-cash-settings/lib/settings";
 
 export const OPENING_TITLE = "Start date and opening balance";
+/** Under the day, for whoever can change it (the user, 2026-12-11). The card is drawn only before
+ * the first report, so this says ahead what locks it. */
+export const START_DATE_LOCKS =
+  "The start date can't be changed once your first report is started.";
 
 type OpeningDraft = { day: string; amount: string };
 
@@ -143,12 +147,7 @@ export function OpeningCard({
 
   const code = saved.currency_code ?? "";
   return (
-    <PettyCashCard
-      title={OPENING_TITLE}
-      lead="The day your petty cash starts and the cash in the box that day. You can change them until your first report is started."
-      readOnly={!canEdit}
-      testId="opening"
-    >
+    <PettyCashCard title={OPENING_TITLE} readOnly={!canEdit} testId="opening">
       {draft.offer ? (
         <DraftRestore
           stale={draft.offer.stale}
@@ -173,8 +172,17 @@ export function OpeningCard({
             clearable={false}
             disabled={!canEdit || busy}
             invalid={Boolean(dayProblem)}
-            aria-describedby={dayProblem ? "opening-day-problem" : undefined}
+            aria-describedby={
+              [canEdit ? "opening-day-hint" : "", dayProblem ? "opening-day-problem" : ""]
+                .filter(Boolean)
+                .join(" ") || undefined
+            }
           />
+          {canEdit ? (
+            <p id="opening-day-hint" className="mt-1.5 text-[12.5px] leading-[1.4] text-set-mute">
+              {START_DATE_LOCKS}
+            </p>
+          ) : null}
           {dayProblem ? (
             <p id="opening-day-problem" className={SETTINGS_FIELD_ERROR}>
               {dayProblem}

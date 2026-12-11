@@ -16,6 +16,7 @@ import { SETTINGS_DANGER_FILL, SETTINGS_PRIMARY } from "@/components/ui/settings
 import { setAuth } from "@/lib/auth";
 import { env } from "@/lib/env";
 
+import { START_DATE_LOCKS } from "@/features/petty-cash-settings/components/OpeningCard";
 import type {
   SalesBody,
   SalesMethod,
@@ -1686,6 +1687,8 @@ describe("PettyCashSettingsScreen - the start date and opening balance", () => {
     expect(amount()).toHaveAttribute("aria-required", "true");
     expect(save()).toBeDisabled();
     expect(opening().getByText("No changes to save yet")).toBeInTheDocument();
+    // under the day: it locks once the first report is started (the user, 2026-12-11)
+    expect(day()).toHaveAccessibleDescription(START_DATE_LOCKS);
   });
 
   it("is not drawn once a report exists, nor from an API without it", async () => {
@@ -1769,6 +1772,7 @@ describe("PettyCashSettingsScreen - the start date and opening balance", () => {
     await drawn();
     expect(day()).toBeDisabled();
     expect(amount()).toBeDisabled();
+    expect(opening().queryByText(START_DATE_LOCKS)).toBeNull();
     expect(opening().queryByRole("button", { name: "Save changes" })).toBeNull();
     expect(screen.getByText(READ_ONLY)).toBeInTheDocument();
   });

@@ -31,7 +31,8 @@ export function PettyCashCard({
   children,
 }: {
   title: string;
-  lead: string;
+  /** The line under the title; none for a card whose fields say it (Start date and opening balance). */
+  lead?: string;
   readOnly?: boolean;
   testId: string;
   /** A button at the title's right, before the fold chevron (Add New Method, owner 2026-11-12). */
