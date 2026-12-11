@@ -308,6 +308,8 @@ for (const width of [360, 768, 1440]) {
     await expect(chart.getByRole("button", { name: /^Add an account$/ })).toHaveCount(0);
     await expect(chart.getByRole("button", { name: /^(Edit|Delete) / })).toHaveCount(0);
     await expect(chart.getByRole("button", { name: /^Merge / })).toHaveCount(0);
+    // no "In Xero" tag on a row while connected (the user, 2026-12-11)
+    await expect(page.getByText("In Xero", { exact: true })).toHaveCount(0);
     // contacts are saved in Minty first, live or not (the user, 2026-11-23)
     await expect(people.getByRole("button", { name: /Add a contact/ })).toBeVisible();
     await expect(people.getByRole("button", { name: "Edit Kee Wah" })).toBeVisible();

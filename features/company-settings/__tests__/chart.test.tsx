@@ -179,7 +179,8 @@ describe("the two lists", () => {
 
     const chart = card("Chart of accounts");
     expect(await chart.findByText("469 - Rent")).toBeInTheDocument();
-    expect(chart.getByText("In Xero")).toBeInTheDocument();
+    // no "In Xero" tag on a row while connected (the user, 2026-12-11)
+    expect(screen.queryByText("In Xero")).toBeNull();
     for (const row of ["469 - Rent", "477 - Wages"]) {
       expect(chart.queryByRole("button", { name: `Edit ${row}` })).toBeNull();
       expect(chart.queryByRole("button", { name: `Delete ${row}` })).toBeNull();

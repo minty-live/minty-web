@@ -88,10 +88,11 @@ function Icon({ name }: { name: string }) {
   );
 }
 
-/** A row with a Xero id: "In Xero" while Xero is connected, "Linked to Xero" while it is off
- * (disconnected, or part-way through matching; Xero optional, 2026-11-10). */
+/** A row with a Xero id: "Linked to Xero" while Xero is off (disconnected, or part-way through
+ * matching; Xero optional, 2026-11-10); no tag while Xero is connected (the user, 2026-12-11 - was "In
+ * Xero"). */
 function XeroBadge({ live }: { live: boolean }) {
-  return <Badge>{live ? "In Xero" : "Linked to Xero"}</Badge>;
+  return live ? null : <Badge>Linked to Xero</Badge>;
 }
 
 /** Where Xero stands for the rows linked to it: `live` (changed in Xero), `matching` (they wait
