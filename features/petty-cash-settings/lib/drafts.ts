@@ -4,7 +4,8 @@
  * Each Petty Cash Settings card keeps its own auto-saved draft (`@minty/shared/drafts`, the owner's
  * decisions doc L1: this browser only, 2 s after the last change, put back at once with no notice
  * (the user, 2026-11-24), never the real settings): Account mapping (`settings.pc-mapping`), Petty
- * Cash Account Code (`settings.pc-codes`) and the sales accounts (`settings.pc-sales`), each record
+ * Cash Account Code (`settings.pc-codes`), the sales accounts (`settings.pc-sales`) and the start date
+ * and opening balance (`settings.pc-opening`, 2026-12-11), each record
  * `-`, each `basedOn` the fingerprint of the values the API sent for that card - a save by anyone
  * since makes the draft stale (dropped silently, never put back). Shape 2 (2026-11-20) for the two
  * cards that hold more than their picks: the mapping keeps its new contacts (`{picked, contacts}`) and the sales
@@ -23,6 +24,7 @@ export const DRAFT_FORMS = {
   mapping: "settings.pc-mapping",
   codes: "settings.pc-codes",
   sales: "settings.pc-sales",
+  opening: "settings.pc-opening",
 } as const;
 
 /** What the page hands each card: whose drafts, and where its `clear` goes for the reset. */

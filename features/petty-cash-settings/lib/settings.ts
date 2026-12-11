@@ -11,6 +11,8 @@
  * settings tabs - every tab is this app's page now (`lib/settingsTabs.ts`).
  */
 
+import { parseAmount, toAmountString } from "@minty/shared/money";
+
 export type MethodType = "electronic" | "delivery";
 export const METHOD_TYPES: readonly MethodType[] = ["electronic", "delivery"];
 
@@ -29,7 +31,44 @@ export type SettingsPermissions = {
   reorder_sales_methods: boolean;
   /** The sales accounts card (2026-11-17); absent from an older API: not this person's. */
   edit_sales_accounts?: boolean;
+  /** The start date and opening balance card (2026-12-11; an Accountant or an Admin). */
+  edit_opening?: boolean;
 };
+
+/**
+ * Onboarding's start date and opening balance (the user, 2026-12-11): sent only while the entity
+ * has NO report - a draft counts - and null after, when the card is not drawn. Each value is null
+ * when onboarding skipped it (never 0); the currency is what the amount is typed in.
+ */
+export type Opening = {
+  start_date: string | null;
+  opening_balance: number | null;
+  currency_code: string | null;
+  decimal_places: number | null;
+};
+export type OpeningBody = { start_date: string; opening_balance: number };
+
+export const NO_START_DATE = "The start date is still empty. Choose the day to continue.";
+export const NO_OPENING_BALANCE = "The opening balance is still empty. Add the amount to continue.";
+export const FUTURE_START_DATE = "That day hasn't happened yet. Choose today or an earlier day.";
+
+/** What is wrong with the card's two fields, each under its own: empty, or a day after `today`. */
+export function openingProblems(
+  day: string,
+  amountText: string,
+  today: string,
+): { day?: string; amount?: string } {
+  const problems: { day?: string; amount?: string } = {};
+  if (!day) problems.day = NO_START_DATE;
+  else if (day > today) problems.day = FUTURE_START_DATE;
+  if (parseAmount(amountText) === null) problems.amount = NO_OPENING_BALANCE;
+  return problems;
+}
+
+/** The one `PUT /settings/opening`: the day and the amount as a number in the currency's places. */
+export function openingBody(day: string, amountText: string, decimals: number): OpeningBody {
+  return { start_date: day, opening_balance: Number(toAmountString(amountText, decimals)) };
+}
 
 /** Sales - Cash, Sales - Electronic Payment, Sales - Delivery on or off (owner, 2026-11-17): which
  * parts the daily report asks for (the API's `sales_parts`; onboarding's sales accounts screen). */
@@ -81,6 +120,8 @@ export type SettingsRead = {
   sales_parts?: SalesParts;
   available: Record<MethodType, CatalogueMethod[]>;
   xero_connected: boolean;
+  /** Absent from an older API, null once a report exists: no card either way. */
+  opening?: Opening | null;
   permissions: SettingsPermissions;
 };
 
@@ -193,7 +234,8 @@ export function viewOnly(p: SettingsPermissions): boolean {
     p.rename_sales_method ||
     p.remove_sales_method ||
     p.reorder_sales_methods ||
-    p.edit_sales_accounts
+    p.edit_sales_accounts ||
+    p.edit_opening
   );
 }
 

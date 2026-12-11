@@ -14,6 +14,10 @@
  *   changes, then one `PUT /settings/sales` (2026-11-20). An API without `sales_parts` keeps the
  *   method cards of their own, each change the API's at once, its answer drawn and its sentence
  *   shown.
+ * - Start date and opening balance (`OpeningCard.tsx`, the user 2026-12-11): onboarding's answers,
+ *   first on the page and only while the API sends `opening` (no report yet, a draft included);
+ *   held until its Save changes, then one `PUT /settings/opening`. A refused save reads the page
+ *   again, so a report started meanwhile takes the card away.
  * - No Country & currency card: those are the General tab's.
  *
  * What a person may change is the API's `permissions`; a cashier sees it all read-only. Unsaved
@@ -38,6 +42,7 @@ import { ApiError, mintyFetch, type ApiRequest } from "@/lib/apiClient";
 import { useDraftScope } from "@/lib/draftScope";
 
 import { pettyCashSettingsFetch } from "@/features/petty-cash-settings/api/pettyCashSettings";
+import { OpeningCard } from "@/features/petty-cash-settings/components/OpeningCard";
 import { BusyOverlay } from "@/features/petty-cash-settings/components/parts";
 import {
   SalesAccountsCard,
@@ -63,6 +68,7 @@ import {
   shownTypes,
   viewOnly,
   type MethodType,
+  type OpeningBody,
   type SalesMethod,
   type SalesBody,
   type SalesPart,
@@ -161,11 +167,17 @@ function SettingsBody({
   // "Leave without saving?" over the cards that hold changes until their own Save: the two Xero
   // cards and the sales accounts card - its ticks (2026-11-17) and its methods (2026-11-20). Discard
   // remounts them from what the API holds. Only the fallback method cards save at once.
-  const [dirty, setDirty] = useState({ mapping: false, codes: false, accounts: false });
+  const [dirty, setDirty] = useState({
+    mapping: false,
+    codes: false,
+    accounts: false,
+    opening: false,
+  });
   const [resetKey, setResetKey] = useState(0);
   const mappingDirty = useCallback((on: boolean) => setDirty((d) => ({ ...d, mapping: on })), []);
   const codesDirty = useCallback((on: boolean) => setDirty((d) => ({ ...d, codes: on })), []);
   const accountsDirty = useCallback((on: boolean) => setDirty((d) => ({ ...d, accounts: on })), []);
+  const openingDirty = useCallback((on: boolean) => setDirty((d) => ({ ...d, opening: on })), []);
   // Each card's auto-saved draft (lib/drafts.ts): per person and company. "Discard changes" clears
   // them all BEFORE the cards remount - a form going away writes what it still holds.
   const draftScope = useDraftScope(entityId);
@@ -182,11 +194,14 @@ function SettingsBody({
     }),
     [draftScope],
   );
-  const leave = useLeaveGuard(dirty.mapping || dirty.codes || dirty.accounts, () => {
-    for (const clear of draftClears.current) clear();
-    setDirty({ mapping: false, codes: false, accounts: false });
-    setResetKey((k) => k + 1);
-  });
+  const leave = useLeaveGuard(
+    dirty.mapping || dirty.codes || dirty.accounts || dirty.opening,
+    () => {
+      for (const clear of draftClears.current) clear();
+      setDirty({ mapping: false, codes: false, accounts: false, opening: false });
+      setResetKey((k) => k + 1);
+    },
+  );
 
   /** One call: the busy overlay, and a refusal's sentence as the error toast; null when it did not go through. */
   const call: Call = useCallback(
@@ -235,6 +250,35 @@ function SettingsBody({
       return true;
     },
     [call, showToast],
+  );
+
+  /** The start date and opening balance's save. Refused (a 409 when a report was started
+   * meanwhile), the page is read again: the API then sends no `opening` and the card goes. */
+  const saveOpening = useCallback(
+    async (body: OpeningBody): Promise<boolean> => {
+      let refusedSave = false;
+      const answer = await call<SettingsAnswer>(
+        "/settings/opening",
+        { method: "PUT", json: body },
+        SAVING,
+        () => {
+          refusedSave = true;
+        },
+      );
+      if (answer) {
+        const { message, ...next } = answer;
+        setRead(next);
+        showToast(message, "success");
+        return true;
+      }
+      if (refusedSave)
+        await pettyCashSettingsFetch<SettingsRead>(entityId, "/settings").then(setRead, (err) => {
+          const message = refusal(err);
+          if (message !== null) showToast(message, "error");
+        });
+      return false;
+    },
+    [call, entityId, showToast],
   );
 
   // The Xero cards' read: once per page load (each read asks Xero), and again only on Try again.
@@ -340,6 +384,20 @@ function SettingsBody({
       {viewOnly(perms) ? <ReadOnlyNotice>{READ_ONLY}</ReadOnlyNotice> : null}
 
       <div className="flex min-w-0 flex-col gap-4">
+        {/* first, until the first report: the API sends no `opening` after it (2026-12-11) */}
+        {read.opening ? (
+          <OpeningCard
+            // its own key: the sales accounts card beside it remounts on resetKey too
+            key={`opening-${resetKey}`}
+            saved={read.opening}
+            canEdit={!!perms.edit_opening}
+            busy={busy !== null}
+            onSave={saveOpening}
+            onDirty={openingDirty}
+            drafts={drafts}
+          />
+        ) : null}
+
         <XeroMappingCard
           load={xero}
           busy={busy !== null}

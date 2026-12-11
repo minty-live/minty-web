@@ -1597,3 +1597,163 @@ describe("PettyCashSettingsScreen - a new contact in the mapping", () => {
     expect(writes()).toEqual([]);
   });
 });
+
+// Onboarding's start date and opening balance (the user, 2026-12-11): changed here only while the
+// entity has no report - a draft counts. The API sends `opening` until then and null after, when
+// the card is not drawn at all. An Accountant or an Admin saves it (`permissions.edit_opening`).
+describe("PettyCashSettingsScreen - the start date and opening balance", () => {
+  beforeEach(() => {
+    vi.stubGlobal("fetch", fetchMock);
+    setAuth("h.eyJ1c2VyX2lkIjoidTEifQ.s", ID, "Olive Shop");
+    fetchMock.mockReset();
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  const TITLE = "Start date and opening balance";
+  const SET = {
+    start_date: "2026-12-01",
+    opening_balance: 1234.5,
+    currency_code: "HKD",
+    decimal_places: 2,
+  };
+  const SKIPPED = { ...SET, start_date: null, opening_balance: null };
+  const EDIT = { ...ALL, edit_opening: true };
+  const opening = () => card(TITLE);
+  const amount = () => opening().getByRole("textbox", { name: /Opening balance/ });
+  const day = () => opening().getByRole("button", { name: /^Start date/ });
+  const save = () => opening().getByRole("button", { name: "Save changes" });
+
+  it("comes first with the saved day and amount, in the entity's currency", async () => {
+    api({
+      "GET /settings": () => json(settings({ opening: SET, permissions: EDIT })),
+      "GET /settings/xero": () => json(xero()),
+    });
+    show();
+    await drawn();
+    const order = Array.from(document.querySelectorAll("[data-settings-card]")).map((el) =>
+      el.getAttribute("data-settings-card"),
+    );
+    expect(order[0]).toBe("opening");
+    expect(day()).toHaveTextContent("01 Dec 2026");
+    expect(amount()).toHaveValue("1,234.50");
+    expect(opening().getByText("HKD")).toBeInTheDocument();
+    expect(amount()).toHaveAttribute("aria-required", "true");
+    expect(save()).toBeDisabled();
+    expect(opening().getByText("No changes to save yet")).toBeInTheDocument();
+  });
+
+  it("is not drawn once a report exists, nor from an API without it", async () => {
+    for (const read of [settings({ opening: null, permissions: EDIT }), settings()]) {
+      api({
+        "GET /settings": () => json(read),
+        "GET /settings/xero": () => json(xero()),
+      });
+      const view = render(
+        <ToastProvider>
+          <PettyCashSettingsScreen company={COMPANY} />
+        </ToastProvider>,
+      );
+      await drawn();
+      expect(screen.queryByRole("region", { name: TITLE })).toBeNull();
+      expect(screen.getByRole("region", { name: "Electronic" })).toBeVisible();
+      view.unmount();
+    }
+  });
+
+  it("a changed amount holds until Save changes, then one PUT and the API's sentence", async () => {
+    api({
+      "GET /settings": () => json(settings({ opening: SET, permissions: EDIT })),
+      "GET /settings/xero": () => json(xero()),
+      "PUT /settings/opening": (body) =>
+        json({
+          ...settings({ opening: { ...SET, ...(body as object) }, permissions: EDIT }),
+          message: "Your start date and opening balance are saved.",
+        }),
+    });
+    show();
+    await drawn();
+    const user = userEvent.setup();
+    await user.clear(amount());
+    await user.type(amount(), "2000");
+    await user.tab();
+    expect(amount()).toHaveValue("2,000.00");
+    expect(opening().getByText("1 change not saved yet")).toBeInTheDocument();
+    expect(writes()).toEqual([]);
+
+    await user.click(save());
+
+    expect(
+      await screen.findByText("Your start date and opening balance are saved."),
+    ).toBeInTheDocument();
+    expect(sent("PUT /settings/opening")).toEqual([
+      { start_date: "2026-12-01", opening_balance: 2000 },
+    ]);
+    expect(save()).toBeDisabled();
+  });
+
+  it("a skipped opening: Save says what is missing under its field and sends nothing", async () => {
+    api({
+      "GET /settings": () => json(settings({ opening: SKIPPED, permissions: EDIT })),
+      "GET /settings/xero": () => json(xero()),
+    });
+    show();
+    await drawn();
+    const user = userEvent.setup();
+    expect(day()).toHaveTextContent("Select a date");
+    expect(amount()).toHaveValue("");
+
+    await user.click(day());
+    await user.click(screen.getByRole("button", { name: "Today" }));
+    await user.click(save());
+
+    expect(
+      opening().getByText("The opening balance is still empty. Add the amount to continue."),
+    ).toBeInTheDocument();
+    expect(amount()).toHaveAttribute("aria-invalid", "true");
+    expect(amount()).toHaveFocus();
+    expect(writes()).toEqual([]);
+  });
+
+  it("a cashier sees the day and amount but cannot change them", async () => {
+    api({
+      "GET /settings": () => json(settings({ opening: SET, permissions: CASHIER })),
+      "GET /settings/xero": () => json(xero({ edit: false })),
+    });
+    show();
+    await drawn();
+    expect(day()).toBeDisabled();
+    expect(amount()).toBeDisabled();
+    expect(opening().queryByRole("button", { name: "Save changes" })).toBeNull();
+    expect(screen.getByText(READ_ONLY)).toBeInTheDocument();
+  });
+
+  it("a report started meanwhile: the API's 409 sentence, and the card goes on the read again", async () => {
+    let reads = 0;
+    api({
+      "GET /settings": () =>
+        json(settings({ opening: reads++ === 0 ? SET : null, permissions: EDIT })),
+      "GET /settings/xero": () => json(xero()),
+      "PUT /settings/opening": () =>
+        json(
+          {
+            error: "Your first report has already started, so the starting cash can't be set here.",
+            code: "REPORT_EXISTS",
+          },
+          409,
+        ),
+    });
+    show();
+    await drawn();
+    const user = userEvent.setup();
+    await user.clear(amount());
+    await user.type(amount(), "5");
+    await user.click(save());
+
+    expect(
+      await screen.findByText(
+        "Your first report has already started, so the starting cash can't be set here.",
+      ),
+    ).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole("region", { name: TITLE })).toBeNull());
+  });
+});
