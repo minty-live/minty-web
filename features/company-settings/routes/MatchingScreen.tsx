@@ -90,8 +90,8 @@ export const MATCH_COPY = {
   stepContacts: "Step 2 of 2 · Contacts",
   backToAccounts: "Back to accounts",
   // the user, 2026-12-11: the question before Finish, one wording for every case
-  confirmTitle: "Finish mapping?",
-  confirmBody: "Are you sure you want to update account code and contacts?",
+  confirmTitle: "Finish matching?",
+  confirmBody: "Are you sure you want to update account code?",
   confirmNote: "Update in account code and contact cannot be undone.",
   // Phase 3 (2026-11-12): why the page is open
   changeTitle: "Change your matches",

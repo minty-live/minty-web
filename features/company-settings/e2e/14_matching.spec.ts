@@ -252,11 +252,9 @@ for (const width of [360, 768, 1440]) {
 
     // Finish asks first (the user, 2026-12-11)
     await page.getByRole("button", { name: "Finish" }).click();
-    const confirm = page.getByRole("dialog", { name: "Finish mapping?" });
+    const confirm = page.getByRole("dialog", { name: "Finish matching?" });
     await expect(confirm).toBeVisible();
-    await expect(confirm).toContainText(
-      "Are you sure you want to update account code and contacts?",
-    );
+    await expect(confirm).toContainText("Are you sure you want to update account code?");
     await expect(confirm).toContainText("Update in account code and contact cannot be undone.");
     await page.screenshot({ path: `test-results/14_matching_confirm_${width}.png` });
     expect(await overflow(page)).toBeLessThanOrEqual(0);
