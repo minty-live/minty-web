@@ -11,15 +11,17 @@
  * also carry `pending_cancel`; a trial unticked (`trial_cancelled`) carries it too and is still
  * a trial - it reads `trialing`/`needs_activation`, never `pending_cancel`, owner 2026-11-10):
  *
- *   past_due        "Subscription Suspended"             Reactivate Subscription (outline)
+ *   past_due        "Subscription Suspended"             Reactivate Subscription (filled)
  *   pending_cancel  "Cancellation pending / Ends in N"   Resume Subscription     (filled)
- *   needs_activation the trialing line, unchanged         Activate Subscription   (filled)
+ *   needs_activation the trialing line, unchanged         Activate Subscription   (outline)
  *   trialing        "Trial / N days remaining" (red, 7 days or fewer)
  *                   "Trial Active / N days remaining" (black, more)
- *                                                        Manage Subscription     (filled)
- *   active          "Currently Active"                   Manage Subscription →   (link)
- *   trial_eligible  "Get Started / 30 days trial…"       Start Free Trial        (outline)
+ *                                                        Manage Subscription     (outline)
+ *   active          "Currently Active"                   Manage Subscription     (outline)
+ *   trial_eligible  "Get Started / 30 days trial…"       Start Free Trial        (filled)
  *   expired         "Trial Expired"                      Activate Subscription   (outline)
+ *
+ * Manage and Activate Subscription are outlined, every other CTA solid (the user, 2026-12-11).
  *
  * `needs_activation` is a module that HAS a trial or subscription on a company with no
  * SUBSCRIBER: a trial is started by any admin and commits nobody, so the company gets a payer
@@ -78,11 +80,11 @@ export type ModuleView = {
 const CTA: Record<ModuleState, ModuleCta> = {
   past_due: { kind: "reactivate", label: "Reactivate Subscription", variant: "filled" },
   pending_cancel: { kind: "resume", label: "Resume Subscription", variant: "filled" },
-  needs_activation: { kind: "activate_trial", label: "Activate Subscription", variant: "filled" },
+  needs_activation: { kind: "activate_trial", label: "Activate Subscription", variant: "outline" },
   trialing: { kind: "manage", label: "Manage Subscription", variant: "outline" },
   active: { kind: "manage", label: "Manage Subscription", variant: "outline" },
   trial_eligible: { kind: "start_trial", label: "Start Free Trial", variant: "filled" },
-  expired: { kind: "activate", label: "Activate Subscription", variant: "filled" },
+  expired: { kind: "activate", label: "Activate Subscription", variant: "outline" },
 };
 
 /** Free trials are thirty days (`billing_policy.TRIAL_DAYS`); the eligible card says so. */

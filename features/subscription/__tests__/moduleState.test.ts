@@ -105,7 +105,7 @@ describe("resolveModuleState", () => {
     expect(unconfirmed.cta).toEqual({
       kind: "activate_trial",
       label: "Activate Subscription",
-      variant: "filled",
+      variant: "outline",
     });
   });
 
@@ -148,7 +148,7 @@ describe("resolveModuleState", () => {
     const v = resolveModuleState(petty("D"), TODAY);
     expect(v.status).toEqual({ text: "Trial Expired", tone: "muted" });
     expect(v.live).toBe(false);
-    expect(v.cta).toEqual({ kind: "activate", label: "Activate Subscription", variant: "filled" });
+    expect(v.cta).toEqual({ kind: "activate", label: "Activate Subscription", variant: "outline" });
   });
 
   it("03-E: a pending cancellation counts down to the access end", () => {
@@ -175,8 +175,9 @@ describe("resolveModuleState", () => {
 });
 
 describe("CTA looks", () => {
-  it("only Manage Subscription is outlined; every other CTA is solid", () => {
-    // the user, 2026-12-11: "only manage subscription uses this, others are solid colour"
+  it("Manage and Activate Subscription are outlined; every other CTA is solid", () => {
+    // the user, 2026-12-11: "only manage subscription uses this, others are solid colour",
+    // then "activate subscription should be outline like manage subscription"
     const all = (Object.keys(FIXTURES) as (keyof typeof FIXTURES)[]).flatMap((frame) =>
       FIXTURES[frame].cards.flatMap((c) => [
         resolveModuleState(c, TODAY, true),
@@ -188,7 +189,8 @@ describe("CTA looks", () => {
       ["activate", "activate_trial", "manage", "reactivate", "resume", "start_trial"].sort(),
     );
     for (const v of all) {
-      if (v.cta.kind === "manage") expect(v.cta.variant).toBe("outline");
+      if (["manage", "activate", "activate_trial"].includes(v.cta.kind))
+        expect(v.cta.variant).toBe("outline");
       else expect(v.cta.variant).toBe("filled");
     }
   });
@@ -246,7 +248,7 @@ describe("sharedCta / paymentFailed", () => {
     expect(sharedCta(unactivated)).toEqual({
       kind: "activate_trial",
       label: "Activate Subscription",
-      variant: "filled",
+      variant: "outline",
     });
   });
 

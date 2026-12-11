@@ -368,7 +368,7 @@ docs/features/company-settings.md). What is on it:
   | trialing       | Trial · N days remaining (red, ≤ 7 days) / Trial Active · N days remaining (black) | Manage Subscription (outline) → seam             |
   | active         | Currently Active                                                                   | Manage Subscription (outline) → seam             |
   | trial_eligible | Get Started · 30 days trial available                                              | Start Free Trial (filled) → **asks, then posts** |
-  | expired        | Trial Expired                                                                      | Activate Subscription (filled) → seam            |
+  | expired        | Trial Expired                                                                      | Activate Subscription (outline) → seam           |
 
   When both cards carry the same _Manage Subscription_ (frames B and C), _Activate Subscription_
   (an unconfirmed trial) or _Reactivate Subscription_ (frame F, the user 2026-12-11), it is drawn
@@ -462,7 +462,7 @@ started=<code>` and let the list rebuild the row from the company's page model a
   SUBSCRIBER, so a company running one that nobody has confirmed shows _Activate Subscription_
   in place of _Manage Subscription_ (`moduleState`'s `needs_activation`, keyed on the page
   model's `has_subscriber`; the card's own line - "Trial / N days remaining" - is unchanged,
-  only the button differs; every Activate Subscription is solid Minty, as Start Free Trial is,
+  only the button differs; every Activate Subscription is outlined, as Manage Subscription is,
   the user 2026-12-11). Pressing it asks in the **same section-06 modal** a change asks in,
   then opens the same Billing Accounts sheet Manage Subscriptions asks with, mounted over this
   page; Confirm posts ONE request (`activate-subscription` with the account) which places the
