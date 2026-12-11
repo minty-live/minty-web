@@ -289,8 +289,8 @@ form - onboarding's two errors, Cancel back to the list, 01-J and Done landing o
   cardless trial, `retry-payment`'s `no_card`, `restart-billing`'s 402 "Choose a card") with
   nothing navigating and the ticks still pending, the bank declining (asked
   again, tried again, or left pending), an action refused, Go back posting nothing - land Start
-  Trial on its result, take the ⋮'s Cancel subscription (from a closed row) and Reactivate (from
-  the open one) through the same modal, and ask before leaving the open row with ticks pending.
+  Trial on its result, take the ⋮'s Cancel subscription (from a closed row) and the hook's `reactivate` (from
+  the open one; the ⋮ offers it only as Revert cancellation since 2026-12-11) through the same modal, and ask before leaving the open row with ticks pending.
   `e2e/01_landing.spec.ts` (the handoff, the cookie gate; Flask's re-handoff
   stubbed - the route exists in Minty now, the spec only asserts where the browser is sent); `features/subscription/e2e/02_module_settings.spec.ts`
   and `03_manage_subscriptions.spec.ts` (each page in the real app, the API served from the
@@ -576,12 +576,13 @@ re-homed and redrawn to Figma section "04 · Manage Subscriptions — the payer 
 - **Two sections.** A company with _every_ module suspended sits under "Suspended
   Subscriptions", greyed; anything else — even one suspended module beside a trial still on
   offer — stays in the main list, as frame 04-A draws it.
-- **The ⋮ menu** has three shapes (04·M's rule): _Request transfer_ on every company; _Cancel
-  subscription_ when a module is ACTIVE (it unticks every active one); _Reactivate_ when any
-  module is not ACTIVE (it ticks every one of them). The two ticks open the row and ask with the
-  modal for that change (§13, 05·D); _Request transfer_ opens the change-subscriber page (§14).
-  During a cancellation (any module `cancelled`; the user, 2026-12-11) there is no _Request
-  transfer_, and _Reactivate_ reads _Revert cancellation_ (the same ticks).
+- **The ⋮ menu** (04·M's rule): _Request transfer_ on every company; _Cancel subscription_ when
+  a module is ACTIVE (it unticks every active one). During a cancellation (any module
+  `cancelled`; the user, 2026-12-11) there is no _Request transfer_, and _Revert cancellation_
+  ticks every module that is not ACTIVE. The ticks open the row and ask with the modal for that
+  change (§13, 05·D); _Request transfer_ opens the change-subscriber page (§14). **No
+  _Reactivate_ in any state (the user, 2026-12-11)**: the row's own buttons start, subscribe and
+  pay (the hook's `reactivate` stays as Revert cancellation's handler).
 - **Start Trial from the list** (04-G/H): a confirmation card, then the company's `start-trial`
   action with `X-Entity-Id` (the `/api/me/*` surface is read-only), then the result row (§12). A
   refusal is a toast and the card stays.
@@ -961,7 +962,7 @@ The dialog family (`components/ui/ModalFrame`, `components/ui/ConfirmDialog`, `L
   change. then it will open billing account picker", with no modal after the payment; now the
   sheet first again, and the modal after the payment. For a change that bills anything - a
   trial confirmed, an expired trial bought back, a cancellation resumed, a suspension
-  reactivated, and the ⋮'s _Reactivate_ (`moduleChanges.billsAnything`) - _Confirm Subscription
+  reactivated, and the ⋮'s _Revert cancellation_ (`moduleChanges.billsAnything`) - _Confirm Subscription
   Change_ opens **Billing Accounts** with no modal before it (a failed read of the accounts is a
   toast), 08-A's picker (`AccountPickerDialog`, onboarding's sheet), over the row: "Choose the
   account that pays for <company>.", the accounts as radio rows, _New billing account_,
@@ -1018,7 +1019,8 @@ The dialog family (`components/ui/ModalFrame`, `components/ui/ConfirmDialog`, `L
   account picked, and _Try again now_ does not ask again.
 - **The ⋮'s items are the same ticks** (section 05·D: "Cancel subscription … unticks every
   ACTIVE module. Reactivate … ticks every one of them. Each item lands on the confirm modal in
-  06 for exactly that change"). `menuCodes(page, item)`: _Cancel subscription_ names every
+  06 for exactly that change"; since 2026-12-11 the ⋮ shows the second only as _Revert
+  cancellation_, during a cancellation). `menuCodes(page, item)`: _Cancel subscription_ names every
   ACTIVE module (not one winding down); _Reactivate_ every module that is not ACTIVE and has a
   tick to give — a trial running or expired, a cancellation pending, a suspension; a module never
   started has no tick (its Start Free Trial button is on the row). From a closed row the hook

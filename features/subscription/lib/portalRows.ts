@@ -41,8 +41,7 @@ export type ModuleCell = {
 
 export type RowSection = "active" | "suspended";
 
-export type MenuItem =
-  "request_transfer" | "cancel_subscription" | "reactivate" | "revert_cancellation";
+export type MenuItem = "request_transfer" | "cancel_subscription" | "revert_cancellation";
 
 export type SubscriptionRow = {
   entity: PortalEntity;
@@ -119,18 +118,16 @@ export function rowSection(modules: PortalModule[]): RowSection {
 
 /**
  * The ⋮ menu (section 04·M's rule): Request transfer on every company; Cancel subscription only
- * when a module is ACTIVE (it unticks every active one); Reactivate when any module is not
- * ACTIVE — trial available, trial running, trial expired, suspended or cancelling — and ticks
- * every one of them. During a cancellation (the user, 2026-12-11) there is no Request transfer,
- * and Reactivate reads Revert cancellation (the same ticks).
+ * when a module is ACTIVE (it unticks every active one). During a cancellation (the user,
+ * 2026-12-11) there is no Request transfer, and Revert cancellation ticks every module that is
+ * not active. No Reactivate in any state (the user, 2026-12-11): the row's own buttons start,
+ * subscribe and pay.
  */
 export function menuFor(modules: PortalModule[]): MenuItem[] {
   const cancelling = modules.some((m) => m.status === "cancelled");
   const items: MenuItem[] = cancelling ? [] : ["request_transfer"];
   if (modules.some((m) => m.status === "active")) items.push("cancel_subscription");
-  if (modules.some((m) => m.status !== "active")) {
-    items.push(cancelling ? "revert_cancellation" : "reactivate");
-  }
+  if (cancelling) items.push("revert_cancellation");
   return items;
 }
 

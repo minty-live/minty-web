@@ -126,7 +126,7 @@ test.describe("manage subscriptions", () => {
     await handoff(page, creds(), "/subscription/subscriptions", { entity_id: "" });
 
     await body(page).getByRole("button", { name: "Actions for Solera Group Limited" }).click();
-    // cancelling: no Request transfer, Reactivate reads Revert cancellation (the user, 2026-12-11)
+    // cancelling: no Request transfer, but Revert cancellation; never Reactivate (the user, 2026-12-11)
     await expect(page.getByRole("menuitem")).toHaveText([
       "Cancel subscription",
       "Revert cancellation",

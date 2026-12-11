@@ -265,8 +265,8 @@ pettycashv3.entity_module_subscription WHERE entity_id = '<id>';` — a confirme
 - [ ] A company with every module suspended appears under "Suspended Subscriptions"; a company
       with one suspended module and one active/trialing module stays in the main list.
 - [ ] The ⋮ menu shows exactly: _Request transfer_ unless a module is cancelling; _Cancel
-      subscription_ only when a module is ACTIVE; _Reactivate_ only when a module is not ACTIVE
-      but has a tick to give - read _Revert cancellation_ while a module is cancelling.
+      subscription_ only when a module is ACTIVE; _Revert cancellation_ only while a module is
+      cancelling. Never _Reactivate_, in any state (the user, 2026-12-11).
 - [ ] Clicking a row's name or the empty space opens it; clicking the ⋮, a cell's own
       Start Trial/Subscribe link, or the chevron does ONLY that control's job.
 - [ ] With a row open and a module card ticked, clicking inside a module card that is NOT the

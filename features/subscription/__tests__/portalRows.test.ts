@@ -74,8 +74,7 @@ describe("menuFor - the three shapes of the ⋮", () => {
       "cancel_subscription",
     ]);
   });
-  // During a cancellation (the user, 2026-12-11): no transfer, and Reactivate reads Revert
-  // cancellation.
+  // During a cancellation (the user, 2026-12-11): no transfer, and Revert cancellation.
   it("active + cancelling: cancel + revert cancellation, no transfer (04·M-45)", () => {
     expect(menuFor(byName("Solera Group Limited").modules)).toEqual([
       "cancel_subscription",
@@ -87,15 +86,16 @@ describe("menuFor - the three shapes of the ⋮", () => {
     expect(menuFor(byName("Northgate Limited").modules)).toEqual(["revert_cancellation"]);
     expect(menuFor(byName("Redwood Post Limited").modules)).toEqual(["revert_cancellation"]);
   });
-  it("nothing active: transfer + reactivate (04·M-66)", () => {
-    expect(menuFor(byName("Halcyon Labs Limited").modules)).toEqual([
-      "request_transfer",
-      "reactivate",
-    ]);
-    expect(menuFor(byName("Harbour & Vine Limited").modules)).toEqual([
-      "request_transfer",
-      "reactivate",
-    ]);
+  // No Reactivate in any shape (the user, 2026-12-11): the row's own buttons start, subscribe
+  // and pay; the ⋮ only transfers, cancels and reverts a cancellation.
+  it("nothing active: transfer only, never Reactivate (04·M-66)", () => {
+    expect(menuFor(byName("Halcyon Labs Limited").modules)).toEqual(["request_transfer"]);
+    expect(menuFor(byName("Harbour & Vine Limited").modules)).toEqual(["request_transfer"]);
+  });
+  it("no row in the fixtures offers Reactivate", () => {
+    for (const e of ENTITIES) {
+      expect(menuFor(e.modules) as string[], e.entity_name).not.toContain("reactivate");
+    }
   });
 });
 
@@ -168,7 +168,7 @@ describe("toRow", () => {
     const row = toRow(byName("Solera Group Limited"), TODAY);
     expect(row.cells.map((c) => c.kind)).toEqual(["active", "cancels"]);
     expect(row.section).toBe("active");
-    expect(row.menu).toHaveLength(3);
+    expect(row.menu).toEqual(["cancel_subscription", "revert_cancellation"]);
   });
 });
 

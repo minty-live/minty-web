@@ -86,7 +86,7 @@ modal also asks why they are leaving - required (`askReason`, free text sent as 
 result from Figma 05·C -
 `lib/changeResult`, `components/ChangeResultView` (§12): in the row for what was added,
 confirmed, restored or started (Start Trial lands there too), the whole page for a
-cancellation. The ⋮'s Cancel subscription / Reactivate (Figma 05·D) are those same ticks - every
+cancellation. The ⋮'s Cancel subscription / Revert cancellation (Figma 05·D's Reactivate; no Reactivate item since 2026-12-11) are those same ticks - every
 ACTIVE module unticked, every module that is not ticked - opening the row and asking as that
 change's button would; "Calculating…" (05·B-C) fills the panel's slot while the row loads and
 for a beat after every tick; the bank declining asks to try again and leaving with ticks

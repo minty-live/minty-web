@@ -47,7 +47,7 @@ export function ManageSubscriptionsScreen(args: UseSubscriptionsListArgs) {
   const onMenu = (entity: Parameters<typeof m.toggleRow>[0], item: MenuItem) => {
     if (item === "request_transfer") m.requestTransfer(entity);
     else if (item === "cancel_subscription") m.cancelSubscription(entity);
-    else m.reactivate(entity); // reactivate / revert_cancellation: the same ticks
+    else m.reactivate(entity); // revert_cancellation: ticks every module not active
   };
 
   if (m.result && m.result.result.layout === "page") {
