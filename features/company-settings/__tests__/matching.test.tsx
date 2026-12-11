@@ -3,8 +3,8 @@
 // its own accounts and shows "Matching isn't finished" while it is pending. On the page every account
 // needs a Xero account (one another account has may be picked too, a bank account excepted - owner,
 // 2026-12-09), the ones still to match
-// come first and stay put while picked, the contacts step comes before Finish, and Finish confirms and
-// connects.
+// come first and stay put while picked, the contacts step comes before Finish, and Finish connects at
+// once - no question first (the user, 2026-12-11).
 
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -503,19 +503,20 @@ describe("Matching a company's accounts to Xero", () => {
     expect(back).not.toHaveAttribute("data-back-link");
   });
 
-  it("with no contacts to ask, Finish asks first, then connects and goes back to Integration", async () => {
+  it("with no contacts to ask, Finish connects at once, with no question, and goes back to Integration", async () => {
+    const posted: string[] = [];
     api({
       "GET /api/me/company/xero/matching": () => json(MATCHED),
-      "POST /api/me/company/xero/matching/finish": () =>
-        json({ ...MATCHED, pending: { accounts: false, contacts: false }, connected: true }),
+      "POST /api/me/company/xero/matching/finish": (url) => {
+        posted.push(url.pathname);
+        return json({ ...MATCHED, pending: { accounts: false, contacts: false }, connected: true });
+      },
     });
     wrap(<MatchingScreen company={COMPANY} />);
     expect(screen.queryByText(MATCH_COPY.stepAccounts)).toBeNull();
     await userEvent.click(await screen.findByRole("button", { name: "Finish" }));
-    const confirm = screen.getByRole("dialog", { name: MATCH_COPY.confirmTitle });
-    expect(within(confirm).getByText(MATCH_COPY.confirmBody)).toBeInTheDocument();
-    expect(within(confirm).getByText(/cannot be undone/)).toBeInTheDocument();
-    await userEvent.click(within(confirm).getByRole("button", { name: "Finish" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await waitFor(() => expect(posted).toEqual(["/api/me/company/xero/matching/finish"]));
     await waitFor(() =>
       expect(router.push).toHaveBeenCalledWith(expect.stringMatching(/\/settings\/integration$/)),
     );
@@ -618,11 +619,7 @@ describe("Matching a company's accounts to Xero", () => {
     ]);
 
     await user.click(screen.getByRole("button", { name: "Finish" }));
-    await user.click(
-      within(screen.getByRole("dialog", { name: MATCH_COPY.confirmTitle })).getByRole("button", {
-        name: "Finish",
-      }),
-    );
+    expect(screen.queryByRole("dialog")).toBeNull();
     await waitFor(() =>
       expect(router.push).toHaveBeenCalledWith(expect.stringMatching(/\/settings\/integration$/)),
     );
@@ -823,7 +820,7 @@ describe("Phase 3: a new organisation, new accounts, changing the matches (owner
     expect(screen.queryByRole("button", { name: "Change matches" })).toBeNull();
   });
 
-  it("the page in change mode: its own heading, Cancel, and Finish says only what is published from now on", async () => {
+  it("the page in change mode: its own heading and Cancel", async () => {
     const posted: string[] = [];
     api({
       "GET /api/me/company/xero/matching": () =>
@@ -837,10 +834,6 @@ describe("Phase 3: a new organisation, new accounts, changing the matches (owner
     expect(
       await screen.findByRole("heading", { name: MATCH_COPY.changeTitle }),
     ).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Finish" }));
-    const confirm = screen.getByRole("dialog", { name: MATCH_COPY.confirmTitle });
-    expect(within(confirm).getByText(MATCH_COPY.confirmChange)).toBeInTheDocument();
-    await userEvent.click(within(confirm).getByRole("button", { name: "Go back" }));
 
     await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
     await waitFor(() => expect(posted).toEqual(["/api/me/company/xero/matching/cancel"]));
@@ -896,16 +889,13 @@ describe("Phase 3: a new organisation, new accounts, changing the matches (owner
     expect(screen.getByText(MATCH_COPY.contactChangedOffline)).toBeInTheDocument();
   });
 
-  it("the page for a new organisation says older records stay with the old one", async () => {
+  it("the page for a new organisation has its own heading and no Cancel", async () => {
     api({ "GET /api/me/company/xero/matching": () => json({ ...MATCHED, reason: "new_org" }) });
     wrap(<MatchingScreen company={COMPANY} />);
     expect(
       await screen.findByRole("heading", { name: MATCH_COPY.newOrgTitle }),
     ).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Cancel" })).toBeNull();
-    await userEvent.click(screen.getByRole("button", { name: "Finish" }));
-    const confirm = screen.getByRole("dialog", { name: MATCH_COPY.confirmTitle });
-    expect(within(confirm).getByText(MATCH_COPY.confirmNewOrg("Olive Ltd"))).toBeInTheDocument();
   });
   it("Xero's chart replaced while disconnected opens the matching with its own words", async () => {
     api({
@@ -916,9 +906,6 @@ describe("Phase 3: a new organisation, new accounts, changing the matches (owner
       await screen.findByRole("heading", { name: MATCH_COPY.chartReplacedTitle }),
     ).toBeInTheDocument();
     expect(screen.getByText(MATCH_COPY.chartReplacedLead)).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Finish" }));
-    const confirm = screen.getByRole("dialog", { name: MATCH_COPY.confirmTitle });
-    expect(within(confirm).getByText(MATCH_COPY.confirmChange)).toBeInTheDocument();
   });
 });
 

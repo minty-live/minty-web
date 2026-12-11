@@ -272,8 +272,8 @@ find more") and saves at once (`PATCH .../xero/matching/contacts`). "Back to acc
   in Settings first." with **Open your contacts** (General).
 
 **Finish** stays off, its reason beside it, until every account (and every contact) has its answer. It
-asks first: "Finish matching? / Each account will now take Xero's code and name. This cannot be undone."
-(the user, 2026-12-10; its Minty code is still kept). Then "Connecting to Xero…", and it goes
+finishes at once, with no question first (the user, 2026-12-11; the "Finish matching?" box is gone). Each
+account takes Xero's code and name, and its Minty code is still kept. Then "Connecting to Xero…", and it goes
 back to Integration ("Connected to Xero."). A company the old rules left disconnected (before
 2026-11-19) gets **Try again**. On a phone each row stacks (name over its picker). Tests:
 `__tests__/matching.test.tsx`.
@@ -292,9 +292,8 @@ chart of accounts changed while this entity was disconnected. Match each account
 Records already in Xero stay as they are."), or **Changing your matches** with **Continue changing** (`change`; publishing goes
 on). A connected company's card offers **Change matches** (`XERO_SETTINGS_UPDATE`): it starts the
 change (`POST .../xero/matching/change`) and opens the same page, every account on its current Xero
-account, with **Cancel** beside Finish. The page's heading, lead and Finish confirm follow the reason:
-"Only records published from now on use the new matches" (`change`, `new_accounts`, `chart_replaced`), "Only records
-from today go to <organisation>. Older records stay with your previous Xero organisation." (`new_org`).
+account, with **Cancel** beside Finish. The page's heading and lead follow the reason (Finish's own
+confirm, which also did, was removed 2026-12-11).
 Tests: `features/company-settings/__tests__/matching.test.tsx`.
 
 ### The organisation is already in use (2026-10-09)

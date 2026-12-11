@@ -16,7 +16,7 @@
  * - Contacts (when there are any to ask): each supplier takes its Xero contact (the one of its name
  *   is picked for it) or stays new in Xero, and each daily-closing contact still empty takes a Xero
  *   contact - asked here, before Finish, never after it.
- * Finish asks first (it can't be undone), then connects.
+ * Finish connects at once - no question first (the user, 2026-12-11).
  */
 
 import { useRouter } from "next/navigation";
@@ -27,7 +27,7 @@ import { Combo, type ComboRow } from "@/components/ui/Combo";
 import { SETTINGS_OUTLINE, SETTINGS_PRIMARY } from "@/components/ui/settingsButtons";
 import { RequiredMark } from "@/components/ui/RequiredMark";
 import { SETTINGS_INPUT_OK } from "@/components/ui/settingsFields";
-import { LoadState, SettingsDialog } from "@/components/ui/SettingsShell";
+import { LoadState } from "@/components/ui/SettingsShell";
 import { useToast } from "@/components/ui/Toast";
 import { ApiError } from "@/lib/apiClient";
 
@@ -87,8 +87,6 @@ export const MATCH_COPY = {
   stepAccounts: "Step 1 of 2 · Accounts",
   stepContacts: "Step 2 of 2 · Contacts",
   backToAccounts: "Back to accounts",
-  confirmTitle: "Finish matching?",
-  confirmBody: "Each account will now take Xero's code and name. This cannot be undone.",
   // Phase 3 (2026-11-12): why the page is open
   changeTitle: "Change your matches",
   changeLead:
@@ -105,12 +103,7 @@ export const MATCH_COPY = {
   // the user, 2026-11-27: a disconnected company is Minty-only; its changes are matched at reconnect
   changedOffline: "Changed while Xero was off. Once you finish, Xero's name and type are kept.",
   contactChangedOffline: "Changed while Xero was off. Once you finish, Xero's name is kept.",
-  confirmChange:
-    "Only records published from now on use the new matches. Records already in Xero stay as they are.",
-  confirmNewOrg: (org: string | null) =>
-    `Only records from today go to ${org || "your new organisation"}. Older records stay with your previous Xero organisation.`,
   cancel: "Cancel",
-  goBack: "Go back",
   finishing: "Connecting to Xero…",
   // the contacts step (the user, 2026-11-24: before Finish, not a warning after it)
   contactsTitle: "Choose your contacts in Xero",
@@ -489,7 +482,6 @@ function FullMatching({ company }: { company: { id: string; name: string } }) {
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
   const [busy, setBusy] = useState<string | null>(null);
-  const [confirming, setConfirming] = useState(false);
   // Xero's refusal that only connecting again mends: shown on the page with Connect to Xero
   const [lost, setLost] = useState("");
   const integration = integrationPath(company.id, company.name);
@@ -585,12 +577,6 @@ function FullMatching({ company }: { company: { id: string; name: string } }) {
           : reason === "new_accounts"
             ? [MATCH_COPY.newAccountsTitle, MATCH_COPY.newAccountsLead]
             : [MATCH_COPY.title, MATCH_COPY.lead];
-  const confirmBody =
-    reason === "change" || reason === "new_accounts" || reason === "chart_replaced"
-      ? MATCH_COPY.confirmChange
-      : reason === "new_org"
-        ? MATCH_COPY.confirmNewOrg(page.organisation)
-        : MATCH_COPY.confirmBody;
   const contacts = page.contacts;
   const askContacts =
     Boolean(contacts?.required) && contacts.suppliers.length + contacts.slots.length > 0;
@@ -627,7 +613,8 @@ function FullMatching({ company }: { company: { id: string; name: string } }) {
         className={SETTINGS_PRIMARY}
         disabled={busy !== null || blocked}
         aria-describedby={blocked ? reasonId : undefined}
-        onClick={() => setConfirming(true)}
+        // no question first (the user, 2026-12-11): Finish finishes
+        onClick={() => void run("finish", () => finishMatching(company.id)).then(afterFinish)}
       >
         {MATCH_COPY.finish}
       </button>
@@ -893,39 +880,6 @@ function FullMatching({ company }: { company: { id: string; name: string } }) {
           </div>
         </>
       )}
-
-      {confirming ? (
-        <SettingsDialog
-          title={MATCH_COPY.confirmTitle}
-          busy={busy !== null}
-          onClose={() => setConfirming(false)}
-          actions={
-            <>
-              <button
-                type="button"
-                className={SETTINGS_OUTLINE}
-                disabled={busy !== null}
-                onClick={() => setConfirming(false)}
-              >
-                {MATCH_COPY.goBack}
-              </button>
-              <button
-                type="button"
-                className={SETTINGS_PRIMARY}
-                disabled={busy !== null}
-                onClick={() => {
-                  setConfirming(false);
-                  void run("finish", () => finishMatching(company.id)).then(afterFinish);
-                }}
-              >
-                {MATCH_COPY.finish}
-              </button>
-            </>
-          }
-        >
-          <p>{confirmBody}</p>
-        </SettingsDialog>
-      ) : null}
 
       {busy === "finish" ? (
         <div
