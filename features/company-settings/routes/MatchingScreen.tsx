@@ -16,7 +16,7 @@
  * - Contacts (when there are any to ask): each supplier takes its Xero contact (the one of its name
  *   is picked for it) or stays new in Xero, and each daily-closing contact still empty takes a Xero
  *   contact - asked here, before Finish, never after it.
- * Finish connects at once - no question first (the user, 2026-12-11).
+ * Finish asks first (the user, 2026-12-11: it can't be undone), then connects.
  */
 
 import { useRouter } from "next/navigation";
@@ -27,7 +27,7 @@ import { Combo, type ComboRow } from "@/components/ui/Combo";
 import { SETTINGS_OUTLINE, SETTINGS_PRIMARY } from "@/components/ui/settingsButtons";
 import { RequiredMark } from "@/components/ui/RequiredMark";
 import { SETTINGS_INPUT_OK } from "@/components/ui/settingsFields";
-import { LoadState } from "@/components/ui/SettingsShell";
+import { LoadState, SettingsDialog } from "@/components/ui/SettingsShell";
 import { useToast } from "@/components/ui/Toast";
 import { ApiError } from "@/lib/apiClient";
 
@@ -89,6 +89,10 @@ export const MATCH_COPY = {
   stepAccounts: "Step 1 of 2 · Accounts",
   stepContacts: "Step 2 of 2 · Contacts",
   backToAccounts: "Back to accounts",
+  // the user, 2026-12-11: the question before Finish, one wording for every case
+  confirmTitle: "Finish mapping?",
+  confirmBody: "Are you sure you want to update account code and contacts?",
+  confirmNote: "Update in account code and contact cannot be undone.",
   // Phase 3 (2026-11-12): why the page is open
   changeTitle: "Change your matches",
   changeLead:
@@ -106,6 +110,7 @@ export const MATCH_COPY = {
   changedOffline: "Changed while Xero was off. Once you finish, Xero's name and type are kept.",
   contactChangedOffline: "Changed while Xero was off. Once you finish, Xero's name is kept.",
   cancel: "Cancel",
+  goBack: "Go back",
   finishing: "Connecting to Xero…",
   // the contacts step (the user, 2026-11-24: before Finish, not a warning after it)
   contactsTitle: "Choose your contacts in Xero",
@@ -484,6 +489,7 @@ function FullMatching({ company }: { company: { id: string; name: string } }) {
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
   const [busy, setBusy] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState(false);
   // Xero's refusal that only connecting again mends: shown on the page with Connect to Xero
   const [lost, setLost] = useState("");
   const integration = integrationPath(company.id, company.name);
@@ -615,8 +621,7 @@ function FullMatching({ company }: { company: { id: string; name: string } }) {
         className={SETTINGS_PRIMARY}
         disabled={busy !== null || blocked}
         aria-describedby={blocked ? reasonId : undefined}
-        // no question first (the user, 2026-12-11): Finish finishes
-        onClick={() => void run("finish", () => finishMatching(company.id)).then(afterFinish)}
+        onClick={() => setConfirming(true)}
       >
         {MATCH_COPY.finish}
       </button>
@@ -882,6 +887,40 @@ function FullMatching({ company }: { company: { id: string; name: string } }) {
           </div>
         </>
       )}
+
+      {confirming ? (
+        <SettingsDialog
+          title={MATCH_COPY.confirmTitle}
+          busy={busy !== null}
+          onClose={() => setConfirming(false)}
+          actions={
+            <>
+              <button
+                type="button"
+                className={SETTINGS_OUTLINE}
+                disabled={busy !== null}
+                onClick={() => setConfirming(false)}
+              >
+                {MATCH_COPY.goBack}
+              </button>
+              <button
+                type="button"
+                className={SETTINGS_PRIMARY}
+                disabled={busy !== null}
+                onClick={() => {
+                  setConfirming(false);
+                  void run("finish", () => finishMatching(company.id)).then(afterFinish);
+                }}
+              >
+                {MATCH_COPY.finish}
+              </button>
+            </>
+          }
+        >
+          <p>{MATCH_COPY.confirmBody}</p>
+          <p>{MATCH_COPY.confirmNote}</p>
+        </SettingsDialog>
+      ) : null}
 
       {busy === "finish" ? (
         <div

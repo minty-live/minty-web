@@ -2,7 +2,7 @@
 // of 2026-11-24) over a STUBBED accounts-api, on a phone first: every account needs a Xero account
 // (one another account has is named and may be picked too - owner, 2026-12-09), the ones still to match come first and stay put while
 // picked, Next goes on to the contacts step - a supplier new in Xero, a daily-closing contact picked from
-// the searchable list - and Finish connects at once. Nothing wider than the screen at 360 / 768 /
+// the searchable list - and Finish asks first, then connects. Nothing wider than the screen at 360 / 768 /
 // 1440, the contact list open included.
 
 import { expect, test, type Page, type Route } from "@playwright/test";
@@ -250,8 +250,17 @@ for (const width of [360, 768, 1440]) {
       .toBe(1);
     await expect(page.getByRole("heading", { name: "Choose your contacts in Xero" })).toBeVisible();
 
-    // Finish finishes at once - no question first (the user, 2026-12-11)
+    // Finish asks first (the user, 2026-12-11)
     await page.getByRole("button", { name: "Finish" }).click();
+    const confirm = page.getByRole("dialog", { name: "Finish mapping?" });
+    await expect(confirm).toBeVisible();
+    await expect(confirm).toContainText(
+      "Are you sure you want to update account code and contacts?",
+    );
+    await expect(confirm).toContainText("Update in account code and contact cannot be undone.");
+    await page.screenshot({ path: `test-results/14_matching_confirm_${width}.png` });
+    expect(await overflow(page)).toBeLessThanOrEqual(0);
+    await confirm.getByRole("button", { name: "Finish" }).click();
     await expect.poll(() => sent.some((s) => s.path === "/xero/matching/finish")).toBe(true);
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await page.waitForURL(/\/settings\/integration$/);

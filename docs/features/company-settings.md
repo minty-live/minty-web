@@ -275,7 +275,8 @@ find more") and saves at once (`PATCH .../xero/matching/contacts`). "Back to acc
   in Settings first." with **Open your contacts** (General).
 
 **Finish** stays off, its reason beside it, until every account (and every contact) has its answer. It
-finishes at once, with no question first (the user, 2026-12-11; the "Finish matching?" box is gone). Each
+asks first: "Finish mapping?" - "Are you sure you want to update account code and contacts?" / "Update in
+account code and contact cannot be undone." with **Go back** and **Finish** (the user, 2026-12-11: one wording for every case). Each
 account takes Xero's code and name, and its Minty code is still kept. Then "Connecting to Xero…", and it goes
 back to Integration ("Connected to Xero."). A company the old rules left disconnected (before
 2026-11-19) gets **Try again**. On a phone each row stacks (name over its picker). Tests:

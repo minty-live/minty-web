@@ -3,8 +3,8 @@
 // its own accounts and shows "Matching isn't finished" while it is pending. On the page every account
 // needs a Xero account (one another account has may be picked too, a bank account excepted - owner,
 // 2026-12-09), the ones still to match
-// come first and stay put while picked, the contacts step comes before Finish, and Finish connects at
-// once - no question first (the user, 2026-12-11).
+// come first and stay put while picked, the contacts step comes before Finish, and Finish asks first
+// (the user, 2026-12-11), then connects.
 
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -512,7 +512,7 @@ describe("Matching a company's accounts to Xero", () => {
     expect(screen.queryByText("Minty account")).toBeNull();
   });
 
-  it("with no contacts to ask, Finish connects at once, with no question, and goes back to Integration", async () => {
+  it("with no contacts to ask, Finish asks first, then connects and goes back to Integration", async () => {
     const posted: string[] = [];
     api({
       "GET /api/me/company/xero/matching": () => json(MATCHED),
@@ -524,7 +524,19 @@ describe("Matching a company's accounts to Xero", () => {
     wrap(<MatchingScreen company={COMPANY} />);
     expect(screen.queryByText(MATCH_COPY.stepAccounts)).toBeNull();
     await userEvent.click(await screen.findByRole("button", { name: "Finish" }));
+    const confirm = screen.getByRole("dialog", { name: MATCH_COPY.confirmTitle });
+    expect(within(confirm).getByText(MATCH_COPY.confirmBody)).toBeInTheDocument();
+    expect(within(confirm).getByText(MATCH_COPY.confirmNote)).toBeInTheDocument();
+    expect(posted).toEqual([]);
+    await userEvent.click(within(confirm).getByRole("button", { name: "Go back" }));
     expect(screen.queryByRole("dialog")).toBeNull();
+    expect(posted).toEqual([]);
+    await userEvent.click(screen.getByRole("button", { name: "Finish" }));
+    await userEvent.click(
+      within(screen.getByRole("dialog", { name: MATCH_COPY.confirmTitle })).getByRole("button", {
+        name: "Finish",
+      }),
+    );
     await waitFor(() => expect(posted).toEqual(["/api/me/company/xero/matching/finish"]));
     await waitFor(() =>
       expect(router.push).toHaveBeenCalledWith(expect.stringMatching(/\/settings\/integration$/)),
@@ -628,7 +640,11 @@ describe("Matching a company's accounts to Xero", () => {
     ]);
 
     await user.click(screen.getByRole("button", { name: "Finish" }));
-    expect(screen.queryByRole("dialog")).toBeNull();
+    await user.click(
+      within(screen.getByRole("dialog", { name: MATCH_COPY.confirmTitle })).getByRole("button", {
+        name: "Finish",
+      }),
+    );
     await waitFor(() =>
       expect(router.push).toHaveBeenCalledWith(expect.stringMatching(/\/settings\/integration$/)),
     );
