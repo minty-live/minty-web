@@ -321,14 +321,14 @@ test.describe("billing", () => {
     await expect(next).toContainText("Company A Limited");
     await expect(next).toContainText("Unit 10, 1/F, ABC Building");
     await expect(next).toContainText("billing@companyalimited.com");
-    await expect(next).toContainText("28 Sep 2026");
-    // A company on THIS account failed to pay, so the block is the 08-K one.
+    // A company on THIS account failed to pay, so the block is the 08-K one: due now, and the
+    // amount is what failed - not the next renewal's date or estimate.
     await expect(next).toHaveAttribute("data-state", "failed");
     await expect(next).toContainText("Due Immediately");
-    // What the account's next renewal will charge, estimated by the API.
     await expect(next).toContainText("Amount");
-    await expect(next).toContainText("HKD 960");
-    await expect(next).toContainText("(estimated)");
+    await expect(next).toContainText("HKD 3,013.34");
+    await expect(next).not.toContainText("(estimated)");
+    await expect(next).not.toContainText("28 Sep 2026");
 
     const rows = body(page).getByRole("region", { name: "Payment Methods" }).locator("li");
     await expect(rows).toHaveCount(2);

@@ -219,12 +219,15 @@ export type NextBilling = {
    */
   date: string | null;
   /**
-   * What the account's next renewal will charge, ESTIMATED - "HKD 1,500", the currency by its
-   * code and cents only when there are some (the design's "Amount … (estimated)"). The API prices
-   * it with the renewal runner itself. Null with no account to price (the payer-level fallback)
-   * or nothing to bill.
+   * The "Amount" the block shows - "HKD 1,500", the currency by its code and cents only when
+   * there are some. Normally what the account's next renewal will charge, ESTIMATED (the API
+   * prices it with the renewal runner itself). When a payment on it FAILED, what failed only -
+   * its declined invoices, due now - never the estimate. Null with no account to price (the
+   * payer-level fallback), nothing to bill, or a failure with nothing declined to add up.
    */
   amount: string | null;
+  /** `amount` is the next renewal's estimate ("(estimated)" under it), not what failed. */
+  estimated: boolean;
   /** True when the account is in dunning or a company on it is past due: amber (08-K). */
   failed: boolean;
   /** The companies whose payment failed, by name - the block names them rather than a count. */
@@ -248,6 +251,7 @@ export function nextBilling(list: PayerAccount | null): NextBilling {
     addressLines: [],
     date: list?.billing?.next_billing ?? null,
     amount: null,
+    estimated: false,
     failed: failedNames.length > 0,
     failedNames,
   };

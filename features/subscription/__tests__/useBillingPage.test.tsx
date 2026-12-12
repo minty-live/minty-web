@@ -181,8 +181,9 @@ describe("useBillingPage", () => {
     // A company on THIS account failed to pay: 08-K's amber.
     expect(result.current.next.failed).toBe(true);
     expect(result.current.next.failedNames).toEqual(["Willow Court Limited"]);
-    // The account's next renewal, estimated - by the currency's code, cents only when any.
-    expect(result.current.next.amount).toBe("HKD 960");
+    // By the currency's code, cents only when any. A payment on it failed: what failed, due now - not the next renewal's estimate.
+    expect(result.current.next.amount).toBe("HKD 3,013.34");
+    expect(result.current.next.estimated).toBe(false);
     // The invoices are their own read: the first page, ten to a page.
     await waitFor(() => expect(result.current.invoices).toHaveLength(INVOICES.length));
     expect(invoiceQueries).toEqual(["?account=acc-company-a&page=1&per_page=10"]);

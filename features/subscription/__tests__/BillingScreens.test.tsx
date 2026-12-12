@@ -224,9 +224,13 @@ describe("the billing page", () => {
     expect(next).toHaveTextContent("Unit 10, 1/F, ABC Building");
     expect(next).toHaveTextContent("Quarry Bay, Hong Kong");
     expect(next).toHaveTextContent("billing@companyalimited.com");
-    expect(next).toHaveTextContent("28 Sep 2026");
-    // What the account's next renewal will charge, estimated - the API prices it.
-    expect(next).toHaveTextContent(/Amount\s*HKD 960\s*\(estimated\)/);
+    // A payment on it failed (08-K): the bill is due now, and the amount is what failed -
+    // not the next renewal's estimate, and not its date.
+    expect(next).toHaveTextContent(/Next Bill Date\s*Due Immediately\s*Amount\s*HKD 3,013\.34/);
+    expect(next).toHaveTextContent("Payment Failed");
+    expect(next).not.toHaveTextContent("(estimated)");
+    expect(next).not.toHaveTextContent("HKD 960");
+    expect(next).not.toHaveTextContent("28 Sep 2026");
     await user.click(within(next).getByRole("button", { name: "Change billing details" }));
     expect(push).toHaveBeenCalledWith("/subscription/billing/details?account=acc-company-a");
 

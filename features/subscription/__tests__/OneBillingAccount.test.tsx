@@ -166,6 +166,7 @@ describe("one billing account per payer", () => {
           addressLines: [],
           date: "1 Jan 2027",
           amount: null,
+          estimated: false,
           failed: false,
           failedNames: [],
         }}

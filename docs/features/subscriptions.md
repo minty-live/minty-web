@@ -1581,6 +1581,15 @@ schema change), which 08-C writes.
     will not charge. Estimated, because a trial that lapses or a module cancelled first changes
     the bill. By the currency's code ("HKD 1,500") where the frame writes "HK$1,500" - the
     user's call.
+  - **A failed account is due NOW, and shows what failed only** (the user, 2026-12-12): with
+    the account past due (08-K), **Next Bill Date** reads "Due Immediately" (red) in place of
+    the date, and **Amount** is the API's `failed_bill` - the account's declined (open and
+    uncollectible) invoices added up, e.g. "HKD 3,013.34" - with no "(estimated)" and nothing
+    of the next renewal; "—" when there is none to add up (an API older than the field). The
+    separate "Due Immediately" line under the amount went; the _Payment Failed_ chip stays.
+    Laid out to fit that wider pair: a phone stacks each label over its value, and the cat
+    shows from 1024px (`lg`) rather than from a tablet - beside a failed bill's amount on a
+    720px tablet it left _Bill to_ ~110px, breaking the company name and email.
   - **A card expires in a month, not on a day.** The Expiry column reads "Sep 2026": Stripe
     gives month and year, and the frames' "14 Sep 2026" would be a day nobody can act on.
   - **A non-default card is asked about before it goes.** The design's _Delete_ returns straight

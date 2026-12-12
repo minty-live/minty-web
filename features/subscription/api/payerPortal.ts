@@ -576,6 +576,12 @@ export type BillingAccount = {
    * is no cycle yet or nothing to bill.
    */
   next_bill: { amount: string; amount_minor: number; currency: string } | null;
+  /**
+   * What its DECLINED invoices still owe (open and uncollectible, added up) - the figure a
+   * failed account shows beside "Due Immediately" instead of the estimate. Null when nothing
+   * failed; absent from an API older than the field, which reads the same.
+   */
+  failed_bill?: { amount: string; amount_minor: number; currency: string } | null;
 };
 
 export type CountryOption = { code: string; name: string };

@@ -164,9 +164,10 @@ export function NextBillingCard({
       // stay beside "Bill to" however long the name, address or email (it was once a wrapping
       // row, and a long billing email pushed them under it). "Bill to" takes everything the
       // other two leave, with the gaps kept tight to give it room; what still does not fit
-      // WRAPS rather than clipping - an email after its "@". Only a phone stacks them, and
-      // drops the cat.
-      className={`grid ${MULTI_BILLING_ACCOUNTS ? "cursor-pointer" : ""} grid-cols-1 gap-x-6 gap-y-5 rounded-[20px] px-8 py-7 sm:grid-cols-[minmax(0,1fr)_auto_auto] ${
+      // WRAPS rather than clipping - an email after its "@". Only a phone stacks them; the cat
+      // waits for a desktop's width - beside a failed bill's full amount on a tablet it left
+      // "Bill to" too narrow for a company name (2026-12-12).
+      className={`grid ${MULTI_BILLING_ACCOUNTS ? "cursor-pointer" : ""} grid-cols-1 gap-x-6 gap-y-5 rounded-[20px] px-8 py-7 sm:grid-cols-[minmax(0,1fr)_auto] lg:grid-cols-[minmax(0,1fr)_auto_auto] ${
         next.failed ? "bg-status-danger-bg" : "bg-state-selected"
       }`}
     >
@@ -216,16 +217,27 @@ export function NextBillingCard({
         {/* The design's two rows: the labels in a column, their values right-aligned beside
             them, and the amount set large in the price teal with "(estimated)" under it -
             the API prices it with the renewal runner itself, but a trial that lapses or a
-            module cancelled before the date changes the bill. */}
-        <dl className="grid grid-cols-[auto_auto] items-baseline gap-x-6 gap-y-6">
-          <dt className="text-[17px] font-bold text-text-primary">{NEXT_BILL_DATE}</dt>
-          <dd className="text-right text-[17px] text-text-primary">{next.date ?? "—"}</dd>
-          <dt className="text-[17px] font-bold text-text-primary">{AMOUNT}</dt>
-          <dd className="text-right">
+            module cancelled before the date changes the bill. A failed account (08-K) is due
+            NOW: the date reads "Due Immediately" and the amount is what failed, nothing more
+            (the user, 2026-12-12). A phone stacks each label over its value, so neither a
+            long amount nor "Due Immediately" can run off the card. */}
+        <dl className="grid grid-cols-1 sm:grid-cols-[auto_auto] sm:items-baseline sm:gap-x-6 sm:gap-y-6">
+          <dt className="whitespace-nowrap text-[17px] font-bold text-text-primary">
+            {NEXT_BILL_DATE}
+          </dt>
+          <dd
+            className={`mt-1 text-[17px] sm:mt-0 sm:text-right ${next.failed ? "text-status-danger-ink" : "text-text-primary"}`}
+          >
+            {next.failed ? DUE_IMMEDIATELY : (next.date ?? "—")}
+          </dd>
+          <dt className="mt-5 whitespace-nowrap text-[17px] font-bold text-text-primary sm:mt-0">
+            {AMOUNT}
+          </dt>
+          <dd className="mt-2 sm:mt-0 sm:text-right">
             <span className="block text-[28px] font-bold leading-none tabular-nums text-text-primary">
               {next.amount ?? "—"}
             </span>
-            {next.amount && (
+            {next.estimated && (
               <span className="mt-1.5 block text-[13px] text-text-muted">{ESTIMATED}</span>
             )}
           </dd>
@@ -234,18 +246,18 @@ export function NextBillingCard({
             says that the account owes something now. */}
         {next.failed && (
           <div className="mt-4 flex flex-col items-start gap-3">
-            <p className="text-[17px] text-status-danger-ink">{DUE_IMMEDIATELY}</p>
             <span className="rounded-lg bg-status-danger-bg px-5 py-2 text-[15px] font-semibold text-status-danger-ink">
               {PAYMENT_FAILED}
             </span>
           </div>
         )}
       </div>
-      {/* The third column: the whole block's height, centred, against the right edge. */}
+      {/* The third column, from a desktop up: the whole block's height, centred, against the
+          right edge. */}
       <CatArt
         cat={next.failed ? "thinking" : "clock"}
         width={next.failed ? 124 : 172}
-        className="hidden self-center justify-self-end sm:col-start-3 sm:row-span-2 sm:row-start-1 sm:block"
+        className="hidden self-center justify-self-end lg:col-start-3 lg:row-span-2 lg:row-start-1 lg:block"
       />
     </section>
   );

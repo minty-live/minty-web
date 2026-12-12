@@ -188,6 +188,8 @@ export function accountBilling(
   data: BillingAccounts | null,
   account: BillingAccount | null,
 ): NextBilling {
+  const failed = Boolean(account?.past_due);
+  const bill = failed ? (account?.failed_bill ?? null) : (account?.next_bill ?? null);
   return {
     billTo: account?.name ?? "",
     // The address its invoices name and its money emails reach, resolved by the API: the
@@ -196,10 +198,11 @@ export function accountBilling(
     addressLines: addressLines(account?.address ?? null),
     date: data?.next_billing ?? null,
     // The currency by its CODE - "HKD 1,500" (the user's call) - cents only when there are some.
-    amount: account?.next_bill
-      ? formatMinor(account.next_bill.amount_minor, account.next_bill.currency)
-      : null,
-    failed: Boolean(account?.past_due),
+    // A failed account shows what failed, due now, and nothing of the next renewal (the
+    // user, 2026-12-12): the estimate would read as part of what is owed.
+    amount: bill ? formatMinor(bill.amount_minor, bill.currency) : null,
+    estimated: !failed && Boolean(bill),
+    failed,
     failedNames: (account?.companies ?? []).filter((c) => c.past_due).map((c) => c.entity_name),
   };
 }

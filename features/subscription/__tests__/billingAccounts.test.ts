@@ -107,14 +107,27 @@ describe("the Bill to block", () => {
       email: "billing@companyalimited.com",
       addressLines: ["Unit 10, 1/F, ABC Building", "2 ABC Street", "Quarry Bay, Hong Kong"],
       date: "28 Sep 2026",
-      // Its next renewal, estimated by the API - per ACCOUNT, where the date is the payer's.
-      amount: "HKD\u00a0960",
+      // A payment on it failed (08-K): what failed is due now - that amount only, never the
+      // next renewal's estimate.
+      amount: "HKD\u00a03,013.34",
+      estimated: false,
       failed: true,
       failedNames: ["Willow Court Limited"],
     });
     // Every account renews on the same anchor: the same date whichever is shown.
     expect(accountBilling(ACCOUNTS, VINE).date).toBe(next.date);
-    expect(accountBilling(ACCOUNTS, VINE).failed).toBe(false);
+    // Nothing failed: its next renewal, estimated by the API - per ACCOUNT.
+    expect(accountBilling(ACCOUNTS, VINE)).toMatchObject({
+      amount: "HKD\u00a0680",
+      estimated: true,
+      failed: false,
+    });
+  });
+
+  it("a failed account with no declined invoice to add up shows no amount, never the estimate", () => {
+    // An API older than `failed_bill`, or a company past due with nothing open on the account.
+    const next = accountBilling(ACCOUNTS, { ...COMPANY_A, failed_bill: undefined });
+    expect(next).toMatchObject({ failed: true, amount: null, estimated: false });
   });
 
   it("an account never named reads as the payer, email and all", () => {

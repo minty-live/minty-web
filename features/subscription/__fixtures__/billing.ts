@@ -374,6 +374,8 @@ const COMPANY_A: BillingAccount = {
   in_dunning: false,
   past_due: true,
   next_bill: { amount: "HKD 960.00", amount_minor: 96000, currency: "HKD" },
+  // Willow Court's declined renewal: what is due now, shown instead of the estimate (08-K).
+  failed_bill: { amount: "HKD 3,013.34", amount_minor: 301334, currency: "HKD" },
 };
 
 const VINE: BillingAccount = {
@@ -402,6 +404,7 @@ const VINE: BillingAccount = {
   in_dunning: false,
   past_due: false,
   next_bill: { amount: "HKD 680.00", amount_minor: 68000, currency: "HKD" },
+  failed_bill: null,
 };
 
 const UNNAMED: BillingAccount = {
@@ -420,6 +423,7 @@ const UNNAMED: BillingAccount = {
   in_dunning: true,
   past_due: true,
   next_bill: { amount: "HKD 280.00", amount_minor: 28000, currency: "HKD" },
+  failed_bill: { amount: "HKD 280.00", amount_minor: 28000, currency: "HKD" },
 };
 
 const COUNTRIES = [

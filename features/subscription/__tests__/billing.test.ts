@@ -132,6 +132,7 @@ describe("the next bill, when the accounts could not be read", () => {
       date: null,
       // The payer-level fallback has no account to price.
       amount: null,
+      estimated: false,
       failed: false,
       failedNames: [],
     });
