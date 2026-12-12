@@ -16,9 +16,13 @@ import { useLeaveGuard } from "@minty/shared/leaveGuard";
 
 import { CardCapturePanel } from "@/features/subscription/components/CardCaptureForm";
 import { PortalHero } from "@/features/subscription/components/PortalHero";
+import { MULTI_BILLING_ACCOUNTS } from "@/features/subscription/lib/billingAccountRule";
 import {
+  ADD_CARD,
   ADD_CARD_HEADING,
   ADD_CARD_TITLE,
+  CHANGE_CARD,
+  CHANGE_CARD_NOTE,
   EDIT_CARD_FOOT,
   EDIT_CARD_HEADING,
   EDIT_CARD_NOTE,
@@ -48,19 +52,30 @@ function MintyWithCards() {
 
 export function AddCardScreen({
   accountId,
+  entity,
   fixture,
 }: {
   accountId?: string | null;
+  entity?: string | null;
   fixture?: string | null;
 }) {
-  const add = useAddCard({ fixture, accountId });
+  const add = useAddCard({ fixture, accountId, entity });
+  // One card per subscriber: "Change card" replaces the account's card, "Add card" is its first.
+  const heading = MULTI_BILLING_ACCOUNTS
+    ? ADD_CARD_HEADING
+    : add.replacing
+      ? CHANGE_CARD
+      : ADD_CARD;
   return (
     <div className="flex flex-col gap-8 pb-16">
-      <PortalHero title={ADD_CARD_TITLE} />
-      <section aria-label={ADD_CARD_HEADING} className={SHEET}>
+      <PortalHero title={MULTI_BILLING_ACCOUNTS ? ADD_CARD_TITLE : heading} />
+      <section aria-label={heading} className={SHEET}>
         <div>
-          <h2 className="text-[17px] font-bold text-text-primary">{ADD_CARD_HEADING}</h2>
+          <h2 className="text-[17px] font-bold text-text-primary">{heading}</h2>
           <p className="mt-1.5 text-[13px] text-text-muted">{STRIPE_NOTE}</p>
+          {!MULTI_BILLING_ACCOUNTS && add.replacing && (
+            <p className="mt-1.5 text-[13px] text-text-secondary">{CHANGE_CARD_NOTE}</p>
+          )}
         </div>
         <CardCapturePanel
           setup={add}

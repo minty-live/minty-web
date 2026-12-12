@@ -145,6 +145,10 @@ export function findAccount(
 }
 
 /** "Visa ending in 4121" - the card an account charges, as its second line names it. */
+/** One card per subscriber (2026-12-12): what a change is charged to, read only. */
+export const CHARGED_TO = "Charged to";
+export const ONE_CARD_NOTE = "Every entity you pay for is charged to this one card.";
+
 export function accountCardLine(account: BillingAccount): string {
   return account.card ? cardTitle(account.card) : NO_CARD_TO_CHARGE;
 }
@@ -191,7 +195,8 @@ export function accountBilling(
   const failed = Boolean(account?.past_due);
   const bill = failed ? (account?.failed_bill ?? null) : (account?.next_bill ?? null);
   return {
-    billTo: account?.name ?? "",
+    // One card per subscriber: the name on the card (`bill_to_name`), not the account's label.
+    billTo: (MULTI_BILLING_ACCOUNTS ? null : account?.bill_to_name) || (account?.name ?? ""),
     // The address its invoices name and its money emails reach, resolved by the API: the
     // billing email, else the business email its companies share, else the payer's.
     email: account ? account.bill_to_email || null : null,

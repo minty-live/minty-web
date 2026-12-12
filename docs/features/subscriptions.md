@@ -583,16 +583,15 @@ re-homed and redrawn to Figma section "04 · Manage Subscriptions — the payer 
   `app/globals.css`) on a white band the rows scroll beneath.
 - **A cell per module** (`lib/portalRows.ts`): `not_subscribed` → the **Start Trial** pill;
   `trial_expired` → "Trial Expired" over an **Activate** button; `ended` (a module paid for once
-  that has ended) → "Ended" over an **Activate** button, which opens the row in place with that
-  module ticked (`reactivateEnded`; seam `reactivate_ended`, quoted first) - the user,
-  2026-12-12: every Subscribe link is an Activate button, and "Suspended" is only a past-due
-  module's; `trialing` → "Trial / N days remaining"; `active` → "Active"; `cancelled` →
+  that has ended) → "Suspended" over an **Activate** button, which opens the row in place with
+  that module ticked (`reactivateEnded`; seam `reactivate_ended`, quoted first) - the user,
+  2026-12-12: every Subscribe link is an Activate button; `trialing` → "Trial / N days remaining"; `active` → "Active"; `cancelled` →
   "Cancels 20 Aug"; `past_due` → "Suspended". A viewer who may not manage keeps the eyebrow over
   "Not active".
 - **Two sections.** A company with _every_ module past due sits under "Suspended
   Subscriptions", greyed; anything else — one suspended module beside a trial still on offer, or
   modules that have ended — stays in the main list, as frame 04-A draws it (the user,
-  2026-12-12: suspended is only for suspended entities).
+  2026-12-12).
 - **The ⋮ menu** (04·M's rule): _Request transfer_ on every company; _Cancel subscription_ when
   a module is ACTIVE (it unticks every active one). During a cancellation (any module
   `cancelled`; the user, 2026-12-11) there is no _Request transfer_, and _Revert cancellation_
@@ -1322,11 +1321,27 @@ is off:
 - _New billing account_ is offered only to a payer with none (the sheet's list, the move's step
   2, 07-E); 07-D's _Change_ shows only when there is no account to bill;
 - "Billing Accounts" before a change that bills / Activate (Manage Subscriptions and module
-  settings): with ONE account that can pay, `AccountPickerDialog` confirms it itself on mount and
-  is never drawn - it appears only on a refusal (its `error`), or when the one account has no
-  card it can charge, offering _Add a card to <account>_ (`renewableAccount`) in place of a new
-  account;
+  settings): with the ONE account, `AccountPickerDialog` is a "Payment method" sheet - "Charged
+  to Visa ending in 4121", read only, _Change card_ (_Add card_ with none) and Confirm; no rows,
+  no _New billing account_ (until 2026-12-12's one-card rule it confirmed itself undrawn);
 - `NO_CARD_FOR_TRIAL` says "Add a card to it.".
+
+**AND ONE CARD (owner, 2026-12-12, same switch).** Every entity the payer pays for is charged to
+the one card; a new card REPLACES it (minty-subscription-api detaches the old one, and charges a
+past-due account's unpaid invoice to the new card at once - `confirm`'s `retry`):
+
+- 08-B's "Payment Methods" list is `OneCardPanel` - "Payment method", the card and its expiry,
+  and ONE button, _Change card_ (_Add card_ with none); no list, no _+ Add payment method_, no
+  "Default" / "Saved" chips, no menu, no 08-N "Set as default" or remove prompt;
+- _Change card_ is the add-card screen (`BILLING.change({entity})` = `/billing/add`, titled
+  "Change card" / "Add card"; it finds the payer's one account itself); saving goes back to the
+  company's row when it came from one (`entity`), else to 08-B with `?changed=` - "card", "paid"
+  or "failed" - said once above the page (`CHANGED_CARD`);
+- "Bill to" (08-A / 08-B) is the API's `bill_to_name` - the cardholder, else the payer - never
+  the account's label ("Success");
+- the open row's payment method has _Change card_ (ClickUp z941ac58vx) - the card screen;
+- 07-D's column is "Payment method" (the card, no account name), its link _Add card_ only when
+  there is none, and the note "charged to your card".
 
 minty-subscription-api's `store.MULTI_BILLING_ACCOUNTS` makes the server reuse the payer's oldest
 account on every path that could open a second, and minty-onboarding-web's `lib/billing.ts` has

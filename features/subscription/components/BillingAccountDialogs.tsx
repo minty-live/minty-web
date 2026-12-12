@@ -27,7 +27,7 @@
  * the one account cannot pay ("Add a card to …").
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 
 import { ApiError } from "@/lib/apiClient";
 import {
@@ -58,7 +58,13 @@ import {
 } from "@/components/ui/sheetClasses";
 import { CardCapturePanel } from "@/features/subscription/components/CardCaptureForm";
 import { useSetupIntent, type OpenedAccount } from "@/features/subscription/hooks/useCardForm";
-import { STRIPE_NOTE } from "@/features/subscription/lib/billing";
+import {
+  ADD_CARD,
+  CHANGE_CARD,
+  PAYMENT_METHOD,
+  STRIPE_NOTE,
+} from "@/features/subscription/lib/billing";
+import { CardBrandChip } from "@/features/subscription/components/CardBrand";
 import {
   BILLING_ACCOUNTS,
   CARD_NOT_CHARGED,
@@ -72,6 +78,9 @@ import {
   MULTI_BILLING_ACCOUNTS,
   NEW_BILLING_ACCOUNT,
   PAYMENT_FAILED_CHIP,
+  CHARGED_TO,
+  ONE_CARD_NOTE,
+  accountCardLine,
   addCardTo,
   moveTargets,
   movableCompanies,
@@ -177,34 +186,22 @@ export function AccountPickerDialog({
   const rows = targets ?? data.accounts.map((account) => ({ account, block: null }));
   const pickable = rows.some((r) => r.account.id === picked && r.block === null);
   const renew = renewable && onCardAdded ? { account: renewable, onAdded: onCardAdded } : null;
-  // One account per payer: asked "which account pays" (`targets`) with one account that can,
-  // there is nothing to choose - Confirm is pressed for the payer, once, and the sheet stays
-  // undrawn until an answer needs it (a refusal, said in `error`).
-  const [silent, setSilent] = useState(
-    () =>
-      !MULTI_BILLING_ACCOUNTS &&
-      targets !== undefined &&
-      data.accounts.length === 1 &&
-      pickable &&
-      !error &&
-      !renew,
-  );
-  if (silent && error) setSilent(false);
-  const fired = useRef(false);
-  useEffect(() => {
-    // The ref keeps a development double-mount from confirming twice.
-    if (!silent || fired.current || !picked) return;
-    fired.current = true;
-    onConfirm(picked);
-    // Once, on mount: what was picked then is what is confirmed.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
   const offerNew = MULTI_BILLING_ACCOUNTS || empty;
+  // ONE ACCOUNT, ONE CARD (owner, 2026-12-12): asked "which account pays" (`targets`) with the
+  // payer's one account, there is nothing to choose - the sheet says what will be charged,
+  // "Charged to Visa ending in 4242", read only, with "Change card" ("Add card" with none), and
+  // Confirm. The card form replaces the card (the server detaches the old one), then the change
+  // the sheet was asked for carries on, on it (`onCardAdded`).
+  const oneCard = !MULTI_BILLING_ACCOUNTS && targets !== undefined && data.accounts.length === 1;
+  const cardOn = oneCard && onCardAdded ? { account: rows[0].account, onAdded: onCardAdded } : null;
 
-  if (silent) return null;
-
-  if (carding && renew) {
-    const title = addCardTo(renew.account.name);
+  const carded = cardOn ?? renew;
+  if (carding && carded) {
+    const title = cardOn
+      ? cardOn.account.card
+        ? CHANGE_CARD
+        : ADD_CARD
+      : addCardTo(carded.account.name);
     return (
       <SheetFrame
         size="form"
@@ -216,10 +213,10 @@ export function AccountPickerDialog({
         onDismiss={onClose}
       >
         <AddCardStage
-          account={renew.account}
+          account={carded.account}
           fixture={fixture}
           onBusy={setSaving}
-          onAdded={renew.onAdded}
+          onAdded={carded.onAdded}
           onBack={() => setCarding(false)}
         />
       </SheetFrame>
@@ -235,6 +232,60 @@ export function AccountPickerDialog({
           fixture={fixture}
           onBack={empty ? onClose : () => setAdding(false)}
         />
+      </SheetFrame>
+    );
+  }
+
+  if (oneCard) {
+    const { account, block } = rows[0];
+    return (
+      <SheetFrame
+        size="list"
+        label={PAYMENT_METHOD}
+        title={PAYMENT_METHOD}
+        // "Choose the account that pays" has nothing to choose here.
+        sub={undefined}
+        busy={busy}
+        onClose={onClose}
+        onDismiss={onClose}
+      >
+        <div className="flex items-center gap-3 rounded-xl border border-border-subtle px-4 py-4">
+          {account.card && <CardBrandChip card={account.card} />}
+          <div className="min-w-0 flex-1">
+            <p className="text-[13px] text-text-muted">{CHARGED_TO}</p>
+            <p className="text-[15px] font-bold text-text-primary" data-charged-to>
+              {accountCardLine(account)}
+            </p>
+          </div>
+          {block && block !== "current" && <SheetFlag text={MOVE_BLOCK_LABEL[block]} tone="red" />}
+        </div>
+        <p className="text-[13px] text-text-muted">{ONE_CARD_NOTE}</p>
+        {cardOn && (
+          <button
+            type="button"
+            onClick={() => setCarding(true)}
+            disabled={busy}
+            className={SHEET_ADD}
+          >
+            {account.card ? CHANGE_CARD : ADD_CARD}
+          </button>
+        )}
+        {error && (
+          <p role="alert" className={SHEET_ERROR}>
+            {error}
+          </p>
+        )}
+        <div className={SHEET_SINGLE}>
+          <button
+            type="button"
+            onClick={() => picked && onConfirm(picked)}
+            disabled={busy || !pickable}
+            aria-busy={busy || undefined}
+            className={`${SHEET_PRIMARY} min-w-[130px]`}
+          >
+            {busy ? CONFIRM_BUSY : "Confirm"}
+          </button>
+        </div>
       </SheetFrame>
     );
   }

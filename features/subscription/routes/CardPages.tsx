@@ -14,7 +14,13 @@ import { AddCardScreen, EditCardScreen } from "@/features/subscription/routes/Ca
 
 function AddContent() {
   const q = useSearchParams();
-  return <AddCardScreen accountId={q.get("account")} fixture={q.get("fixture")} />;
+  return (
+    <AddCardScreen
+      accountId={q.get("account")}
+      entity={q.get("entity")}
+      fixture={q.get("fixture")}
+    />
+  );
 }
 
 export function AddCard() {

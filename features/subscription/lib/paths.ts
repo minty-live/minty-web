@@ -80,6 +80,14 @@ export const BILLING = {
     withParams(subscriptionPath("/billing/edit"), { card: paymentMethod, account: accountId }),
   added: (paymentMethod: string, accountId?: string | null) =>
     withParams(PORTAL.billing, { account: accountId, added: paymentMethod }),
+  // One card per subscriber: "Change card" / "Add card" from anywhere - the payer's one account
+  // is found by the screen, and saving goes back to `entity`'s row, else to the billing page.
+  change: ({ entity }: { entity?: string | null } = {}) =>
+    withParams(subscriptionPath("/billing/add"), { entity }),
+  // The billing page after a change of card: `changed` = "card", or what charging the unpaid
+  // invoice to it did ("paid" / "failed" ...).
+  changed: (accountId: string | null, changed: string) =>
+    withParams(PORTAL.billing, { account: accountId, changed }),
   details: (accountId: string) =>
     withParams(subscriptionPath("/billing/details"), { account: accountId }),
 } as const;

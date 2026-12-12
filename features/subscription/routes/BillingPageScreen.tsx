@@ -29,6 +29,7 @@ import {
   InvoiceHistoryTable,
   NextBillingCard,
   NoAccountPanel,
+  OneCardPanel,
   PaymentMethodsPanel,
 } from "@/features/subscription/components/BillingPanels";
 import {
@@ -42,7 +43,12 @@ import {
   useBillingPage,
   type UseBillingPageArgs,
 } from "@/features/subscription/hooks/useBillingPage";
-import { BILLING_TITLE } from "@/features/subscription/lib/billing";
+import { MULTI_BILLING_ACCOUNTS } from "@/features/subscription/lib/billingAccountRule";
+import {
+  BILLING_TITLE,
+  CHANGED_CARD,
+  CHANGED_CARD_OTHER,
+} from "@/features/subscription/lib/billing";
 
 export function BillingPageScreen(args: UseBillingPageArgs) {
   const b = useBillingPage(args);
@@ -72,26 +78,48 @@ export function BillingPageScreen(args: UseBillingPageArgs) {
       ) : (
         // The design's blocks sit in a 942px column inside the banner's 1298px one.
         <div className="mx-auto flex w-full max-w-[942px] flex-col gap-8">
+          {!MULTI_BILLING_ACCOUNTS && args.changed && (
+            <p
+              role="status"
+              className={`rounded-lg border px-4 py-3 text-[15px] ${
+                args.changed === "failed"
+                  ? "border-action-danger/30 bg-status-danger-bg text-status-danger-ink"
+                  : "border-border-subtle bg-surface-sunk text-text-primary"
+              }`}
+            >
+              {CHANGED_CARD[args.changed] ?? CHANGED_CARD_OTHER}
+            </p>
+          )}
           <NextBillingCard
             next={b.next}
             onChangeDetails={b.account ? b.changeDetails : undefined}
             onPick={b.openPicker}
           />
           {b.expired && <ExpiredCardNotice text={b.expired} onAdd={b.addCard} />}
-          <PaymentMethodsPanel
-            rows={b.rows}
-            shown={b.shown}
-            expanded={b.expanded}
-            showMore={b.showMore}
-            busy={b.busy || b.status === "loading"}
-            actionError={b.actionError}
-            menuFor={b.menuFor}
-            onMenu={b.onMenu}
-            onToggle={b.toggleExpanded}
-            onAdd={b.addCard}
-            onPick={b.openPicker}
-            accountFailed={b.next.failed}
-          />
+          {!MULTI_BILLING_ACCOUNTS ? (
+            <OneCardPanel
+              row={b.rows.find((row) => row.card.id === b.account?.default_id) ?? null}
+              busy={b.busy || b.status === "loading"}
+              actionError={b.actionError}
+              accountFailed={b.next.failed}
+              onChange={b.addCard}
+            />
+          ) : (
+            <PaymentMethodsPanel
+              rows={b.rows}
+              shown={b.shown}
+              expanded={b.expanded}
+              showMore={b.showMore}
+              busy={b.busy || b.status === "loading"}
+              actionError={b.actionError}
+              menuFor={b.menuFor}
+              onMenu={b.onMenu}
+              onToggle={b.toggleExpanded}
+              onAdd={b.addCard}
+              onPick={b.openPicker}
+              accountFailed={b.next.failed}
+            />
+          )}
           <InvoiceHistoryTable
             invoices={b.invoices}
             loadError={b.invoicesError}
@@ -115,7 +143,7 @@ export function BillingPageScreen(args: UseBillingPageArgs) {
         </div>
       )}
 
-      {b.added && (
+      {MULTI_BILLING_ACCOUNTS && b.added && (
         <CardAddedDialog
           added={b.added}
           busy={b.busy}
@@ -123,7 +151,7 @@ export function BillingPageScreen(args: UseBillingPageArgs) {
           onDone={b.dismissAdded}
         />
       )}
-      {b.prompt && (
+      {MULTI_BILLING_ACCOUNTS && b.prompt && (
         <RemoveCardDialog
           prompt={b.prompt}
           busy={b.busy}

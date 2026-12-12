@@ -77,6 +77,18 @@ export const CARD_ADDED_NOT_DEFAULT = "This card is not your default payment met
 export const SET_AS_DEFAULT = "Set as default";
 export const ADD_CARD_TITLE = "Add Card Details";
 export const ADD_CARD_HEADING = "Add a payment method";
+// One card per subscriber (2026-12-12): the one button, and the card screen it opens.
+export const CHANGE_CARD = "Change card";
+export const ADD_CARD = "Add card";
+export const PAYMENT_METHOD = "Payment method";
+export const CHANGE_CARD_NOTE =
+  "Every entity you pay for is charged to this card. Your old card is removed from Minty.";
+export const CHANGED_CARD: Record<string, string> = {
+  card: "Card changed. Every entity you pay for is charged to it from now.",
+  paid: "Card changed, and the payment due went through.",
+  failed: "Card changed, but the payment due didn't go through on it. Try another card.",
+};
+export const CHANGED_CARD_OTHER = "Card changed. The payment due will be retried on it.";
 export const EDIT_CARD_TITLE = "Edit Card Details";
 export const EDIT_CARD_HEADING = "Edit card details";
 export const EDIT_CARD_NOTE =

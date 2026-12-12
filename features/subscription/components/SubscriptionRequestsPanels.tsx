@@ -295,7 +295,8 @@ export function IncomingRequestReview({
             {!unconfirmed && (
               <>
                 <div className="col-start-2 row-start-3 flex flex-col items-end justify-self-end">
-                  {account && (
+                  {/* One card per subscriber: the card, not the account's name. */}
+                  {account && MULTI_BILLING_ACCOUNTS && (
                     <p className="text-[15px] text-text-secondary" data-billing-account>
                       {account.name}
                     </p>

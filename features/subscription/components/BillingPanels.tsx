@@ -35,10 +35,12 @@ import {
 } from "@/features/subscription/lib/breakdown";
 import {
   ADD_A_PAYMENT_METHOD,
+  ADD_CARD,
   ADD_PAYMENT_METHOD,
   AMOUNT,
   BILL_TO,
   CHANGE_BILLING_DETAILS,
+  CHANGE_CARD,
   DUE_IMMEDIATELY,
   ENTITIES_ON_ACCOUNT,
   ESTIMATED,
@@ -52,6 +54,7 @@ import {
   NO_ENTITIES_ON_ACCOUNT,
   NO_INVOICES,
   PAYMENT_FAILED,
+  PAYMENT_METHOD,
   PAYMENT_METHODS,
   RETRY_PAYMENT,
   RETRYING,
@@ -438,7 +441,13 @@ export function NoAccountPanel({ onOpen }: { onOpen: () => void }) {
 }
 
 /** 08-H: an account with no card on it. Trials keep running; nothing can be charged. */
-export function NoCardPanel({ onAdd }: { onAdd: () => void }) {
+export function NoCardPanel({
+  onAdd,
+  label = ADD_A_PAYMENT_METHOD,
+}: {
+  onAdd: () => void;
+  label?: string;
+}) {
   return (
     <div
       role="status"
@@ -451,9 +460,80 @@ export function NoCardPanel({ onAdd }: { onAdd: () => void }) {
         onClick={onAdd}
         className="mt-2 h-[44px] w-[220px] rounded-lg bg-action-primary text-[15px] font-semibold text-action-on-primary hover:opacity-90"
       >
-        {ADD_A_PAYMENT_METHOD}
+        {label}
       </button>
     </div>
+  );
+}
+
+/**
+ * 08-B's second block, ONE CARD PER SUBSCRIBER (owner, 2026-12-12; `MULTI_BILLING_ACCOUNTS`
+ * off): the one card every entity the payer pays for is charged to, and one button - "Change
+ * card" (it replaces the card; the old one is removed from Minty), or "Add card" with none. No
+ * list, no "Default" / "Saved", no menu.
+ */
+export function OneCardPanel({
+  row,
+  busy,
+  actionError,
+  accountFailed = false,
+  onChange,
+}: {
+  /** The account's charged card, or null with none. */
+  row: CardRow | null;
+  busy: boolean;
+  actionError: string | null;
+  /** This account's payment failed (08-K): the card is the one to change. */
+  accountFailed?: boolean;
+  onChange: () => void;
+}) {
+  const attention = row ? cardNeedsUpdate(row, accountFailed) : false;
+  return (
+    <section aria-label={PAYMENT_METHOD} aria-busy={busy} className="flex flex-col gap-4">
+      <h2 className="text-[15px] font-bold text-text-primary">{PAYMENT_METHOD}</h2>
+      {row === null ? (
+        <NoCardPanel onAdd={onChange} label={ADD_CARD} />
+      ) : (
+        <div className="flex items-center gap-3 sm:gap-4" data-card={row.card.id}>
+          <CardBrandChip card={row.card} />
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-3 rounded-xl border border-border-subtle bg-surface-card px-4 py-4 shadow-[0px_2px_8px_0px_rgba(0,0,0,0.06)] sm:flex-nowrap sm:gap-6 sm:px-7">
+            <div className="min-w-0 basis-full sm:basis-auto sm:flex-1">
+              <p className="text-[13px] text-text-muted">{PAYMENT_METHOD}</p>
+              <p className="text-[15px] font-bold text-text-primary [overflow-wrap:anywhere] sm:truncate">
+                {row.title}
+              </p>
+            </div>
+            <div className="sm:min-w-[110px]">
+              <p className="text-[13px] text-text-muted">Expiry date</p>
+              <p
+                className={`text-[15px] font-bold ${
+                  row.chip === "expired" ? "text-status-danger-ink" : "text-text-primary"
+                }`}
+              >
+                {row.expiry ?? "—"}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={onChange}
+              data-attention={attention || undefined}
+              className={`h-[38px] shrink-0 whitespace-nowrap rounded-lg border px-4 text-[13px] font-semibold ${
+                attention
+                  ? "border-action-danger text-status-danger-ink"
+                  : "border-border-default text-text-primary"
+              } bg-surface-card hover:bg-surface-sunk`}
+            >
+              {CHANGE_CARD}
+            </button>
+          </div>
+        </div>
+      )}
+      {actionError && (
+        <p role="alert" className="text-[13px] text-status-danger-ink">
+          {actionError}
+        </p>
+      )}
+    </section>
   );
 }
 

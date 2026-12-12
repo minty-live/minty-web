@@ -21,6 +21,7 @@ import type {
   SubscriberCandidate,
   SubscriberOptions,
 } from "@/features/subscription/api/payerPortal";
+import { MULTI_BILLING_ACCOUNTS } from "@/features/subscription/lib/billingAccountRule";
 import { longDate, shortDate, utcDay } from "@/features/subscription/lib/subscriptionSummary";
 import { formatPrice } from "@minty/shared/money";
 
@@ -40,12 +41,17 @@ export const NO_REQUESTS = "No requests waiting";
 export const NO_REQUESTS_BODY =
   "When someone asks you to take over billing for their entity, it’ll appear here for you to accept or decline.";
 export const CONFIRM_TRANSFER = "Confirm Subscription Transfer";
-export const TRANSFER_CHARGE_NOTE =
-  "Subscription will be charged to your selected billing account from the date that transfer is completed.";
+// One card per subscriber (`MULTI_BILLING_ACCOUNTS` off, 2026-12-12): 07-D speaks of the card,
+// never of an account to choose.
+export const TRANSFER_CHARGE_NOTE = MULTI_BILLING_ACCOUNTS
+  ? "Subscription will be charged to your selected billing account from the date that transfer is completed."
+  : "Subscription will be charged to your card from the date that transfer is completed.";
 /** 07-D's column over the account the company will be billed to (was "Payment method"). */
-export const BILLING_ACCOUNT_LABEL = "Billing account";
+export const BILLING_ACCOUNT_LABEL = MULTI_BILLING_ACCOUNTS ? "Billing account" : "Payment method";
 /** 07-D's card cell before an account is chosen - a card only ever comes with one. */
-export const NO_BILLING_ACCOUNT_YET = "No billing account yet";
+export const NO_BILLING_ACCOUNT_YET = MULTI_BILLING_ACCOUNTS
+  ? "No billing account yet"
+  : "No card yet";
 /**
  * 07-D when the person has no billing account that can pay. Not a refusal: a company may be
  * offered to any admin, and the account is only needed at the moment of accepting, which is
@@ -55,12 +61,13 @@ export const NO_BILLING_ACCOUNT_YET = "No billing account yet";
 export const UNCONFIRMED_NOTE =
   "Nobody has confirmed billing for this entity yet, so nothing is charged. You'll confirm its billing when you activate its subscription.";
 
-export const NEEDS_ACCOUNT =
-  "Choose or open a billing account to take this over. Nothing is charged until you confirm.";
+export const NEEDS_ACCOUNT = MULTI_BILLING_ACCOUNTS
+  ? "Choose or open a billing account to take this over. Nothing is charged until you confirm."
+  : "Add a card to take this over. Nothing is charged until you confirm.";
 /** 07-E: the panel's title and the line under it. */
 export const TRANSFER_ACCOUNTS_LEAD = "Choose the billing account that pays for this entity.";
 /** 07-D's link beside the card when there is no account to bill yet. */
-export const ADD_BILLING_ACCOUNT = "Add a billing account";
+export const ADD_BILLING_ACCOUNT = MULTI_BILLING_ACCOUNTS ? "Add a billing account" : "Add card";
 
 /**
  * Minor units as a price → "HKD 88", "HKD 88.50" (`formatPrice`: the ISO code, a non-breaking space, a

@@ -351,17 +351,16 @@ function SummaryPanel({
                 <p className="text-xl font-bold text-text-primary" data-payment-method>
                   {view.paymentMethod.label}
                 </p>
-                {/* "Change" moves the company to another of the payer's accounts - none while
-                    a payer has one (`MULTI_BILLING_ACCOUNTS` off). */}
-                {MULTI_BILLING_ACCOUNTS && (
-                  <button
-                    type="button"
-                    onClick={onChangePaymentMethod}
-                    className="text-[15px] text-quiet hover:underline"
-                  >
-                    Change
-                  </button>
-                )}
+                {/* "Change" moves the company to another of the payer's accounts; one card per
+                    subscriber (`MULTI_BILLING_ACCOUNTS` off) it is "Change card", the one card
+                    every entity is charged to (ClickUp z941ac58vx). */}
+                <button
+                  type="button"
+                  onClick={onChangePaymentMethod}
+                  className="text-[15px] text-quiet hover:underline"
+                >
+                  {MULTI_BILLING_ACCOUNTS ? "Change" : "Change card"}
+                </button>
               </div>
             )}
           </div>

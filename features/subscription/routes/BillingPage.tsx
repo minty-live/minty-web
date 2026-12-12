@@ -20,6 +20,7 @@ function Content() {
       accountId={q.get("account")}
       entity={q.get("entity")}
       addedId={q.get("added")}
+      changed={q.get("changed")}
       fixture={q.get("fixture")}
     />
   );

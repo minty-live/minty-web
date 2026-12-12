@@ -104,6 +104,7 @@ import { shortCardName } from "@/features/subscription/lib/billing";
 import {
   ACCOUNTS_LOAD_FAILED,
   MOVE_FAILED,
+  MULTI_BILLING_ACCOUNTS,
   accountChangeChoice,
   movedNotice,
   nominateLead,
@@ -1138,11 +1139,16 @@ export function useSubscriptionsList({
     setOpenEntityId(entityId);
   }, [shownResult]);
   // The panel's Change beside the company's card: which account it is billed on, as a move.
+  // One card per subscriber: "Change card" - the card screen, then back to this row.
   const changePaymentMethod = useCallback(
     (entity: PortalEntity) => {
+      if (!MULTI_BILLING_ACCOUNTS) {
+        router.push(BILLING.change({ entity: entity.entity_id }));
+        return;
+      }
       if (!changeBusy) void openAccounts(entity, null);
     },
-    [changeBusy, openAccounts],
+    [changeBusy, openAccounts, router],
   );
   const subscribe = useCallback(
     (entity: PortalEntity, code: ModuleCode) =>

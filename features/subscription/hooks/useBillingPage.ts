@@ -128,6 +128,9 @@ export type UseBillingPageArgs = {
   entity?: string | null;
   /** `?added=<pm>` - the card the add-card screen just saved. */
   addedId?: string | null;
+  /** One card per subscriber: what the change of card just did (`BILLING.changed`), said once
+   * by the screen. */
+  changed?: string | null;
   fixture?: string | null;
 };
 

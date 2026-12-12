@@ -447,6 +447,9 @@ export type ConfirmedCard = PayerPaymentMethods & {
     billing_company: string | null;
     default_id: string;
   };
+  /** One card per subscriber: a past-due account's unpaid invoice, charged to the new card at
+   * once (`dunning.retry_now`'s answer); null when nothing was owed. */
+  retry?: { status: string; invoice?: string | null; reason?: string | null } | null;
 };
 
 /** The API's own refusal of a card confirmed with no billing account to go on. */
@@ -556,6 +559,9 @@ export type BillingAccount = {
    * shares, else the payer's. `billing_email` stays raw for 08-C's form.
    */
   bill_to_email: string | null;
+  /** "Bill to" (2026-12-12): the charged card's cardholder, else the payer - never the account's
+   * own label. Absent from an API older than it. */
+  bill_to_name?: string;
   /** The card the account CHARGES. */
   default_id: string;
   /** That card, or null when Stripe no longer holds it - an account that cannot pay. */

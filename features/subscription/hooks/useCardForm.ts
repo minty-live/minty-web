@@ -49,12 +49,13 @@ import {
   type SetupIntentHandle,
 } from "@/features/subscription/api/payerPortal";
 import {
+  MULTI_BILLING_ACCOUNTS,
   findAccount,
   validateIdentity,
   type IdentityErrors,
   type IdentityFields,
 } from "@/features/subscription/lib/billingAccounts";
-import { BILLING } from "@/features/subscription/lib/paths";
+import { BILLING, moduleRoutes } from "@/features/subscription/lib/paths";
 
 export const SETUP_FAILED = "The card form didn’t open. Mind trying again?";
 export const CARD_NOT_FOUND = "That card isn’t on your billing account.";
@@ -147,6 +148,8 @@ export type UseAddCardResult = SetupIntentState & {
   account: BillingAccountChoice | null;
   /** That account's address country (ISO alpha-2), where the new card's address starts. */
   country: string | null;
+  /** One card per subscriber: the account already charges a card, so this CHANGES it. */
+  replacing: boolean;
   /** Step 3: what the form calls once Stripe has the card. */
   saved: (methods: PayerPaymentMethods, paymentMethodId: string | null) => void;
   cancel: () => void;
@@ -157,49 +160,85 @@ export type UseAddCardResult = SetupIntentState & {
  * 2026-10-01: "must be only attached to the billing account"). Reached without one - an old link,
  * a hand-typed URL - it opens no SetupIntent and goes to the billing page, where a card is added
  * from an account's own page or opens a new account in the sheet.
+ *
+ * ONE CARD PER SUBSCRIBER (owner, 2026-12-12; `MULTI_BILLING_ACCOUNTS` off): this is "Change
+ * card" / "Add card". The card REPLACES the account's card (the server detaches the old one, and
+ * charges a past-due account's unpaid invoice to the new one), the account is the payer's one
+ * account when the link names none (`BILLING.change`), and saving goes back to the company's row
+ * in Manage Subscriptions when it came from one (`entity`), else to the billing page, saying
+ * `?changed=` what the change did.
  */
 export function useAddCard({
   fixture,
-  accountId = null,
-}: { fixture?: string | null; accountId?: string | null } = {}): UseAddCardResult {
+  accountId: named = null,
+  entity = null,
+}: {
+  fixture?: string | null;
+  accountId?: string | null;
+  /** "Change card" from this company's row: saving goes back to it. */
+  entity?: string | null;
+} = {}): UseAddCardResult {
   const router = useRouter();
+  const isFixture = process.env.NODE_ENV !== "production" && Boolean(fixture);
+  // One card per subscriber: the payer's one account when the link names none; undefined while
+  // it is read, null when they have none.
+  const [found, setFound] = useState<{
+    id: string | null;
+    country: string | null;
+    hasCard: boolean;
+  }>();
+  const resolving = !MULTI_BILLING_ACCOUNTS && !named;
+  const accountId = named ?? (resolving ? (found?.id ?? null) : null);
   const opened = useSetupIntent({ fixture, enabled: Boolean(accountId) });
   const account = useMemo(() => (accountId ? { billingGroupId: accountId } : null), [accountId]);
-  // The account's own address country, where the new card's address starts; undefined while it
-  // is read. Read alongside the SetupIntent, not after it, so it costs no wait.
-  const [country, setCountry] = useState<string | null | undefined>(
-    accountId && !(process.env.NODE_ENV !== "production" && fixture) ? undefined : null,
-  );
   useEffect(() => {
-    if (!accountId || (process.env.NODE_ENV !== "production" && fixture)) return;
+    if ((!named && !resolving) || isFixture) return;
     let live = true;
     fetchBillingAccounts().then(
       (answer) => {
-        if (live) setCountry(findAccount(answer, accountId)?.address?.country ?? null);
+        if (!live) return;
+        const one = named ? findAccount(answer, named) : (answer.accounts[0] ?? null);
+        setFound({
+          id: one?.id ?? null,
+          country: one?.address?.country ?? null,
+          hasCard: Boolean(one?.card),
+        });
       },
       (err) => {
         // Only a starting value: the form still opens, on Stripe's own guess.
         console.warn("Billing accounts unreadable; the card address starts on Stripe's guess", err);
-        if (live) setCountry(null);
+        if (live) setFound({ id: named, country: null, hasCard: Boolean(named) });
       },
     );
     return () => {
       live = false;
     };
-  }, [accountId, fixture]);
+  }, [named, resolving, isFixture]);
+  // The account's own address country, where the new card's address starts; undefined while it
+  // is read. Read alongside the SetupIntent, not after it, so it costs no wait.
+  const country = !accountId && !resolving ? null : isFixture ? null : found?.country;
 
+  const home = entity ? moduleRoutes(entity).manage : "";
   useEffect(() => {
-    if (!accountId) router.replace(BILLING.account({}));
-  }, [accountId, router]);
+    if (resolving ? found !== undefined && !found.id : !accountId)
+      router.replace(home || BILLING.account({}));
+  }, [resolving, found, accountId, router, home]);
 
   const saved = useCallback(
     (methods: PayerPaymentMethods, paymentMethodId: string | null) => {
+      if (!MULTI_BILLING_ACCOUNTS) {
+        // What the change did: "paid" / "failed" when the account was past due and the new card
+        // was charged at once (the server's `retry`), else simply "card".
+        const changed = (methods as ConfirmedCard).retry?.status ?? "card";
+        router.push(home || BILLING.changed(accountId, changed));
+        return;
+      }
       // The id Stripe confirmed, else the newest card the server now holds - the billing page
       // needs one to name in 08-N / 08-S, and "the card that wasn't there before" is it.
       const id = paymentMethodId ?? methods.methods.at(-1)?.id ?? "";
       router.push(id ? BILLING.added(id, accountId) : BILLING.account({ id: accountId }));
     },
-    [router, accountId],
+    [router, accountId, home],
   );
 
   return {
@@ -208,8 +247,12 @@ export function useAddCard({
     status: opened.status === "ready" && country === undefined ? "loading" : opened.status,
     country: country ?? null,
     account,
+    replacing: !MULTI_BILLING_ACCOUNTS && Boolean(found?.hasCard ?? named),
     saved,
-    cancel: useCallback(() => router.push(BILLING.account({ id: accountId })), [router, accountId]),
+    cancel: useCallback(
+      () => router.push(home || BILLING.account({ id: accountId })),
+      [router, accountId, home],
+    ),
   };
 }
 

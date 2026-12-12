@@ -2,8 +2,10 @@
 // `MULTI_BILLING_ACCOUNTS` off. The multi-account screens stay pinned by the other files, which
 // turn it on. Here: a payer sees their oldest account only, is never offered another, never
 // picks when there is one answer, and is offered a card for the one account when it cannot pay.
+// AND ONE CARD (owner, 2026-12-12): 08-B shows the one card with "Change card", "Bill to" is the
+// cardholder, a change of plan says what it is "Charged to", and 07-D speaks of the card.
 
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -21,6 +23,15 @@ import {
   renewableAccount,
 } from "@/features/subscription/lib/billingAccounts";
 import { oneAccountOnly } from "@/features/subscription/lib/billingAccountRule";
+import { OneCardPanel } from "@/features/subscription/components/BillingPanels";
+import { cardRows } from "@/features/subscription/lib/billing";
+import { accountBilling, accountWallet } from "@/features/subscription/lib/billingAccounts";
+import { BILLING } from "@/features/subscription/lib/paths";
+import {
+  ADD_BILLING_ACCOUNT,
+  BILLING_ACCOUNT_LABEL,
+  TRANSFER_CHARGE_NOTE,
+} from "@/features/subscription/lib/transfer";
 
 vi.mock("@/features/subscription/components/CardCaptureForm", () => ({
   CardCaptureForm: () => <div data-testid="card-form" />,
@@ -72,7 +83,8 @@ describe("one billing account per payer", () => {
     );
   });
 
-  it("asked which account pays, with one that can: confirmed for the payer, never drawn", async () => {
+  it("asked which account pays, with one that can: the card it is charged to, read only", async () => {
+    const user = userEvent.setup();
     const onConfirm = vi.fn();
     const { targets, picked } = nominationChoice(ONE, NEXORA);
     render(
@@ -81,38 +93,62 @@ describe("one billing account per payer", () => {
         currentId={picked}
         targets={targets}
         onConfirm={onConfirm}
+        onCardAdded={vi.fn()}
         onOpened={vi.fn()}
         onClose={vi.fn()}
       />,
     );
 
-    await waitFor(() => expect(onConfirm).toHaveBeenCalledTimes(1));
+    const sheet = screen.getByRole("dialog", { name: "Payment method" });
+    expect(within(sheet).getByText("Charged to")).toBeInTheDocument();
+    expect(sheet.querySelector("[data-charged-to]")).toHaveTextContent("Visa ending in 4121");
+    // No account to choose, and none to open.
+    expect(within(sheet).queryByRole("radio")).toBeNull();
+    expect(within(sheet).queryByRole("button", { name: "New billing account" })).toBeNull();
+    expect(within(sheet).getByRole("button", { name: "Change card" })).toBeInTheDocument();
+    await user.click(within(sheet).getByRole("button", { name: "Confirm" }));
     expect(onConfirm).toHaveBeenCalledWith(OLDEST.id);
-    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  it("a refusal of that confirm draws the sheet, with the refusal and no new account", async () => {
+  it("Change card there opens the card form for the one account", async () => {
+    const user = userEvent.setup();
     const { targets, picked } = nominationChoice(ONE, NEXORA);
-    const props = {
-      data: ONE,
-      currentId: picked,
-      targets,
-      onConfirm: vi.fn(),
-      onOpened: vi.fn(),
-      onClose: vi.fn(),
-    };
-    const { rerender } = render(<AccountPickerDialog {...props} />);
-    expect(screen.queryByRole("dialog")).toBeNull();
+    render(
+      <AccountPickerDialog
+        data={ONE}
+        currentId={picked}
+        targets={targets}
+        onConfirm={vi.fn()}
+        onCardAdded={vi.fn()}
+        onOpened={vi.fn()}
+        onClose={vi.fn()}
+      />,
+    );
 
-    rerender(<AccountPickerDialog {...props} error="That didn't go through." />);
+    await user.click(screen.getByRole("button", { name: "Change card" }));
+    expect(screen.getByRole("dialog", { name: "Change card" })).toBeInTheDocument();
+  });
 
-    const sheet = screen.getByRole("dialog", { name: "Billing Accounts" });
+  it("a refusal of that confirm is said on the sheet, with no new account", () => {
+    const { targets, picked } = nominationChoice(ONE, NEXORA);
+    render(
+      <AccountPickerDialog
+        data={ONE}
+        currentId={picked}
+        targets={targets}
+        error="That didn't go through."
+        onConfirm={vi.fn()}
+        onOpened={vi.fn()}
+        onClose={vi.fn()}
+      />,
+    );
+
+    const sheet = screen.getByRole("dialog", { name: "Payment method" });
     expect(within(sheet).getByRole("alert")).toHaveTextContent("That didn't go through.");
     expect(within(sheet).queryByRole("button", { name: "New billing account" })).toBeNull();
-    expect(props.onConfirm).toHaveBeenCalledTimes(1);
   });
 
-  it("the one account with no card: drawn, its row shut, and a card offered for it", async () => {
+  it("the one account with no card: Confirm shut, and Add card offered", async () => {
     const user = userEvent.setup();
     const onConfirm = vi.fn();
     const { targets, picked } = nominationChoice(ONE_NO_CARD, NEXORA, { needCard: true });
@@ -129,13 +165,10 @@ describe("one billing account per payer", () => {
       />,
     );
 
-    const sheet = screen.getByRole("dialog", { name: "Billing Accounts" });
-    expect(within(sheet).getByRole("radio", { name: /Company A Limited/ })).toBeDisabled();
-    expect(within(sheet).queryByRole("button", { name: "New billing account" })).toBeNull();
-    await user.click(
-      within(sheet).getByRole("button", { name: "Add a card to Company A Limited" }),
-    );
-    expect(sheet).toHaveAccessibleName("Add a card to Company A Limited");
+    const sheet = screen.getByRole("dialog", { name: "Payment method" });
+    expect(within(sheet).getByRole("button", { name: "Confirm" })).toBeDisabled();
+    await user.click(within(sheet).getByRole("button", { name: "Add card" }));
+    expect(screen.getByRole("dialog", { name: "Add card" })).toBeInTheDocument();
     expect(onConfirm).not.toHaveBeenCalled();
   });
 
@@ -206,5 +239,59 @@ describe("one billing account per payer", () => {
 
     rerender(<TransferAccountPicker {...props} targets={[]} />);
     expect(screen.getByRole("button", { name: "New billing account" })).toBeInTheDocument();
+  });
+
+  it("08-B: ONE card, no list, no badges, one button - Change card", async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    const rows = cardRows(accountWallet(OLDEST));
+    render(
+      <OneCardPanel
+        row={rows.find((r) => r.card.id === OLDEST.default_id) ?? null}
+        busy={false}
+        actionError={null}
+        onChange={onChange}
+      />,
+    );
+
+    const panel = screen.getByRole("region", { name: "Payment method" });
+    expect(panel).toHaveTextContent("Visa ending in 4121");
+    expect(within(panel).queryByRole("listitem")).toBeNull();
+    expect(panel).not.toHaveTextContent("Default");
+    expect(panel).not.toHaveTextContent("Saved");
+    expect(within(panel).queryByRole("button", { name: /Add payment method/ })).toBeNull();
+    expect(within(panel).getAllByRole("button")).toHaveLength(1);
+    await user.click(within(panel).getByRole("button", { name: "Change card" }));
+    expect(onChange).toHaveBeenCalledTimes(1);
+  });
+
+  it("08-B with no card: Add card", () => {
+    render(<OneCardPanel row={null} busy={false} actionError={null} onChange={vi.fn()} />);
+
+    expect(screen.getByRole("button", { name: "Add card" })).toBeInTheDocument();
+  });
+
+  it("Bill to is the name on the card, never the account's label", () => {
+    const account = { ...OLDEST, name: "Success", bill_to_name: "Jane Cardholder" };
+
+    expect(accountBilling(ONE, account).billTo).toBe("Jane Cardholder");
+    // An API from before the field: the account's name, as before.
+    expect(accountBilling(ONE, { ...OLDEST, bill_to_name: undefined }).billTo).toBe(OLDEST.name);
+  });
+
+  it("Change card goes to the card screen, and back to the row it came from", () => {
+    expect(BILLING.change()).toBe("/subscription/billing/add");
+    expect(BILLING.change({ entity: "e-1" })).toBe("/subscription/billing/add?entity=e-1");
+    expect(BILLING.changed("acc-1", "paid")).toBe(
+      "/subscription/billing?account=acc-1&changed=paid",
+    );
+  });
+
+  it("07-D speaks of the card, not of an account", () => {
+    expect(BILLING_ACCOUNT_LABEL).toBe("Payment method");
+    expect(ADD_BILLING_ACCOUNT).toBe("Add card");
+    expect(TRANSFER_CHARGE_NOTE).toBe(
+      "Subscription will be charged to your card from the date that transfer is completed.",
+    );
   });
 });

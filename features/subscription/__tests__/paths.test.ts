@@ -50,7 +50,15 @@ describe("subscription paths", () => {
     expect(BILLING.added("pm_1", "acc-1")).toBe("/subscription/billing?account=acc-1&added=pm_1");
     expect(BILLING.details("acc/1")).toBe("/subscription/billing/details?account=acc%2F1");
     // A new account is onboarding's sheet over 08-A / 08-B, not a page of its own.
-    expect(Object.keys(BILLING)).toEqual(["account", "add", "edit", "added", "details"]);
+    expect(Object.keys(BILLING)).toEqual([
+      "account",
+      "add",
+      "edit",
+      "added",
+      "change",
+      "changed",
+      "details",
+    ]);
   });
 
   it("addresses the module settings page by the company's short id and name, escaped", () => {

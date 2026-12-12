@@ -331,11 +331,21 @@ test.describe("billing", () => {
     await expect(next).not.toContainText("(estimated)");
     await expect(next).not.toContainText("28 Sep 2026");
 
-    const rows = body(page).getByRole("region", { name: "Payment Methods" }).locator("li");
-    await expect(rows).toHaveCount(2);
-    await expect(rows.first()).toContainText("Visa ending in 4121");
-    await expect(rows.first()).toHaveAttribute("data-chip", "default");
-    await expect(rows.first()).toContainText("Sep 2026");
+    if (MULTI_BILLING_ACCOUNTS) {
+      const rows = body(page).getByRole("region", { name: "Payment Methods" }).locator("li");
+      await expect(rows).toHaveCount(2);
+      await expect(rows.first()).toContainText("Visa ending in 4121");
+      await expect(rows.first()).toHaveAttribute("data-chip", "default");
+      await expect(rows.first()).toContainText("Sep 2026");
+    } else {
+      // One card per subscriber (owner, 2026-12-12): the card it charges, and one button.
+      const card = body(page).getByRole("region", { name: "Payment method" });
+      await expect(card).toContainText("Visa ending in 4121");
+      await expect(card).toContainText("Sep 2026");
+      await expect(card).not.toContainText("Mastercard");
+      await expect(card).not.toContainText("Default");
+      await expect(card.getByRole("button")).toHaveText(["Change card"]);
+    }
 
     const invoices = body(page).getByRole("region", { name: "Invoice History" });
     await expect(invoices).toContainText("Amount (HKD)");
@@ -367,8 +377,12 @@ test.describe("billing", () => {
       route.fulfill(json(invoicePage([FAILED_INVOICES[0], ...INVOICES]))),
     );
     await handoff(page, creds(), "/subscription/billing", { entity_id: "" });
-    const cards = body(page).getByRole("region", { name: "Payment Methods" });
-    await expect(cards.locator("li")).toHaveCount(2);
+    const cards = body(page).getByRole("region", {
+      name: MULTI_BILLING_ACCOUNTS ? "Payment Methods" : "Payment method",
+    });
+    // One card per subscriber: the one card, its own box (no list).
+    const cardBoxes = MULTI_BILLING_ACCOUNTS ? cards.locator("li") : cards.locator("[data-card]");
+    await expect(cardBoxes).toHaveCount(MULTI_BILLING_ACCOUNTS ? 2 : 1);
     const invoices = body(page).getByRole("region", { name: "Invoice History" });
     await expect(invoices).toContainText("#11241234113");
 
@@ -382,7 +396,7 @@ test.describe("billing", () => {
         Array.from(el.querySelectorAll("*")).every((c) => c.scrollWidth <= c.clientWidth + 1),
       ),
     ).toBe(true);
-    for (const row of await cards.locator("li").all()) {
+    for (const row of await cardBoxes.all()) {
       const box = (await row.boundingBox())!;
       expect(box.x + box.width).toBeLessThanOrEqual(360);
     }
@@ -401,9 +415,16 @@ test.describe("billing", () => {
     }
     await expect(failed).toContainText("Paid date");
     // The phone shows what the desktop shows: the expiry and the chip, not only the name.
-    await expect(cards.locator("li").first()).toContainText("Sep 2026");
-    await expect(cards.locator("li").first().locator("[data-chip-label]")).toBeVisible();
-    await expect(cards.locator("li").nth(1).locator("[data-chip-label]")).toBeVisible();
+    await expect(cardBoxes.first()).toContainText("Sep 2026");
+    if (MULTI_BILLING_ACCOUNTS) {
+      await expect(cards.locator("li").first().locator("[data-chip-label]")).toBeVisible();
+      await expect(cards.locator("li").nth(1).locator("[data-chip-label]")).toBeVisible();
+    } else {
+      const change = cards.getByRole("button", { name: "Change card" });
+      expect(
+        (await change.boundingBox())!.x + (await change.boundingBox())!.width,
+      ).toBeLessThanOrEqual(360);
+    }
   });
 
   test("08-B keeps the date and amount beside Bill to, however long the billing email", async ({
@@ -552,13 +573,22 @@ test.describe("billing", () => {
     await handoff(page, creds(), "/subscription/billing", { entity_id: "" });
 
     // The card the account charges is the one to fix while its payment fails: red (action-danger).
-    const cards = body(page).getByRole("region", { name: "Payment Methods" });
-    const charged = cards.getByRole("button", { name: "Update card · Visa ending in 4121" });
-    await expect(charged).toHaveAttribute("data-attention", "true");
-    await expect(charged).toHaveCSS("border-top-color", "rgb(220, 90, 90)");
-    await expect(
-      cards.getByRole("button", { name: "Update card · Mastercard ending in 4651" }),
-    ).not.toHaveAttribute("data-attention");
+    if (MULTI_BILLING_ACCOUNTS) {
+      const cards = body(page).getByRole("region", { name: "Payment Methods" });
+      const charged = cards.getByRole("button", { name: "Update card · Visa ending in 4121" });
+      await expect(charged).toHaveAttribute("data-attention", "true");
+      await expect(charged).toHaveCSS("border-top-color", "rgb(220, 90, 90)");
+      await expect(
+        cards.getByRole("button", { name: "Update card · Mastercard ending in 4651" }),
+      ).not.toHaveAttribute("data-attention");
+    } else {
+      // One card per subscriber: its one button, Change card, is red.
+      const change = body(page)
+        .getByRole("region", { name: "Payment method" })
+        .getByRole("button", { name: "Change card" });
+      await expect(change).toHaveAttribute("data-attention", "true");
+      await expect(change).toHaveCSS("border-top-color", "rgb(220, 90, 90)");
+    }
 
     // The declined invoice: the whole row red, "Failed <day>" under Paid date, Retry payment.
     const invoices = body(page).getByRole("region", { name: "Invoice History" });
@@ -582,6 +612,7 @@ test.describe("billing", () => {
   test("08-W: another card becomes the one the account charges, and the chips swap", async ({
     page,
   }) => {
+    test.skip(!MULTI_BILLING_ACCOUNTS, "several cards per billing account - off since 2026-12-12");
     const { posts } = await stubBilling(page, WALLET_TWO);
     await handoff(page, creds(), "/subscription/billing", { entity_id: "" });
     const panel = body(page).getByRole("region", { name: "Payment Methods" });
@@ -601,6 +632,7 @@ test.describe("billing", () => {
   });
 
   test("08-R: the card the account charges cannot go; another one can", async ({ page }) => {
+    test.skip(!MULTI_BILLING_ACCOUNTS, "several cards per billing account - off since 2026-12-12");
     const { posts } = await stubBilling(page, WALLET_TWO);
     await handoff(page, creds(), "/subscription/billing", { entity_id: "" });
     const panel = body(page).getByRole("region", { name: "Payment Methods" });
@@ -632,13 +664,17 @@ test.describe("billing", () => {
     await handoff(page, creds(), "/subscription/billing", { entity_id: "" });
 
     await expect(body(page).getByText("No card saved")).toBeVisible();
-    await body(page).getByRole("button", { name: "Add a payment method" }).click();
+    await body(page)
+      .getByRole("button", { name: MULTI_BILLING_ACCOUNTS ? "Add a payment method" : "Add card" })
+      .click();
     await page.waitForURL(
       (u) =>
         u.pathname === "/subscription/billing/add" &&
         u.searchParams.get("account") === "acc-company-a",
     );
-    await expect(body(page).getByRole("heading", { level: 1 })).toHaveText("Add Card Details");
+    await expect(body(page).getByRole("heading", { level: 1 })).toHaveText(
+      MULTI_BILLING_ACCOUNTS ? "Add Card Details" : "Add card",
+    );
     await expect(body(page).getByText(/never stored by Minty/)).toBeVisible();
   });
 
@@ -648,13 +684,21 @@ test.describe("billing", () => {
 
     const alert = body(page).getByRole("alert");
     await expect(alert).toContainText("Your card expired on Aug 2026.");
-    const rows = body(page).getByRole("region", { name: "Payment Methods" }).locator("li");
-    await expect(rows.first()).toHaveAttribute("data-chip", "expired");
+    if (MULTI_BILLING_ACCOUNTS) {
+      const rows = body(page).getByRole("region", { name: "Payment Methods" }).locator("li");
+      await expect(rows.first()).toHaveAttribute("data-chip", "expired");
+    } else {
+      const change = body(page)
+        .getByRole("region", { name: "Payment method" })
+        .getByRole("button", { name: "Change card" });
+      await expect(change).toHaveAttribute("data-attention", "true");
+    }
   });
 
   test("08-N → 08-S: the card that just arrived, and making it the one the account charges", async ({
     page,
   }) => {
+    test.skip(!MULTI_BILLING_ACCOUNTS, "several cards per billing account - off since 2026-12-12");
     const { posts } = await stubBilling(page, WALLET_ADDED);
     await handoff(
       page,
