@@ -2,11 +2,9 @@
 // title, the company, the sentences with their bold and coloured runs, Minty's mood, the
 // confirming button in its tone; Go back, Escape and the backdrop go back, nothing while busy.
 
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-
-import { draftKey } from "@minty/shared/drafts";
 
 import { SUMMARY_FIXTURES } from "@/features/subscription/__fixtures__/modulePage";
 import { ChangeDialog } from "@/features/subscription/components/ChangeDialog";
@@ -199,84 +197,37 @@ describe("ChangeDialog", () => {
   });
 });
 
-// Auto-saved drafts (the owner's decisions doc L1; @minty/shared/drafts): the cancellation reason is
-// kept in this browser 2 s after the last keystroke, per person and company, put back at once when
-// the dialog opens again - no notice (the user, 2026-11-24) - and removed once the cancellation
-// goes through.
-describe("ChangeDialog - the reason's auto-saved draft", () => {
-  const SCOPE = { userId: "u1", entityId: "e9" };
-  const KEY = draftKey(SCOPE, "subscription.cancel", "e9");
-  const wait2s = () =>
-    act(async () => {
-      vi.advanceTimersByTime(2100);
-    });
-  const mount = (onConfirm: (reason?: string) => void | Promise<boolean | void> = vi.fn()) =>
-    render(
-      <ChangeDialog
-        modal={buildChangeModal(SUMMARY_FIXTURES.M44, ["PETTY_CASH"])!}
-        entityName="Nexora Health Limited"
-        busy={false}
-        askReason
-        onConfirm={onConfirm}
-        onBack={vi.fn()}
-        draft={{ scope: SCOPE, record: "e9" }}
-      />,
-    );
+// The reason is not kept (the owner, 2026-12-12): no browser draft, so it is typed fresh each time
+// the dialog opens.
+describe("ChangeDialog - the reason is not kept", () => {
   beforeEach(() => vi.useFakeTimers({ shouldAdvanceTime: true }));
   afterEach(() => vi.useRealTimers());
 
-  it("kept 2 s after typing; opened again the words are back at once, with no notice", async () => {
+  it("nothing is stored after typing, and opened again the box is empty", async () => {
+    const mount = () =>
+      render(
+        <ChangeDialog
+          modal={buildChangeModal(SUMMARY_FIXTURES.M44, ["PETTY_CASH"])!}
+          entityName="Nexora Health Limited"
+          busy={false}
+          askReason
+          onConfirm={vi.fn()}
+          onBack={vi.fn()}
+        />,
+      );
     const first = mount();
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     await user.type(screen.getByRole("textbox"), "Too expensive");
-    expect(localStorage.getItem(KEY)).toBeNull();
-    await wait2s();
-    expect(JSON.parse(localStorage.getItem(KEY) ?? "null").value).toEqual({
-      reason: "Too expensive",
+    await act(async () => {
+      vi.advanceTimersByTime(2100);
     });
     first.unmount();
+    expect(localStorage.length).toBe(0);
 
     mount();
     const dialog = within(screen.getByRole("dialog"));
-    await waitFor(() => expect(dialog.getByRole("textbox")).toHaveValue("Too expensive"));
-    expect(dialog.queryByText(/unsaved changes/)).toBeNull();
+    expect(dialog.getByRole("textbox")).toHaveValue("");
     expect(dialog.queryByRole("button", { name: "Restore" })).toBeNull();
     expect(dialog.queryByRole("button", { name: "Discard" })).toBeNull();
-  });
-
-  it("removed when the cancellation goes through, kept when it does not", async () => {
-    let done = false;
-    const onConfirm = vi.fn(async () => done);
-    mount(onConfirm);
-    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-    await user.type(screen.getByRole("textbox"), "Too expensive");
-    await wait2s();
-    const confirm = screen.getByRole("button", { name: "Confirm Change" });
-    await user.click(confirm);
-    await wait2s();
-    expect(localStorage.getItem(KEY)).not.toBeNull(); // refused: kept
-    done = true;
-    await user.click(confirm);
-    await wait2s();
-    expect(onConfirm).toHaveBeenCalledTimes(2);
-    expect(localStorage.getItem(KEY)).toBeNull();
-  });
-
-  it("nothing is kept without a person to keep it for", async () => {
-    render(
-      <ChangeDialog
-        modal={buildChangeModal(SUMMARY_FIXTURES.M44, ["PETTY_CASH"])!}
-        entityName="Nexora Health Limited"
-        busy={false}
-        askReason
-        onConfirm={vi.fn()}
-        onBack={vi.fn()}
-        draft={{ scope: null, record: "e9" }}
-      />,
-    );
-    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-    await user.type(screen.getByRole("textbox"), "Too expensive");
-    await wait2s();
-    expect(localStorage.length).toBe(0);
   });
 });

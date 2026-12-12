@@ -3,6 +3,7 @@ import { Inter, Plus_Jakarta_Sans } from "next/font/google";
 import type { ReactNode } from "react";
 
 import { ContactLauncher } from "@/components/ui/ContactLauncher";
+import { RetiredDrafts } from "@/components/ui/RetiredDrafts";
 import { SidebarProvider } from "@/components/ui/Sidebar";
 import { TermsGate } from "@/components/ui/TermsGate";
 import { ToastProvider } from "@/components/ui/Toast";
@@ -69,6 +70,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           </SidebarProvider>
         </ToastProvider>
         <SessionExpiredHost />
+        <RetiredDrafts />
       </body>
     </html>
   );

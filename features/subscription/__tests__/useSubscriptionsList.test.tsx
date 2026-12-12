@@ -490,7 +490,7 @@ describe("useSubscriptionsList", () => {
     await act(async () => {
       done = await result.current.applyChangePrompt("Too expensive");
     });
-    // true: the dialog removes the reason's draft (ChangeDialog)
+    // true: the change went through
     expect(done).toBe(true);
     expect(result.current.result?.result.layout).toBe("page");
     expect(result.current.openEntityId).toBeNull();
@@ -1117,7 +1117,7 @@ describe("useSubscriptionsList", () => {
     await act(async () => {
       done = await result.current.applyChangePrompt();
     });
-    // false: the dialog keeps the reason's draft (ChangeDialog)
+    // false: the change did not go through
     expect(done).toBe(false);
     expect(posts.map((p) => p.action)).toEqual(["cancel"]);
     expect(result.current.result).toBeNull();

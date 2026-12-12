@@ -16,16 +16,12 @@
  * Confirm with nothing typed (spaces count as nothing) is refused with the sentence under the
  * box and focus moved to it, and typing clears it at once. Enter is a new line.
  *
- * The reason is kept as a browser draft (`subscription.cancel`, record the company's subscription -
- * the company's id; `@minty/shared/drafts`, the owner's decisions doc L1): 2 s after the last
- * keystroke, put back at once when the dialog opens again (no notice - the user, 2026-11-24), and
- * removed once the cancellation goes through (`onConfirm` resolving true).
+ * The reason is not kept: it is typed fresh each time the dialog opens (the owner, 2026-12-12; no
+ * browser draft - `components/ui/RetiredDrafts.tsx` removes the `subscription.cancel` drafts kept
+ * before).
  */
 
 import { useId, useRef, useState } from "react";
-
-import { useAutoSaveDraft, type DraftScope } from "@minty/shared/drafts";
-import { DraftRestore } from "@minty/shared/ui";
 
 import type { ChangeModal } from "@/features/subscription/lib/changeModal";
 import type { ResultPart } from "@/features/subscription/lib/changeResult";
@@ -59,7 +55,6 @@ export function ChangeDialog({
   askReason = false,
   onConfirm,
   onBack,
-  draft,
 }: {
   modal: ChangeModal;
   entityName: string;
@@ -68,14 +63,9 @@ export function ChangeDialog({
   hideBack?: boolean;
   /** A paid cancellation: ask why they are leaving - required. */
   askReason?: boolean;
-  /**
-   * The reason typed (only when `askReason`, never blank), else undefined. Resolving `true` says
-   * the change went through, and the reason's draft is removed.
-   */
-  onConfirm: (reason?: string) => void | Promise<boolean | void>;
+  /** The reason typed (only when `askReason`, never blank), else undefined. */
+  onConfirm: (reason?: string) => void | Promise<unknown>;
   onBack: () => void;
-  /** Whose draft of the reason, and for which subscription (`askReason` only). */
-  draft?: { scope: DraftScope | null; record: string };
 }) {
   const { title } = modal;
   const bundle = title.module?.tone === "bundle";
@@ -90,18 +80,6 @@ export function ChangeDialog({
   const showError = refused && empty;
   const showCount = reason.length >= REASON_COUNT_FROM;
   const describedBy = [showError && errorId, showCount && countId].filter(Boolean).join(" ");
-  const kept = useAutoSaveDraft<{ reason: string }>({
-    scope: askReason && draft ? draft.scope : null,
-    form: "subscription.cancel",
-    record: draft?.record ?? "-",
-    shape: 1,
-    value: { reason },
-    dirty: !empty,
-  });
-  const restoreReason = () => {
-    const offer = kept.restore();
-    if (typeof offer?.value.reason === "string") setReason(offer.value.reason.slice(0, REASON_MAX));
-  };
 
   const confirm = () => {
     if (!askReason) return void onConfirm(undefined);
@@ -110,9 +88,7 @@ export function ChangeDialog({
       reasonRef.current?.focus();
       return;
     }
-    void Promise.resolve(onConfirm(reason)).then((done) => {
-      if (done === true) kept.clear();
-    });
+    void onConfirm(reason);
   };
   return (
     <ConfirmDialog
@@ -149,13 +125,6 @@ export function ChangeDialog({
       ))}
       {askReason && (
         <div className="flex min-w-0 flex-col gap-2">
-          {kept.offer ? (
-            <DraftRestore
-              stale={kept.offer.stale}
-              onRestore={restoreReason}
-              onDiscard={kept.discard}
-            />
-          ) : null}
           <label htmlFor={reasonId} className="text-[14px] font-semibold text-text-primary">
             Tell us why you&apos;re leaving <RequiredMark />
             <span className="sr-only"> (required)</span>
