@@ -1587,6 +1587,8 @@ schema change), which 08-C writes.
     uncollectible) invoices added up, e.g. "HKD 3,013.34" - with no "(estimated)" and nothing
     of the next renewal; "—" when there is none to add up (an API older than the field). The
     separate "Due Immediately" line under the amount went; the _Payment Failed_ chip stays.
+    The overview's card (08-A) says the same: its **Next Billing Date** reads "Due Immediately"
+    (red) while the account is past due (the user, 2026-12-12).
     Laid out to fit that wider pair: a phone stacks each label over its value, and the cat
     shows from 1024px (`lg`) rather than from a tablet - beside a failed bill's amount on a
     720px tablet it left _Bill to_ ~110px, breaking the company name and email.

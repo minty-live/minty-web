@@ -185,6 +185,9 @@ describe("one billing account per payer", () => {
     await user.click(within(card).getByText("Company A Limited"));
     expect(onPick).not.toHaveBeenCalled();
     expect(onMove).not.toHaveBeenCalled();
+    // Nothing failed: the next billing date.
+    expect(card).toHaveTextContent(/Next Billing Date\s*1 Jan 2027/);
+    expect(card).not.toHaveTextContent("Due Immediately");
   });
 
   it("the handover's picker offers a new account only to a payer with none", () => {

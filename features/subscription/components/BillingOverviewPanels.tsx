@@ -18,6 +18,7 @@ import {
   BILL_TO,
   BILLING_ACCOUNT,
   CHANGE_BILLING_ACCOUNT,
+  DUE_IMMEDIATELY,
   GO_TO_BILLING,
   MANAGE_BILLING_DETAILS,
   MANAGE_SUBSCRIPTION,
@@ -128,7 +129,12 @@ export function BillingAccountCard({
         </div>
         <div>
           <p className="text-[17px] font-bold text-text-primary">{NEXT_BILLING_DATE}</p>
-          <p className="mt-2 text-[17px] text-text-primary">{next.date ?? "—"}</p>
+          {/* A payment on the account failed: due now, as 08-B says (the user, 2026-12-12). */}
+          <p
+            className={`mt-2 text-[17px] ${next.failed ? "text-status-danger-ink" : "text-text-primary"}`}
+          >
+            {next.failed ? DUE_IMMEDIATELY : (next.date ?? "—")}
+          </p>
         </div>
       </div>
       {accountsFailed && (

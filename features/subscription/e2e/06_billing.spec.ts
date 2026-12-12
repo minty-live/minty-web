@@ -183,8 +183,9 @@ test.describe("billing", () => {
     );
     const account = body(page).getByRole("region", { name: "Billing account" });
     await expect(account).toContainText("Company A Limited");
-    // The payer's NEXT billing date; the fixture's anchor (28 Jul) is never printed.
-    await expect(account).toContainText("28 Sep 2026");
+    // A payment on Company A failed: due now, so no date - and never the anchor (28 Jul).
+    await expect(account).toContainText("Due Immediately");
+    await expect(account).not.toContainText("28 Sep 2026");
     await expect(account).not.toContainText("28 Jul 2026");
     await expect(account.getByText("Payment Method", { exact: true })).toHaveCount(0);
     const overview = body(page).getByRole("region", { name: "Subscription Overview" });

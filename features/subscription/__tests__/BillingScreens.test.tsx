@@ -863,8 +863,10 @@ describe("08-A, the portal's landing", () => {
     // The eyebrow is gone; "Bill to" is the ACCOUNT's name, the oldest when none is asked for.
     expect(within(payment).queryByText("Payment Method")).toBeNull();
     expect(payment).toHaveTextContent("Company A Limited");
-    // The payer's NEXT billing date - the fixture's anchor is 28 Jul, which is never printed.
-    expect(payment).toHaveTextContent("28 Sep 2026");
+    // A payment on Company A failed: its bill is due now, so no date - and never the
+    // fixture's anchor (28 Jul) either.
+    expect(payment).toHaveTextContent(/Next Billing Date\s*Due Immediately/);
+    expect(payment).not.toHaveTextContent("28 Sep 2026");
     expect(payment).not.toHaveTextContent("28 Jul 2026");
 
     const overview = screen.getByRole("region", { name: "Subscription Overview" });
