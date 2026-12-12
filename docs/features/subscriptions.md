@@ -578,11 +578,14 @@ re-homed and redrawn to Figma section "04 · Manage Subscriptions — the payer 
   sticky** (2026-09-29): it stops right under the sticky header (`top: var(--app-header-h)`,
   `app/globals.css`) on a white band the rows scroll beneath.
 - **A cell per module** (`lib/portalRows.ts`): `not_subscribed` → the **Start Trial** pill;
-  `trial_expired` / `ended` → "Trial Expired" over a **Subscribe** link; `trialing` → "Trial /
-  N days remaining"; `active` → "Active"; `cancelled` → "Cancels 20 Aug"; `past_due` →
-  "Suspended".
-- **Two sections.** A company with _every_ module suspended sits under "Suspended
-  Subscriptions", greyed; anything else — even one suspended module beside a trial still on
+  `trial_expired` → "Trial Expired" over a **Subscribe** link; `ended` (a module paid for once
+  that has ended) → "Suspended" over a **Reactivate** link, which opens the row in place with
+  that module ticked (`reactivateEnded`; seam `reactivate_ended`, quoted first) - never
+  "Ended"/Subscribe (owner, 2026-12-12: "Subscription Suspended" on every page); `trialing` →
+  "Trial / N days remaining"; `active` → "Active"; `cancelled` → "Cancels 20 Aug"; `past_due` →
+  "Suspended". A viewer who may not manage keeps the eyebrow over "Not active".
+- **Two sections.** A company with _every_ module suspended - past due, or paid for and ended -
+  sits under "Suspended Subscriptions", greyed; anything else — even one suspended module beside a trial still on
   offer — stays in the main list, as frame 04-A draws it.
 - **The ⋮ menu** (04·M's rule): _Request transfer_ on every company; _Cancel subscription_ when
   a module is ACTIVE (it unticks every active one). During a cancellation (any module

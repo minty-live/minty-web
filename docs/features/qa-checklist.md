@@ -186,10 +186,11 @@ connected_by_user_id FROM pettycashv3.entities WHERE id = '<id>';` — a details
 
 ## Module settings page (`subscriptions.md` §9)
 
-- [ ] Each of the six card states shows its documented CTA: past_due → Reactivate Subscription;
+- [ ] Each of the seven card states shows its documented CTA: past_due → Reactivate Subscription;
       pending_cancel → Resume Subscription; trialing → Manage Subscription (label turns red at
       ≤7 days remaining); active → Manage Subscription; trial_eligible → Start Free Trial;
-      expired → Activate Subscription.
+      terminated (paid once, now ended) → "Subscription Suspended" with Reactivate
+      Subscription, never "Trial Expired"; expired → Activate Subscription.
 - [ ] A module's settings pill and drawer section appear only while that module is actually on —
       confirm they don't flash in/out while the page model is still loading.
 - [ ] _Start Free Trial_ always opens `StartTrialDialog` first; only _Confirm_ posts
@@ -262,8 +263,10 @@ pettycashv3.entity_module_subscription WHERE entity_id = '<id>';` — a confirme
 
 ## Manage Subscriptions list (`subscriptions.md` §10-§13)
 
-- [ ] A company with every module suspended appears under "Suspended Subscriptions"; a company
-      with one suspended module and one active/trialing module stays in the main list.
+- [ ] A company with every module suspended (past due, or paid for and ended) appears under
+      "Suspended Subscriptions"; a company with one suspended module and one active/trialing
+      module stays in the main list. An ended paid module's cell reads "Suspended" over
+      _Reactivate_, which opens its row with that module ticked ("Restoring").
 - [ ] The ⋮ menu shows exactly: _Request transfer_ unless a module is cancelling; _Cancel
       subscription_ only when a module is ACTIVE; _Revert cancellation_ only while a module is
       cancelling. Never _Reactivate_, in any state (the user, 2026-12-11).
