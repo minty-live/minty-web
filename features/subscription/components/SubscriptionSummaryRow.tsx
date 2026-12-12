@@ -275,10 +275,7 @@ function Block({ block, card }: { block: SummaryBlock; card?: boolean }) {
         card ? "rounded-xl bg-surface-card p-5 shadow-[0px_2px_8px_0px_rgba(0,0,0,0.1)]" : ""
       }`}
     >
-      <p className="whitespace-pre-line text-[15px] text-text-secondary">
-        {block.heading}
-        {block.dateLine ? `\n${block.dateLine}` : ""}
-      </p>
+      <p className="text-[15px] text-text-secondary">{block.heading}</p>
       <PlanLines lines={block.lines} />
       <PriceBox price={block.price} struck={block.struck} greyed={block.greyed} />
       {block.note && <p className="text-[15px] text-text-muted">{block.note}</p>}

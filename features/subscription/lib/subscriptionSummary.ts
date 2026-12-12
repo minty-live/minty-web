@@ -23,8 +23,8 @@
  *   applies only when BOTH are billable; a trial is not billable, so the price is HKD 0 while a
  *   trial is the only thing alive, and the amount box is greyed when nothing is charged.
  * - when something changes at the period end - a cancellation pending, a trial that will
- *   convert, or a pending tick - the panel splits into "Current Subscription / Until <period
- *   end>" and "Future Subscription / From <the day after>"; otherwise it reads "No pending
+ *   convert, or a pending tick - the panel splits into "Current Subscription" and "Future
+ *   Subscription", with no dates under them (the user, 2026-12-12: they confused); otherwise it reads "No pending
  *   changes". The future is what the ticks say; the current is what the API says today.
  * - the payment method shows when a card is nominated for the company; the footer names the
  *   day the company was created and the next renewal date the panel knows.
@@ -90,8 +90,6 @@ export type SummaryModule = {
 
 export type SummaryBlock = {
   heading: string;
-  /** "Until 16 August 2026" / "From 17 August 2026". */
-  dateLine: string | null;
   lines: PlanLine[];
   price: string;
   /** The singles' sum struck through when the bundle price applies. */
@@ -426,7 +424,7 @@ export function buildSummaryView(
 
   // Today as the API says it, the future as the ticks say it - the API's own when none pends.
   const f = forecast(page, today, pending);
-  const { billed, trials, cancelling, future, changing, until } = f;
+  const { billed, trials, cancelling, future, changing } = f;
   const changedCards = f.changed;
   const money = (n: number) => formatPrice(n, f.currency);
 
@@ -464,7 +462,6 @@ export function buildSummaryView(
       kind: "changing",
       current: {
         heading: "Current Subscription",
-        dateLine: until ? `Until ${longDate(until)}` : null,
         lines:
           currentLines.length > 0 ? currentLines : [{ name: NO_MODULE, tone: "none", tag: null }],
         price: money(current.price),
@@ -475,9 +472,6 @@ export function buildSummaryView(
       future: showFuture
         ? {
             heading: "Future Subscription",
-            // The same day as "Until": the period ends and the next one starts at one moment,
-            // and its charge is taken that day (the user, 2026-12-11).
-            dateLine: until ? `From ${longDate(until)}` : null,
             lines:
               futureLines.length > 0
                 ? futureLines

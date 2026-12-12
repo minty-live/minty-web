@@ -216,13 +216,9 @@ describe("the panel", () => {
       struck: null,
       greyed: false,
     });
-    // Until the cancelling module's period end, and from that SAME day: the period ends and the
-    // next one starts at one moment, and the charge for it is taken that day (the user,
-    // 2026-12-11 - "From" the day after named a day later than billing actually starts).
-    const end = SUMMARY_FIXTURES.M45.cards[1].period_end as string;
-    const until = new Date(end.slice(0, 10) + "T00:00:00Z");
-    expect(p.current.dateLine).toBe(`Until ${longDate(until)}`);
-    expect(p.future?.dateLine).toBe(`From ${longDate(until)}`);
+    // No "Until" / "From" date under either heading (the user, 2026-12-12: they confused).
+    expect(p.current).not.toHaveProperty("dateLine");
+    expect(p.future).not.toHaveProperty("dateLine");
   });
 
   it("M51: cancelling the only module leaves an empty future", () => {
@@ -400,18 +396,6 @@ describe("dated on the company's calendar", () => {
     ),
   });
 
-  const changingPanel = (page: ModulePage) => {
-    const p = buildSummaryView(page, ENTITY, WALLET, TODAY).panel;
-    if (p.kind !== "changing") throw new Error(`expected a changing panel, got ${p.kind}`);
-    return p;
-  };
-
-  it("the panel's Until and From name the company's day", () => {
-    const p = changingPanel(trialEndingLate("Asia/Hong_Kong"));
-    expect(p.current.dateLine).toBe("Until 26 December 2026");
-    expect(p.future?.dateLine).toBe("From 26 December 2026");
-  });
-
   it("the footer's dates name the company's day too", () => {
     const page = {
       ...trialEndingLate("Asia/Hong_Kong"),
@@ -438,7 +422,9 @@ describe("dated on the company's calendar", () => {
   });
 
   it("a page that names no zone is read in UTC, as before", () => {
-    expect(changingPanel(trialEndingLate()).current.dateLine).toBe("Until 25 December 2026");
+    expect(buildSummaryView(trialEndingLate(), ENTITY, WALLET, TODAY).footer.renewalOn).toBe(
+      "25 Dec 2026",
+    );
   });
 });
 
@@ -489,11 +475,6 @@ describe("a tick pending (05·B)", () => {
       lines: [{ name: "Petty Cash", tag: "only" }],
       price: "HKD\u00a0280",
     });
-    // The trial's end is the period end.
-    const end = SUMMARY_FIXTURES.M21.cards[0].period_end as string;
-    expect(v.panel.current.dateLine).toBe(
-      `Until ${longDate(new Date(end.slice(0, 10) + "T00:00:00Z"))}`,
-    );
     expect(v.pendingChange).toMatchObject({ code: "PETTY_CASH", seam: "confirm_trial" });
   });
 
@@ -504,12 +485,10 @@ describe("a tick pending (05·B)", () => {
     expect(v.panel.current).toMatchObject({
       lines: [{ name: NO_MODULE, tone: "none" }],
       price: "HKD\u00a00",
-      dateLine: null,
     });
     expect(v.panel.future).toMatchObject({
       lines: [{ name: "Petty Cash", tag: "only" }],
       price: "HKD\u00a0280",
-      dateLine: null,
     });
     expect(v.pendingChange?.seam).toBe("subscribe");
   });

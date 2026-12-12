@@ -697,15 +697,12 @@ design's rules live (`buildSummaryView(page, entity, wallet, today, pending)`, `
   status names the change: **Adding** (a trial or an expired trial ticked), **Restoring**
   (cancellation pending or suspended ticked), **Removing** (an active module unticked); a
   confirmed trial unticked shows none (the NX-frames: the trial simply stops). The panel takes
-  the changing form at once — Current (what bills now, "Until <the earliest period end that
-  changes>") and Future ("From <the same day>": the modules ticked after the change — "Petty
-  Cash only", the bundle when both survive, "No modules selected") — and a teal **Confirm
+  the changing form at once — Current (what bills now) and Future (the modules ticked after the
+  change — "Petty Cash only", the bundle when both survive, "No modules selected") — and a teal **Confirm
   Subscription Change** button appears under it. A second press undoes the change; closing the
   row, opening another company or reloading drops every pending tick. The confirm button
-  **asks first** (§13) and, confirmed there, **applies** the change (§12). Two readings off the
-  frames: a module with no period
-  running (expired, suspended) changes today, so its row names no "Until"/"From" date — the
-  frames repeat one template date on all 108, which cannot be that module's; and the Future card
+  **asks first** (§13) and, confirmed there, **applies** the change (§12). One reading off the
+  frames: the Future card
   is not drawn when nothing bills now and nothing will (a confirmed trial unticked): the Current
   block says it all.
 - **The panel.** "Billable" = ACTIVE or CANCELLATION_PENDING. The bundle (`summary.bundle_name`,
@@ -713,13 +710,12 @@ design's rules live (`buildSummaryView(page, entity, wallet, today, pending)`, `
   trial is not billable, so the price is HKD 0 while a trial is all that is alive ("Petty Cash
   (Free Trial)"), and the amount box is greyed when nothing is charged. Nothing changing → one
   block ("Selected plan", the price, "No pending changes"). Something changing at the period end
-  — a cancellation pending, a trial that will convert — → "Current Subscription / Until <period
-  end>" (each module tagged "(Active)", "(Cancellation in progress)" or "(Free Trial)"; the
+  — a cancellation pending, a trial that will convert — → "Current Subscription" (each module tagged "(Active)", "(Cancellation in progress)" or "(Free Trial)"; the
   singles' sum struck through where the bundle price applies; "No additional charges will apply
-  during the trial period." under a trial's HKD 0) and a white "Future Subscription / From <the
-  same day>" card (the survivors — "Petty Cash only", the bundle, or "No modules selected").
-  "Until" and "From" name the SAME day (the user, 2026-12-11): a trial ending 10 Jan is charged
-  on 10 Jan, so "From 11 January" was a day late and disagreed with the footer.
+  during the trial period." under a trial's HKD 0) and a white "Future Subscription" card (the
+  survivors — "Petty Cash only", the bundle, or "No modules selected"). **Neither heading carries
+  a date** (the user, 2026-12-12: "Until 6 January" over "From 7 January" confused; it replaces
+  2026-12-11's same-day "Until"/"From"); the footer under the row names the renewal date.
   **A tag sits BESIDE its module's name**, on the name's baseline in small grey type — "Petty
   Cash (Free Trial)", "Payment Request only" (the user, 2026-09-28, reversing an earlier
   "under the name") — and wraps to the next line only when the column cannot hold both
