@@ -585,9 +585,9 @@ re-homed and redrawn to Figma section "04 · Manage Subscriptions — the payer 
   `trial_expired` → "Trial Expired" over an **Activate** button; `ended` (a module paid for once
   that has ended) → "Suspended" over an **Activate** button, which opens the row in place with
   that module ticked (`reactivateEnded`; seam `reactivate_ended`, quoted first) - the user,
-  2026-12-12: every Subscribe link is an Activate button; `trialing` → "Trial / N days remaining"; `active` → "Active"; `cancelled` →
-  "Cancels 20 Aug"; `past_due` → "Suspended". A viewer who may not manage keeps the eyebrow over
-  "Not active".
+  2026-12-12: every Subscribe link is an Activate button; `trialing` → "Trial / N days
+  remaining"; `active` → "Active"; `cancelled` → "Cancels 20 Aug"; `past_due` → "Suspended". A
+  viewer who may not manage keeps the eyebrow over "Not active".
 - **Two sections.** A company with _every_ module past due sits under "Suspended
   Subscriptions", greyed; anything else — one suspended module beside a trial still on offer, or
   modules that have ended — stays in the main list, as frame 04-A draws it (the user,

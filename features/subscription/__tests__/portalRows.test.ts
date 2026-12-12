@@ -58,22 +58,22 @@ describe("moduleCell", () => {
   });
 });
 
-// A module that was paid for and has ended (the user, 2026-12-12): Ended over an Activate button,
-// which reactivates. "Suspended" is only for past-due modules and their entities: an entity whose
-// modules have ended stays in the main list.
+// A module that was paid for and has ended (the user, 2026-12-12): Suspended over an Activate
+// button, which reactivates. Its entity stays in the main list: the Suspended section is only for
+// an entity with every module past due.
 const endedModule = (code: "PETTY_CASH" | "PAYMENT_REQUEST" = "PETTY_CASH") => ({
   ...byName("Willow Court Limited").modules[1],
   code,
   status: "ended" as const,
-  status_label: "ended",
-  date_label: "Ended",
+  status_label: "suspended",
+  date_label: "Suspended",
 });
 
 describe("an ended paid module", () => {
-  it("reads Ended over Activate", () => {
+  it("reads Suspended over Activate", () => {
     expect(moduleCell(endedModule(), TODAY)).toMatchObject({
       kind: "reactivate",
-      eyebrow: "Ended",
+      eyebrow: "Suspended",
       text: "Activate",
     });
   });
@@ -86,7 +86,7 @@ describe("an ended paid module", () => {
     );
     expect(row.cells[0]).toMatchObject({
       kind: "inactive",
-      eyebrow: "Ended",
+      eyebrow: "Suspended",
       text: "Not active",
     });
   });

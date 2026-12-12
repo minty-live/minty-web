@@ -1,7 +1,7 @@
 /**
  * One module's cell on a list row (Figma 04-A): the module's badge in a soft circle, then either
  * a button (Start Trial as a teal pill; Activate as a smaller teal pill under "Trial Expired", or
- * under "Ended" for a paid module that has ended - the user, 2026-12-12) or the state in words
+ * under "Suspended" for a paid module that has ended - the user, 2026-12-12) or the state in words
  * ("Trial / 3 days remaining", "Active", "Cancels 20 Aug", "Suspended").
  */
 

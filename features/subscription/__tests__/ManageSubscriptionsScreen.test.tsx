@@ -335,16 +335,16 @@ describe("ManageSubscriptionsScreen", { timeout: 30_000 }, () => {
     expect(rowOf("Willow Court Limited").getByText("Suspended")).toBeInTheDocument();
   });
 
-  // A paid module that has ended (the user, 2026-12-12): Ended over an Activate button, and the
-  // company stays in the main list - "Suspended" is for past-due modules only.
-  it("an ended paid module reads Ended over an Activate button, in the main list", async () => {
+  // A paid module that has ended (the user, 2026-12-12): Suspended over an Activate button, and
+  // the company stays in the main list - that section is for every module past due.
+  it("an ended paid module reads Suspended over an Activate button, in the main list", async () => {
     await show(LIST_FIXTURES.T.page);
     const ember = rowOf("Ember Row Limited");
-    expect(ember.getByText("Ended")).toBeInTheDocument();
+    expect(ember.getByText("Suspended")).toBeInTheDocument();
     expect(
       ember.getByRole("button", { name: "Activate · Petty Cash · Ember Row Limited" }),
     ).toBeInTheDocument();
-    expect(ember.queryByText("Suspended")).toBeNull();
+    expect(ember.queryByText("Ended")).toBeNull();
     expect(
       screen.getByRole("heading", { name: "Active Subscriptions (2 entities)" }),
     ).toBeInTheDocument();
