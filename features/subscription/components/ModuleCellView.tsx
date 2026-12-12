@@ -1,7 +1,7 @@
 /**
  * One module's cell on a list row (Figma 04-A): the module's badge in a soft circle, then either
- * a button (Start Trial as a teal pill; Subscribe as a teal word under "Trial Expired") or the
- * state in words ("Trial / 3 days remaining", "Active", "Cancels 20 Aug", "Suspended").
+ * a button (Start Trial as a teal pill; Subscribe as a teal word under "Trial Expired"; Reactivate
+ * the same under "Suspended", a paid module that has ended) or the state in words ("Trial / 3 days remaining", "Active", "Cancels 20 Aug", "Suspended").
  */
 
 import Image from "next/image";
@@ -60,6 +60,7 @@ export function ModuleCellView({
   className = "",
   onStartTrial,
   onSubscribe,
+  onReactivate,
 }: {
   cell: ModuleCell;
   entityName: string;
@@ -67,6 +68,8 @@ export function ModuleCellView({
   className?: string;
   onStartTrial: (code: ModuleCode) => void;
   onSubscribe: (code: ModuleCode) => void;
+  /** A paid module that has ended: the row opens ticked for Reactivate Subscription. */
+  onReactivate: (code: ModuleCode) => void;
 }) {
   const label = `${cell.name} · ${entityName}`;
   return (
@@ -85,16 +88,18 @@ export function ModuleCellView({
         >
           Start Trial
         </button>
-      ) : cell.kind === "subscribe" ? (
+      ) : cell.kind === "subscribe" || cell.kind === "reactivate" ? (
         <div className="font-bold leading-tight">
           <p className="text-sm text-text-primary">{cell.eyebrow}</p>
           <button
             type="button"
-            onClick={() => onSubscribe(cell.code)}
-            aria-label={`Subscribe · ${label}`}
+            onClick={() =>
+              cell.kind === "reactivate" ? onReactivate(cell.code) : onSubscribe(cell.code)
+            }
+            aria-label={`${cell.text} · ${label}`}
             className={`text-xl ${TONE.teal} hover:underline`}
           >
-            Subscribe
+            {cell.text}
           </button>
         </div>
       ) : (

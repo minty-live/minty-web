@@ -40,13 +40,14 @@ export function sheetDate(day: Date | null): string {
 
 /**
  * The last day a line paid for. A period runs to the day BEFORE the next begins - "26-Jul-26 to
- * 25-Aug-26", as the sample writes a month; an extension ends on the day access did ("to
+ * 25-Aug-26", as the sample writes a month; an extension, and the unpaid days of a module
+ * reactivated after its past-due termination ("arrears"), end on the day access did ("to
  * 5-Aug-26").
  */
 function lastDay(row: BreakdownRow): Date | null {
   const end = utcDay(row.period_end);
   if (!end) return null;
-  return row.kind === "extension" ? end : new Date(end.getTime() - DAY);
+  return row.kind === "extension" || row.kind === "arrears" ? end : new Date(end.getTime() - DAY);
 }
 
 /** "400", "280.50" - a rate, cents only when it has some. Plain: a spreadsheet cell, no grouping. */

@@ -18,8 +18,15 @@
  *                   "Trial Active / N days remaining" (black, more)
  *                                                        Manage Subscription     (outline)
  *   active          "Currently Active"                   Manage Subscription     (outline)
+ *   terminated      "Subscription Suspended"             Reactivate Subscription (filled)
  *   trial_eligible  "Get Started / 30 days trial…"       Start Free Trial        (filled)
  *   expired         "Trial Expired"                      Activate Subscription   (outline)
+ *
+ * `terminated` (the owner, 2026-12-12) is an ENDED PAID module - its past-due window ran out, or
+ * the days its own cancellation bought did. It reads "Subscription Suspended", as past-due does,
+ * on every page (owner, 2026-12-12); "Trial Expired" is only a trial that was never paid. It
+ * used to fall through to "Trial Expired", whose Activate the API refused. Its Reactivate is a different act from past-due's: one invoice for
+ * the unpaid past-due days and the new period (`reactivate`), not a retry of the failed one.
  *
  * Manage and Activate Subscription are outlined, every other CTA solid (the user, 2026-12-11).
  *
@@ -44,12 +51,19 @@ export type ModuleState =
   | "needs_activation"
   | "trialing"
   | "active"
+  | "terminated"
   | "trial_eligible"
   | "expired";
 
 /** What the CTA does; the hook maps each to a handler, the component to a label and a look. */
 export type ModuleCtaKind =
-  "reactivate" | "resume" | "manage" | "start_trial" | "activate" | "activate_trial";
+  | "reactivate"
+  | "reactivate_ended"
+  | "resume"
+  | "manage"
+  | "start_trial"
+  | "activate"
+  | "activate_trial";
 
 export type ModuleCtaVariant = "filled" | "outline";
 
@@ -83,6 +97,7 @@ const CTA: Record<ModuleState, ModuleCta> = {
   needs_activation: { kind: "activate_trial", label: "Activate Subscription", variant: "outline" },
   trialing: { kind: "manage", label: "Manage Subscription", variant: "outline" },
   active: { kind: "manage", label: "Manage Subscription", variant: "outline" },
+  terminated: { kind: "reactivate_ended", label: "Reactivate Subscription", variant: "filled" },
   trial_eligible: { kind: "start_trial", label: "Start Free Trial", variant: "filled" },
   expired: { kind: "activate", label: "Activate Subscription", variant: "outline" },
 };
@@ -132,6 +147,7 @@ export function moduleState(card: ModuleCard, hasSubscriber = true): ModuleState
     return hasSubscriber ? "trialing" : "needs_activation";
   }
   if (card.subscription_status === "active") return "active";
+  if (card.terminated) return "terminated";
   if (card.trial_eligible) return "trial_eligible";
   return "expired";
 }
@@ -174,6 +190,9 @@ export function resolveModuleState(
     case "active":
       status = { text: "Currently Active", tone: "teal" };
       break;
+    case "terminated":
+      status = { text: "Subscription Suspended", tone: "muted" };
+      break;
     case "trial_eligible":
       status = { eyebrow: "Get Started", text: `${TRIAL_DAYS} days trial available`, tone: "info" };
       break;
@@ -204,12 +223,14 @@ export function resolveModuleState(
  * for the company, which stamps every one of its module rows at once (the user, 2026-10-08:
  * "when both modules are active it should only have 1 activate subscription"). `reactivate`
  * settles the company's failed payment, so two suspended cards show it once (the user,
- * 2026-12-11), ticking every suspended module on the list's row.
+ * 2026-12-11), ticking every suspended module on the list's row; `reactivate_ended` likewise
+ * restarts every ended module on one invoice (2026-12-12).
  */
 const COMPANY_WIDE: ReadonlySet<ModuleCtaKind> = new Set<ModuleCtaKind>([
   "manage",
   "activate_trial",
   "reactivate",
+  "reactivate_ended",
 ]);
 
 /**

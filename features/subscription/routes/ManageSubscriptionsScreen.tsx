@@ -120,6 +120,7 @@ export function ManageSubscriptionsScreen(args: UseSubscriptionsListArgs) {
             onToggle: m.toggleRow,
             onStartTrial: m.askStartTrial,
             onSubscribe: m.subscribe,
+            onReactivate: m.reactivateEnded,
             onActivate: m.activateChange,
             onMenu,
             onTick: (_entity, code) => m.summary.toggleTick(code),

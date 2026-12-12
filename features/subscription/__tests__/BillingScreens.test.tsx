@@ -280,6 +280,31 @@ describe("the billing page", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it("08-B: the entities this account pays for, each named, a failed one marked", async () => {
+    render(<BillingPageScreen fixture="B" />);
+    const entities = await screen.findByRole("region", { name: "Entities on this account" });
+    const rows = within(entities).getAllByRole("listitem");
+    expect(rows.map((r) => r.querySelector("[data-entity-name]")?.textContent)).toEqual([
+      "Nexora Health Limited",
+      "Solera Group Limited",
+      "Willow Court Limited",
+    ]);
+    // Each name opens that entity's row in Manage Subscriptions.
+    expect(
+      within(entities)
+        .getAllByRole("link")
+        .map((l) => [l.textContent, l.getAttribute("href")]),
+    ).toEqual([
+      ["Nexora Health Limited", "/subscription/subscriptions?entity=e-nexora-health-limited"],
+      ["Solera Group Limited", "/subscription/subscriptions?entity=e-solera-group-limited"],
+      ["Willow Court Limited", "/subscription/subscriptions?entity=e-willow-court-limited"],
+    ]);
+    // Only the entity whose payment failed says so.
+    expect(within(rows[2]).getByText("Payment Failed")).toBeInTheDocument();
+    expect(within(rows[0]).queryByText("Payment Failed")).toBeNull();
+    expect(within(rows[1]).queryByText("Payment Failed")).toBeNull();
+  });
+
   it("08-B: Invoice PDF saves our own document, one download at a time; a refusal is the API's sentence", async () => {
     const user = userEvent.setup();
     saved.length = 0;
@@ -535,28 +560,29 @@ describe("the billing page", () => {
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent("Your card expired on Aug 2026.");
     expect(within(alert).getByRole("button", { name: /Update your payment method/ })).toBeVisible();
-    expect(screen.getAllByRole("listitem")[0]).toHaveAttribute("data-chip", "expired");
+    const cards = screen.getByRole("region", { name: "Payment Methods" });
+    expect(within(cards).getAllByRole("listitem")[0]).toHaveAttribute("data-chip", "expired");
   });
 
   it("08-J: Show more opens all of them, Show less puts them back", async () => {
     const user = userEvent.setup();
     render(<BillingPageScreen fixture="J" />);
-    await screen.findByRole("region", { name: "Payment Methods" });
-    expect(screen.getAllByRole("listitem")).toHaveLength(2);
+    const cards = await screen.findByRole("region", { name: "Payment Methods" });
+    expect(within(cards).getAllByRole("listitem")).toHaveLength(2);
     await user.click(screen.getByRole("button", { name: "Show more (6)" }));
-    expect(screen.getAllByRole("listitem")).toHaveLength(8);
+    expect(within(cards).getAllByRole("listitem")).toHaveLength(8);
     expect(screen.getByText(/All 8 saved cards/)).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Show less" }));
-    expect(screen.getAllByRole("listitem")).toHaveLength(2);
+    expect(within(cards).getAllByRole("listitem")).toHaveLength(2);
   });
 
   it("every saved card wears the network's mark in the Billing Accounts sheet's chip, never its name typed out", async () => {
     const user = userEvent.setup();
     render(<BillingPageScreen fixture="J" />);
-    await screen.findByRole("region", { name: "Payment Methods" });
+    const cards = await screen.findByRole("region", { name: "Payment Methods" });
     await user.click(screen.getByRole("button", { name: "Show more (6)" }));
 
-    const rows = screen.getAllByRole("listitem");
+    const rows = within(cards).getAllByRole("listitem");
     expect(
       rows.map((row) => row.querySelector("[data-brand]")?.getAttribute("data-brand")),
     ).toEqual(["visa", "mastercard", "visa", "unionpay", "amex", "visa", "visa", "unionpay"]);

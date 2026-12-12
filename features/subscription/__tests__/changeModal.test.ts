@@ -11,8 +11,10 @@ import {
   CONFIRM_CHANGES,
   buildChangeModal,
   menuCodes,
+  reactivationQuoteModal,
   ticksFor,
 } from "@/features/subscription/lib/changeModal";
+import type { ReactivationQuote } from "@/features/subscription/api/moduleSettings";
 import { longDate, utcDay } from "@/features/subscription/lib/subscriptionSummary";
 
 const text = (m: NonNullable<ReturnType<typeof buildChangeModal>>) =>
@@ -234,5 +236,86 @@ describe("dated on the company's calendar", () => {
     expect(text(buildChangeModal(page, ["PETTY_CASH"])!)[0]).toBe(
       "Petty Cash stays free until 26 December 2026, and you can keep using it until then.",
     );
+  });
+});
+
+describe("an ended paid module reactivated (owner, 2026-12-12)", () => {
+  // The worked example: billing on the 15th, Petty Cash HKD 280, failed 15 Jan, terminated
+  // 30 Jan, restarted 2 Feb - one invoice, the unpaid days and the new period.
+  const page = {
+    ...SUMMARY_FIXTURES.M31,
+    timezone: "Asia/Hong_Kong",
+    cards: SUMMARY_FIXTURES.M31.cards.map((c) =>
+      c.code === "PETTY_CASH" ? { ...c, terminated: true } : c,
+    ),
+  };
+  const quote: ReactivationQuote = {
+    codes: ["PETTY_CASH"],
+    currency: "HKD",
+    lines: [
+      {
+        kind: "unpaid_days",
+        product: "Petty Cash",
+        period_start: "2027-01-14T16:00:00+00:00",
+        period_end: "2027-01-29T16:00:00+00:00",
+        amount: 13548,
+        amount_formatted: "135.48",
+      },
+      {
+        kind: "new_period",
+        product: "Petty Cash",
+        period_start: "2027-02-01T16:00:00+00:00",
+        period_end: "2027-02-14T16:00:00+00:00",
+        amount: 11742,
+        amount_formatted: "117.42",
+      },
+    ],
+    total: 25290,
+    total_formatted: "252.90",
+    next_billing_date: "2027-02-14T16:00:00+00:00",
+    monthly: 28000,
+    monthly_formatted: "280.00",
+    label: "Petty Cash",
+    needs_consent: true,
+    card: "Visa 4242",
+  };
+
+  it("the quote names both lines and the total, with cents, before anything is charged", () => {
+    const m = reactivationQuoteModal(page, quote)!;
+    expect(m.kind).toBe("reactivate_quote");
+    expect(m.title).toEqual({
+      lead: "Reactivate",
+      module: { code: "PETTY_CASH", name: "Petty Cash", tone: "petty" },
+      tail: "",
+    });
+    expect(text(m)).toEqual([
+      "Unpaid days: 15 January 2027 to 30 January 2027 - HKD 135.48",
+      "New period: 2 February 2027 to 15 February 2027 - HKD 117.42",
+      "Total today: HKD 252.90",
+      "Your next billing date stays 15 February 2027.",
+    ]);
+    expect(m.confirmLabel).toBe(CONFIRM);
+  });
+
+  it("a voluntary cancellation has no unpaid days - the new period alone", () => {
+    const m = reactivationQuoteModal(page, {
+      ...quote,
+      lines: [quote.lines[1]],
+      total: 11742,
+      total_formatted: "117.42",
+    })!;
+    expect(text(m)[0]).toMatch(/^New period:/);
+    expect(text(m)[1]).toBe("Total today: HKD 117.42");
+  });
+
+  it("once paid, it celebrates as Reactivating <Module>", () => {
+    const m = buildChangeModal(page, ["PETTY_CASH"])!;
+    expect(m.kind).toBe("reactivate");
+    expect(m.title.lead).toBe("Reactivating");
+  });
+
+  it("no quote modal for codes the page does not have", () => {
+    const pettyOnly = { ...page, cards: page.cards.filter((c) => c.code === "PETTY_CASH") };
+    expect(reactivationQuoteModal(pettyOnly, { ...quote, codes: ["PAYMENT_REQUEST"] })).toBeNull();
   });
 });

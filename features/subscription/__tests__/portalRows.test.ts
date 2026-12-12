@@ -58,6 +58,47 @@ describe("moduleCell", () => {
   });
 });
 
+// A module that was paid for and has ended (owner, 2026-12-12): "Subscription Suspended" on every
+// page. The list's cell reads Suspended over a Reactivate link - never Subscribe, whose activate
+// path is a trial's.
+const endedModule = (code: "PETTY_CASH" | "PAYMENT_REQUEST" = "PETTY_CASH") => ({
+  ...byName("Willow Court Limited").modules[1],
+  code,
+  status: "ended" as const,
+  status_label: "suspended",
+  date_label: "Suspended",
+});
+
+describe("an ended paid module", () => {
+  it("reads Suspended over Reactivate, not Ended over Subscribe", () => {
+    expect(moduleCell(endedModule(), TODAY)).toMatchObject({
+      kind: "reactivate",
+      eyebrow: "Suspended",
+      text: "Reactivate",
+    });
+  });
+
+  it("a viewer who may not manage sees the word, no link", () => {
+    const willow = byName("Willow Court Limited");
+    const row = toRow(
+      { ...willow, can_manage: false, modules: [endedModule(), willow.modules[1]] },
+      TODAY,
+    );
+    expect(row.cells[0]).toMatchObject({
+      kind: "inactive",
+      eyebrow: "Suspended",
+      text: "Not active",
+    });
+  });
+
+  it("a company with every module suspended or ended sits in the Suspended section", () => {
+    const willow = byName("Willow Court Limited");
+    expect(rowSection([endedModule(), willow.modules[1]])).toBe("suspended");
+    expect(rowSection([endedModule(), endedModule("PAYMENT_REQUEST")])).toBe("suspended");
+    expect(rowSection([endedModule(), willow.modules[0]])).toBe("active");
+  });
+});
+
 describe("rowSection", () => {
   it("puts only a company with every module suspended below the list", () => {
     expect(rowSection(byName("Halcyon Labs Limited").modules)).toBe("suspended");

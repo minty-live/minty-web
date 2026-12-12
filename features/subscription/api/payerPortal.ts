@@ -759,7 +759,7 @@ export type BreakdownRow = {
   entity_id: string;
   entity_name: string;
   subscription: string;
-  kind: "full" | "remaining" | "unused" | "extension" | (string & {});
+  kind: "full" | "remaining" | "unused" | "extension" | "arrears" | (string & {});
   /** Minor units; null when it could not be read back. */
   monthly_minor: number | null;
   period_start: string | null;

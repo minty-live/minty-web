@@ -24,6 +24,7 @@ import {
 } from "@/features/subscription/components/BillingAccountDialogs";
 import { PortalHero } from "@/features/subscription/components/PortalHero";
 import {
+  AccountEntitiesPanel,
   ExpiredCardNotice,
   InvoiceHistoryTable,
   NextBillingCard,
@@ -110,6 +111,7 @@ export function BillingPageScreen(args: UseBillingPageArgs) {
             retrying={b.retrying}
             retryNotice={b.retryNotice}
           />
+          {b.account && <AccountEntitiesPanel entities={b.account.companies} />}
         </div>
       )}
 

@@ -15,8 +15,10 @@
  */
 
 import Image from "next/image";
+import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 
+import type { AccountCompany } from "@/features/subscription/api/payerPortal";
 import { CardBrandChip } from "@/features/subscription/components/CardBrand";
 import { fromControl } from "@/features/subscription/components/SubscriptionSummaryRow";
 import {
@@ -38,6 +40,7 @@ import {
   BILL_TO,
   CHANGE_BILLING_DETAILS,
   DUE_IMMEDIATELY,
+  ENTITIES_ON_ACCOUNT,
   ESTIMATED,
   INVOICE_HISTORY,
   INVOICE_PAGE_SIZES,
@@ -46,6 +49,7 @@ import {
   NEXT_BILL_DATE,
   NO_CARD,
   NO_CARD_BODY,
+  NO_ENTITIES_ON_ACCOUNT,
   NO_INVOICES,
   PAYMENT_FAILED,
   PAYMENT_METHODS,
@@ -61,6 +65,7 @@ import {
   type InvoicePageSize,
   type NextBilling,
 } from "@/features/subscription/lib/billing";
+import { moduleRoutes } from "@/features/subscription/lib/paths";
 
 const MENU_LABEL: Record<CardMenuItem, string> = {
   set_default: "Set as default",
@@ -554,6 +559,45 @@ export function PaymentMethodsPanel({
         <p role="alert" className="text-[13px] text-status-danger-ink">
           {actionError}
         </p>
+      )}
+    </section>
+  );
+}
+
+/**
+ * The entities this billing account pays for, by name - each a link to its row in Manage
+ * Subscriptions, one whose payment failed marked "Payment Failed", as the Next billing block
+ * says it for the account.
+ */
+export function AccountEntitiesPanel({ entities }: { entities: AccountCompany[] }) {
+  return (
+    <section aria-label={ENTITIES_ON_ACCOUNT} className="flex flex-col gap-3">
+      <h2 className="text-[15px] font-bold text-text-primary">{ENTITIES_ON_ACCOUNT}</h2>
+      {entities.length === 0 ? (
+        <p className="text-[15px] text-text-muted">{NO_ENTITIES_ON_ACCOUNT}</p>
+      ) : (
+        <ul className="flex flex-col">
+          {entities.map((entity) => (
+            <li
+              key={entity.entity_id}
+              className="flex min-h-11 flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-border-subtle py-1 text-[13px] text-text-primary"
+            >
+              {/* Opens the entity's row in Manage Subscriptions. */}
+              <Link
+                href={moduleRoutes(entity.entity_id).manage}
+                data-entity-name
+                className="inline-flex min-h-11 min-w-0 items-center break-words text-text-link underline-offset-4 hover:underline focus-visible:underline"
+              >
+                {entity.entity_name}
+              </Link>
+              {entity.past_due && (
+                <span className="shrink-0 rounded-lg bg-status-danger-bg px-3 py-1 text-[13px] font-semibold text-status-danger-ink">
+                  {PAYMENT_FAILED}
+                </span>
+              )}
+            </li>
+          ))}
+        </ul>
       )}
     </section>
   );

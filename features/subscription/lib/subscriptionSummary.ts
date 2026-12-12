@@ -67,7 +67,14 @@ export type PlanLine = { name: string; tone: PlanTone; tag: string | null };
 export type TickState = "ticked" | "unticked" | "start_trial";
 
 /** What a change to a module IS - the action it becomes when confirmed (`api/moduleChanges.ts`). */
-export type TickSeam = "confirm_trial" | "subscribe" | "cancel" | "resume" | "reactivate";
+export type TickSeam =
+  | "confirm_trial"
+  | "subscribe"
+  | "cancel"
+  | "resume"
+  | "reactivate"
+  /** An ENDED paid module ticked: `reactivate` - its unpaid days and the new period (2026-12-12). */
+  | "reactivate_ended";
 
 /** The chip on a changed card (05·B). */
 export type Chip = "Adding" | "Removing" | "Restoring";
@@ -276,6 +283,7 @@ export function tickOf(card: ModuleCard): { tick: TickState; seam: TickSeam | nu
       ? { tick: "ticked", seam: "cancel" }
       : { tick: "unticked", seam: "confirm_trial" };
   }
+  if (card.terminated) return { tick: "unticked", seam: "reactivate_ended" };
   if (card.trial_eligible) return { tick: "start_trial", seam: null };
   return { tick: "unticked", seam: "subscribe" };
 }
@@ -283,7 +291,9 @@ export function tickOf(card: ModuleCard): { tick: TickState; seam: TickSeam | nu
 /** The chip a changed card carries: what the confirmed change would do to it. */
 function chipOf(card: ModuleCard, wanted: boolean): Chip | null {
   if (wanted)
-    return winding(card) || card.subscription_status === "past_due" ? "Restoring" : "Adding";
+    return winding(card) || card.subscription_status === "past_due" || card.terminated
+      ? "Restoring"
+      : "Adding";
   // Unticking: an active module is removed; a confirmed trial simply stops converting (no chip).
   return billable(card) ? "Removing" : null;
 }
@@ -686,6 +696,9 @@ function cardFromList(m: PortalModule): ModuleCard {
         subscription_status: "past_due",
         access_end_date: day,
       };
+    case "ended":
+      // Paid for once and ended (owner, 2026-12-12): Subscription Suspended, never Trial Expired.
+      return { ...card, terminated: true, access_end_date: day };
     default:
       return card;
   }

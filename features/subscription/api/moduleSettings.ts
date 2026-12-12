@@ -1,12 +1,12 @@
 /**
- * The module settings page of one company: one page model and eleven actions.
+ * The module settings page of one company: one page model and thirteen actions.
  *
  * `GET  /api/entities/{id}/modules`            the page model
  * `POST /api/entities/{id}/modules/{action}`    one of ModuleAction, JSON body per action
  *
  * Company-scoped: every call sends `X-Entity-Id` (the token may be unscoped when the page is
  * reached from the portal). minty-subscription-api's `billing/tests/test_contract.py` pins the same
- * eleven names. NONE of them hands the browser to Stripe (the user, 2026-10-01): the actions that
+ * thirteen names. NONE of them hands the browser to Stripe (the user, 2026-10-01): the actions that
  * did - `checkout`, `payment-method`, `manage-billing`, `checkout-complete`, `confirm-billing`
  * and the company-scoped `payment-methods*` - are gone. A card is only ever added through a
  * billing account, in the app (`AccountSheet`), and a company is billed to its account's card.
@@ -32,6 +32,8 @@ export const MODULE_ACTIONS = [
   "retry-payment",
   "cancel",
   "renew",
+  "reactivate-quote",
+  "reactivate",
 ] as const;
 
 export type ModuleAction = (typeof MODULE_ACTIONS)[number];
@@ -79,6 +81,14 @@ export type ModuleCard = {
   trial_confirmed?: boolean;
   /** What the trial-end job will do: confirmed, consent standing, and a card. */
   will_convert?: boolean;
+  /**
+   * An ENDED paid module (the owner, 2026-12-12): terminated when its past-due window ran out,
+   * or when the days its own cancellation bought ran out. "Subscription Suspended", with
+   * Reactivate Subscription (`reactivateModules`). Absent from an older API.
+   */
+  terminated?: boolean;
+  /** The unpaid past-due days reactivating it will charge, in minor units (0 = none). */
+  arrears_owed?: number;
 };
 
 export type ModulePage = {
@@ -262,4 +272,54 @@ export function activateSubscription(
     account: accountId,
     ...(codes?.length ? { codes } : {}),
   });
+}
+
+// ---- reactivating an ended paid module (the owner, 2026-12-12) ------------------------------
+
+/** One line of the reactivation invoice: the unpaid days, or the new period (or a credit). */
+export type ReactivationLine = {
+  kind: "unpaid_days" | "new_period" | "credit";
+  product: string;
+  /** ISO datetimes: the days the line pays for. */
+  period_start: string | null;
+  period_end: string | null;
+  /** Minor units; `amount_formatted` is the plain number ("135.48"), without the code. */
+  amount: number;
+  amount_formatted: string;
+};
+
+/** `reactivate-quote`: what reactivating ended paid modules charges, line by line. Reads only. */
+export type ReactivationQuote = {
+  codes: ModuleCode[];
+  currency: string;
+  lines: ReactivationLine[];
+  total: number;
+  total_formatted: string;
+  /** ISO datetime: the next billing date, which the new period runs to. */
+  next_billing_date: string;
+  monthly: number | null;
+  monthly_formatted: string | null;
+  label: string | null;
+  needs_consent: boolean;
+  card: string | null;
+};
+
+export function reactivationQuote(
+  entityId: string,
+  codes: ModuleCode[],
+): Promise<ReactivationQuote> {
+  return postModuleAction(entityId, "reactivate-quote", { codes });
+}
+
+/**
+ * `reactivate`: start ended paid modules again - THIS CHARGES one invoice on the company's card:
+ * the unpaid past-due days and the new period to the next billing date. `confirm` says the
+ * person saw the quote. A 402 "Choose a card before reactivating …" when the company has no card
+ * nominated; any other 402 is the bank's decline.
+ */
+export function reactivateModules(
+  entityId: string,
+  codes: ModuleCode[],
+): Promise<{ ok: true; reactivated: ModuleCode[]; charged: ReactivationQuote }> {
+  return postModuleAction(entityId, "reactivate", { codes, confirm: true });
 }

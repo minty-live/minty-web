@@ -248,6 +248,21 @@ describe("useSubscriptionsList", () => {
     );
   });
 
+  it("an ended paid module's Reactivate opens its row in place, that module ticked (owner, 2026-12-12)", async () => {
+    serve(fetchMock, [subscriptionsPage()], INCOMING_TRANSFERS);
+    const { result } = renderHook(() => useSubscriptionsList({ today: TODAY }), { wrapper });
+    await waitFor(() => expect(result.current.status).toBe("ready"));
+    const e = ENTITIES[0];
+    expect(result.current.openEntityId).toBeNull();
+
+    act(() => result.current.reactivateEnded(e, "PETTY_CASH"));
+
+    expect(result.current.openEntityId).toBe(e.entity_id);
+    expect(push).toHaveBeenLastCalledWith(
+      `/subscription/subscriptions?entity=${e.entity_id}&tick=PETTY_CASH`,
+    );
+  });
+
   it("the seams land where the design points", async () => {
     serve(fetchMock, [subscriptionsPage()], INCOMING_TRANSFERS);
     const { result } = renderHook(() => useSubscriptionsList({ today: TODAY }), { wrapper });
@@ -835,6 +850,112 @@ describe("useSubscriptionsList", () => {
     // Paid this time: now the modal celebrates, and its Confirm lands the row.
     confirmCelebration(result, "reactivate");
     expect(result.current.result?.result.kind).toBe("celebrate");
+  });
+
+  // An ended paid module (owner, 2026-12-12): the quote first, read only; its Confirm opens
+  // Billing Accounts, whose Confirm charges ONE invoice - the unpaid days and the new period.
+  const QUOTE = {
+    codes: ["PETTY_CASH"],
+    currency: "HKD",
+    lines: [
+      {
+        kind: "unpaid_days",
+        product: "Petty Cash",
+        period_start: "2027-01-15T00:00:00+00:00",
+        period_end: "2027-01-30T00:00:00+00:00",
+        amount: 13548,
+        amount_formatted: "135.48",
+      },
+      {
+        kind: "new_period",
+        product: "Petty Cash",
+        period_start: "2027-02-02T00:00:00+00:00",
+        period_end: "2027-02-15T00:00:00+00:00",
+        amount: 11742,
+        amount_formatted: "117.42",
+      },
+    ],
+    total: 25290,
+    total_formatted: "252.90",
+    next_billing_date: "2027-02-15T00:00:00+00:00",
+    monthly: 28000,
+    monthly_formatted: "280.00",
+    label: "Petty Cash",
+    needs_consent: true,
+    card: "Visa 4121",
+  };
+
+  it("an ended paid module: the quote, then Billing Accounts, then ONE charge - and it celebrates", async () => {
+    const posts = serveChange(fetchMock, "RT71", {
+      "reactivate-quote": { status: 200, body: QUOTE },
+      reactivate: { status: 200, body: { ok: true, reactivated: ["PETTY_CASH"], charged: QUOTE } },
+    });
+    const e = ENTITIES[0];
+    const { result } = renderHook(
+      () => useSubscriptionsList({ today: TODAY, focusEntityId: e.entity_id }),
+      { wrapper },
+    );
+    await waitFor(() => expect(result.current.summary.status).toBe("ready"));
+    act(() => result.current.summary.toggleTick("PETTY_CASH"));
+    await act(async () => {
+      result.current.confirmChange(e, result.current.summary.view!.pendingChange!);
+    });
+    // The quote asks first - nothing charged, no account asked yet.
+    await waitFor(() => expect(result.current.changePrompt?.modal.kind).toBe("reactivate_quote"));
+    expect(result.current.accountStep).toBeNull();
+    expect(posts.map((p) => [p.action, p.body])).toEqual([
+      ["reactivate-quote", { codes: ["PETTY_CASH"] }],
+    ]);
+    const said = result.current.changePrompt!.modal.paragraphs.map((p) =>
+      p.map((part) => part.text).join(""),
+    );
+    expect(said).toContain("Total today: HKD\u00a0252.90");
+
+    // Its Confirm opens Billing Accounts - still nothing charged.
+    await act(async () => {
+      await result.current.applyChangePrompt();
+    });
+    expect(result.current.changePrompt).toBeNull();
+    await waitFor(() => expect(result.current.accountStep).not.toBeNull());
+    expect(posts.map((p) => p.action)).toEqual(["reactivate-quote"]);
+
+    // The account's Confirm charges, once, with the quote agreed.
+    await act(() => result.current.confirmAccount(result.current.accountStep!.picked!));
+    expect(posts.map((p) => [p.action, p.body])).toEqual([
+      ["reactivate-quote", { codes: ["PETTY_CASH"] }],
+      [MOVE, { entity: e.entity_id, account: "acc-company-a" }],
+      ["reactivate", { codes: ["PETTY_CASH"], confirm: true }],
+    ]);
+    confirmCelebration(result, "reactivate");
+  });
+
+  it("an ended paid module: a declined card asks to try again and celebrates nothing", async () => {
+    serveChange(fetchMock, "RT71", {
+      "reactivate-quote": { status: 200, body: QUOTE },
+      reactivate: { status: 402, body: { error: "That card was declined: insufficient funds" } },
+    });
+    const e = ENTITIES[0];
+    const { result } = renderHook(
+      () => useSubscriptionsList({ today: TODAY, focusEntityId: e.entity_id }),
+      { wrapper },
+    );
+    await waitFor(() => expect(result.current.summary.status).toBe("ready"));
+    act(() => result.current.summary.toggleTick("PETTY_CASH"));
+    await act(async () => {
+      result.current.confirmChange(e, result.current.summary.view!.pendingChange!);
+    });
+    await waitFor(() => expect(result.current.changePrompt?.modal.kind).toBe("reactivate_quote"));
+    await act(async () => {
+      await result.current.applyChangePrompt();
+    });
+    await waitFor(() => expect(result.current.accountStep).not.toBeNull());
+    await act(() => result.current.confirmAccount(result.current.accountStep!.picked!));
+    expect(result.current.declined).toMatchObject({
+      message: "That card was declined: insufficient funds",
+      autoRetry: false,
+    });
+    expect(result.current.celebration).toBeNull();
+    expect(result.current.summary.view?.pendingChange?.codes).toEqual(["PETTY_CASH"]);
   });
 
   it("06·B: Done on the declined modal keeps the ticks pending; a purchase's 402 asks the same way", async () => {

@@ -30,7 +30,7 @@ const LABEL: Record<ModuleStatus, string> = {
   trialing: "free trial",
   cancelled: "cancelled",
   past_due: "payment due",
-  ended: "ended",
+  ended: "suspended",
   trial_expired: "trial expired",
   not_subscribed: "not subscribed",
 };
@@ -62,7 +62,7 @@ function mod(code: "PETTY_CASH" | "PAYMENT_REQUEST", status: ModuleStatus, days 
     }
     case "ended": {
       const d = inDays(-30);
-      return { ...base, date_label: "Ended", date: d.text, date_iso: d.iso };
+      return { ...base, date_label: "Suspended", date: d.text, date_iso: d.iso };
     }
     case "not_subscribed":
       return { ...base, date_label: null, date: null, date_iso: null };
@@ -241,9 +241,22 @@ export const INCOMING_TRANSFERS: IncomingTransfer[] = [
   },
 ];
 
-export type ListFixture = "A" | "B" | "F";
+export type ListFixture = "A" | "B" | "F" | "T";
 
-/** 04-A the full list, 04-B nothing paid for, 04-F a payment failed (the suspended rows only). */
+/** Paid modules that have ended (owner, 2026-12-12): one beside a module never started, two together. */
+const ENDED_ENTITIES: PortalEntity[] = [
+  company(
+    "Ember Row Limited",
+    mod("PETTY_CASH", "ended"),
+    mod("PAYMENT_REQUEST", "not_subscribed"),
+  ),
+  company("Fernhill Limited", mod("PETTY_CASH", "ended"), mod("PAYMENT_REQUEST", "ended")),
+];
+
+/**
+ * 04-A the full list, 04-B nothing paid for, 04-F a payment failed (the suspended rows only),
+ * T paid modules that have ended.
+ */
 export const LIST_FIXTURES: Record<
   ListFixture,
   { page: PayerSubscriptions; transfers: IncomingTransfer[] }
@@ -254,8 +267,9 @@ export const LIST_FIXTURES: Record<
     page: subscriptionsPage(ENTITIES.filter((e) => e.modules.some((m) => m.status === "past_due"))),
     transfers: [],
   },
+  T: { page: subscriptionsPage(ENDED_ENTITIES), transfers: [] },
 };
 
 export function isListFixture(value: string | null | undefined): value is ListFixture {
-  return value === "A" || value === "B" || value === "F";
+  return value === "A" || value === "B" || value === "F" || value === "T";
 }

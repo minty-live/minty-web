@@ -80,10 +80,12 @@ import {
   applyChange,
   billsAnything,
   needsAccountChoice,
+  seamsOf,
 } from "@/features/subscription/api/moduleChanges";
 import {
   activateSubscription,
   getModulePage,
+  reactivationQuote,
   startTrial as postStartTrial,
   type ModuleCode,
   type ModulePage,
@@ -122,6 +124,7 @@ import {
 import {
   buildChangeModal,
   menuCodes,
+  reactivationQuoteModal,
   ticksFor,
   type ChangeModal,
 } from "@/features/subscription/lib/changeModal";
@@ -174,8 +177,12 @@ export type ApplyRequest = {
   reason?: string;
 };
 
-/** A cancellation asked about and not yet confirmed: an `ApplyRequest` plus the modal's words. */
-export type ChangePrompt = ApplyRequest & { modal: ChangeModal };
+/**
+ * A change asked about and not yet confirmed: an `ApplyRequest` plus the modal's words. A
+ * cancellation's Confirm applies it; a reactivation quote's (`next: "accounts"`) only goes on to
+ * "Billing Accounts", whose Confirm charges - the quote is shown before anything is paid.
+ */
+export type ChangePrompt = ApplyRequest & { modal: ChangeModal; next?: "accounts" };
 
 /**
  * A change that billed, paid: its section-06 modal celebrates it, and its Confirm lands the row
@@ -332,6 +339,8 @@ export type UseSubscriptionsListResult = {
   /** The panel's _Change_ beside the card: "Billing Accounts" as a move of this company alone. */
   changePaymentMethod: (entity: PortalEntity) => void;
   subscribe: (entity: PortalEntity, code: ModuleCode) => void;
+  /** A paid module that has ended (the cell's Reactivate): its row, that module ticked. */
+  reactivateEnded: (entity: PortalEntity, code: ModuleCode) => void;
   requestTransfer: (entity: PortalEntity) => void;
   cancelSubscription: (entity: PortalEntity) => void;
   reactivate: (entity: PortalEntity) => void;
@@ -697,6 +706,32 @@ export function useSubscriptionsList({
    * `pendingChange` the buttons are gated on - and activation must not go dead with it: the
    * sheet opens all the same and the row lands on its result with no celebration.
    */
+  /**
+   * An ended paid module started again (a past-due termination, or a cancellation that ran out):
+   * its quote first - the unpaid days, the new period and the total charged today - and only its
+   * Confirm opens "Billing Accounts", whose Confirm charges (`applyChange` -> `reactivate`). The
+   * quote is a read; a failure to read it is a toast and nothing is asked.
+   */
+  const askReactivation = useCallback(
+    async (request: ApplyRequest, codes: ModuleCode[]) => {
+      setChangeBusy(true);
+      try {
+        const quote = await reactivationQuote(request.entity.entity_id, codes);
+        const modal = reactivationQuoteModal(request.page, quote);
+        if (!modal) {
+          void openAccounts(request.entity, request);
+          return;
+        }
+        setChangePrompt({ ...request, modal, next: "accounts" });
+      } catch (err) {
+        showToast(sentence(err), "error");
+      } finally {
+        setChangeBusy(false);
+      }
+    },
+    [openAccounts, showToast],
+  );
+
   const ask = useCallback(
     (entity: PortalEntity, change: PendingChange, page: ModulePage, activate: boolean) => {
       const modal = buildChangeModal(page, change.codes);
@@ -705,13 +740,21 @@ export function useSubscriptionsList({
         void openActivate(entity, request);
         return;
       }
+      const ended = seamsOf(page, change.codes).reactivate_ended ?? [];
+      if (ended.length > 0) {
+        void askReactivation(
+          request,
+          ended.map((c) => c.code),
+        );
+        return;
+      }
       if (billsAnything(page, change.codes)) {
         void openAccounts(entity, request);
         return;
       }
       if (modal) setChangePrompt({ entity, change, modal, page });
     },
-    [openActivate, openAccounts],
+    [openActivate, openAccounts, askReactivation],
   );
   const confirmChange = useCallback(
     (entity: PortalEntity, change: PendingChange) => {
@@ -884,9 +927,16 @@ export function useSubscriptionsList({
   const applyChangePrompt = useCallback(
     async (reason?: string) => {
       if (!changePrompt || changeBusy) return false;
+      if (changePrompt.next === "accounts") {
+        // The reactivation quote was agreed: the account that pays is asked next, and charges.
+        const { entity, change, page, celebrate } = changePrompt;
+        setChangePrompt(null);
+        await openAccounts(entity, { entity, change, page, card: null, celebrate });
+        return false;
+      }
       return apply({ ...changePrompt, celebrate: null, reason });
     },
-    [changePrompt, changeBusy, apply],
+    [changePrompt, changeBusy, apply, openAccounts],
   );
   // The celebration's Confirm - and its Escape and backdrop, since the change is already paid:
   // the row lands on its result.
@@ -1099,6 +1149,19 @@ export function useSubscriptionsList({
       router.push(moduleRoutes(entity.entity_id).activate(code)),
     [router],
   );
+  // Already on the list: open the row in place (the open row is state, seeded from `?entity=`
+  // only on arrival), then carry `?tick=` so the tick effect above seeds it once the row's page
+  // model is in - its seam is `reactivate_ended`, quoted before anything is charged.
+  const reactivateEnded = useCallback(
+    (entity: PortalEntity, code: ModuleCode) =>
+      guardLeave(() => {
+        setResult(null);
+        setLandingDismissed(true);
+        setOpenEntityId(entity.entity_id);
+        router.push(moduleRoutes(entity.entity_id).reactivate([code]));
+      }),
+    [guardLeave, router],
+  );
   const requestTransfer = useCallback(
     (entity: PortalEntity) =>
       router.push(`${PORTAL.subscriber}?entity=${encodeURIComponent(entity.entity_id)}`),
@@ -1176,6 +1239,7 @@ export function useSubscriptionsList({
     dismissResult,
     changePaymentMethod,
     subscribe,
+    reactivateEnded,
     requestTransfer,
     cancelSubscription,
     reactivate,

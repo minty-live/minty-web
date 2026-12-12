@@ -42,6 +42,8 @@ function press(cta: ModuleCtaModel, codes: ModuleCode[], on: ModuleCtaHandlers):
     case "resume":
       return () => on.resume(code);
     case "reactivate":
+    case "reactivate_ended":
+      // Both tick the modules on the list's row; what the tick does is the row's (`tickOf`).
       return () => on.reactivate(codes);
   }
 }

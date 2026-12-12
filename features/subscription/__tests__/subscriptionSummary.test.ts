@@ -100,6 +100,23 @@ describe("pageFromList", () => {
   });
 });
 
+describe("pageFromList - an ended paid module (owner, 2026-12-12)", () => {
+  it("draws Subscription Suspended with Reactivate, never Trial Expired", () => {
+    const orchid = ENTITIES.find((e) => e.entity_name === "Orchid Lane Limited")!;
+    const ended = {
+      ...orchid,
+      modules: [
+        { ...orchid.modules[0], status: "ended" as const, status_label: "suspended" },
+        orchid.modules[1],
+      ],
+    };
+    const view = buildSummaryView(pageFromList(ended), ended, null, TODAY);
+    expect(view.modules[0].view.state).toBe("terminated");
+    expect(view.modules[0].view.status.text).toBe("Subscription Suspended");
+    expect(view.modules[0].seam).toBe("reactivate_ended");
+  });
+});
+
 describe("the cards and their ticks", () => {
   it("M11: nothing started - two Start Free Trial buttons", () => {
     expect(ticks("M11")).toEqual([
@@ -506,6 +523,20 @@ describe("a tick pending (05·B)", () => {
     const restored = withTicks("M61", { PETTY_CASH: true });
     expect(restored.modules[0]).toMatchObject({ tick: "ticked", chip: "Restoring" });
     expect(restored.pendingChange?.seam).toBe("reactivate");
+  });
+
+  it("an ended paid module ticked - Restoring, confirm = reactivate_ended (quoted first)", () => {
+    const base = SUMMARY_FIXTURES.M31;
+    const ended: ModulePage = {
+      ...base,
+      cards: base.cards.map((c, i) => (i === 0 ? { ...c, terminated: true } : c)),
+    };
+    const own = view("M31", ended);
+    expect(own.modules[0]).toMatchObject({ tick: "unticked", seam: "reactivate_ended" });
+    expect(own.modules[0].view.status.text).toBe("Subscription Suspended");
+    const v = buildSummaryView(ended, ENTITY, WALLET, TODAY, { PETTY_CASH: true });
+    expect(v.modules[0]).toMatchObject({ tick: "ticked", chip: "Restoring" });
+    expect(v.pendingChange?.seam).toBe("reactivate_ended");
   });
 
   it("NX21a: unticking a confirmed trial - no chip, the trial now, no future to draw", () => {

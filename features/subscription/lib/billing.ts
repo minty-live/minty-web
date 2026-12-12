@@ -52,6 +52,8 @@ export const PAYMENT_METHODS = "Payment Methods";
 export const ADD_PAYMENT_METHOD = "+ Add payment method";
 export const UPDATE_CARD = "Update card";
 export const INVOICE_HISTORY = "Invoice History";
+export const ENTITIES_ON_ACCOUNT = "Entities on this account";
+export const NO_ENTITIES_ON_ACCOUNT = "No entities are billed to this account yet.";
 export const NO_CARD = "No card saved";
 export const NO_CARD_BODY =
   "Trials keep running without one. A subscription cannot start, and nothing is charged, until a card is here.";

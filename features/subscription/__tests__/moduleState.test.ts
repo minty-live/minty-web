@@ -186,7 +186,15 @@ describe("CTA looks", () => {
     );
     const kinds = new Set(all.map((v) => v.cta.kind));
     expect([...kinds].sort()).toEqual(
-      ["activate", "activate_trial", "manage", "reactivate", "resume", "start_trial"].sort(),
+      [
+        "activate",
+        "activate_trial",
+        "manage",
+        "reactivate",
+        "reactivate_ended",
+        "resume",
+        "start_trial",
+      ].sort(),
     );
     for (const v of all) {
       if (["manage", "activate", "activate_trial"].includes(v.cta.kind))
@@ -210,6 +218,35 @@ describe("daysUntil", () => {
     expect(daysUntil("soon", today)).toBeNull();
     expect(daysLabel(1)).toBe("1 day remaining");
     expect(daysLabel(3)).toBe("3 days remaining");
+  });
+});
+
+describe("an ended paid module (owner, 2026-12-12)", () => {
+  // A past-due termination, or a paid cancellation that ran out: the API flags it `terminated`.
+  const ended: ModuleCard = { ...petty("D"), terminated: true, arrears_owed: 13548 };
+
+  it("is terminated - 'Subscription Suspended', not 'Trial Expired' - and offers Reactivate Subscription", () => {
+    expect(moduleState(ended)).toBe("terminated");
+    const v = resolveModuleState(ended, TODAY);
+    expect(v.status).toEqual({ text: "Subscription Suspended", tone: "muted" });
+    expect(v.live).toBe(false);
+    expect(v.cta).toEqual({
+      kind: "reactivate_ended",
+      label: "Reactivate Subscription",
+      variant: "filled",
+    });
+  });
+
+  it("is never confused with a suspension: the failed payment is gone, so no banner", () => {
+    expect(paymentFailed([resolveModuleState(ended, TODAY)])).toBe(false);
+  });
+
+  it("two ended modules share ONE Reactivate - one invoice for the company", () => {
+    const both = [
+      ended,
+      { ...ended, code: "PAYMENT_REQUEST" as const, name: "Payment Request" },
+    ].map((c) => resolveModuleState(c, TODAY));
+    expect(sharedCta(both)?.kind).toBe("reactivate_ended");
   });
 });
 

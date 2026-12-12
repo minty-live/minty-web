@@ -46,6 +46,8 @@ export type RowHandlers = {
   onToggle: (entity: PortalEntity) => void;
   onStartTrial: (entity: PortalEntity, code: ModuleCode) => void;
   onSubscribe: (entity: PortalEntity, code: ModuleCode) => void;
+  /** A paid module that has ended: Reactivate opens its row, that module ticked. */
+  onReactivate: (entity: PortalEntity, code: ModuleCode) => void;
   /**
    * A company nobody pays for yet: confirm its billing, which makes the viewer its subscriber.
    * Asked from the OPEN row's Confirm Subscription Change slot (the user, 2026-10-08), never
@@ -148,6 +150,7 @@ function Row({ row, focused, on }: { row: SubscriptionRow; focused: boolean; on:
           className={LIST_CELL}
           onStartTrial={(code) => on.onStartTrial(row.entity, code)}
           onSubscribe={(code) => on.onSubscribe(row.entity, code)}
+          onReactivate={(code) => on.onReactivate(row.entity, code)}
         />
       ))}
       <div className={`flex items-center gap-2 sm:gap-4 ${LIST_ACTIONS}`}>

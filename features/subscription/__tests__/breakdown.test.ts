@@ -46,6 +46,26 @@ describe("the billing breakdown CSV", () => {
     expect(extension).toBe("Company E Limited,Petty Cash,120.50,26-Jul-26,,90.32");
   });
 
+  it("unpaid days of a reactivated module end on the day access did, as an extension does", () => {
+    const csv = breakdownCsv({
+      ...BREAKDOWN,
+      rows: [
+        {
+          ...BREAKDOWN.rows[0],
+          subscription: "Petty Cash",
+          kind: "arrears",
+          monthly_minor: 28000,
+          period_start: "2027-01-15T00:00:00+00:00",
+          period_end: "2027-01-30T00:00:00+00:00",
+          charged_minor: 13548,
+        },
+      ],
+    });
+    expect(csv.split("\r\n")[1]).toBe(
+      "Nexora Health Limited,Petty Cash,280,15-Jan-27,30-Jan-27,135.48",
+    );
+  });
+
   it("quotes a name a spreadsheet would split, and doubles its quotes", () => {
     const csv = breakdownCsv({
       ...BREAKDOWN,

@@ -14,7 +14,12 @@
  * - one addition: a trial confirmed or an expired trial bought back → "Activate <Module>"
  *   (B-01); a cancellation resumed → "Continue <Module>" (B-04), for an unticked trial ticked
  *   again "…will continue on a paid plan when its trial ends"; a suspension reactivated →
- *   "Reactivating <Module>" (B-03).
+ *   "Reactivating <Module>" (B-03), and so is an ENDED paid module started again (a past-due
+ *   termination or a cancellation that ran out) - once paid, after its quote.
+ *
+ * An ended paid module is the one change that is QUOTED before the Billing Accounts sheet:
+ * `reactivationQuoteModal` names the unpaid past-due days, the new period to the unchanged next
+ * billing date and the total charged today (minty-subscription-api's `reactivate-quote`).
  *
  * (B-02, the free trial, is the list's own Start Trial dialog, 04-G.) The copy is the design's;
  * "another 30 days" is the prorated rule's floor (access until the later of the period end and
@@ -29,10 +34,13 @@
  * Copied to minty-payment-request-web at the same path and ported to Flask (Minty `static/js/minty_dialog.js` + `static/css/minty_dialog.css`) - change all three.
  */
 
+import { formatMoney } from "@minty/shared/money";
 import type {
   ModuleCard,
   ModuleCode,
   ModulePage,
+  ReactivationLine,
+  ReactivationQuote,
 } from "@/features/subscription/api/moduleSettings";
 import type { ConfirmTone, ModalImage } from "@/components/ui/ConfirmDialog";
 import type { ModuleRef, ResultPart } from "@/features/subscription/lib/changeResult";
@@ -50,6 +58,7 @@ import {
 export type ModalKind =
   | "activate"
   | "reactivate"
+  | "reactivate_quote"
   | "continue"
   | "remove"
   | "cancel_subscription"
@@ -304,6 +313,7 @@ export function buildChangeModal(page: ModulePage, codes: ModuleCode[]): ChangeM
       };
     }
     case "reactivate":
+    case "reactivate_ended":
       return {
         kind: "reactivate",
         title: { lead: "Reactivating", module: m, tail: "" },
@@ -325,4 +335,56 @@ export function buildChangeModal(page: ModulePage, codes: ModuleCode[]): ChangeM
         confirmTone: "teal",
       };
   }
+}
+
+const QUOTE_LINE: Record<ReactivationLine["kind"], string> = {
+  unpaid_days: "Unpaid days",
+  new_period: "New period",
+  credit: "Credit",
+};
+
+/**
+ * What reactivating ended paid modules charges, asked BEFORE the Billing Accounts sheet: one
+ * paragraph per invoice line ("Unpaid days: 15 January 2027 to 30 January 2027 - HKD 135.48"),
+ * the total charged today, and the next billing date, which does not move. Billed amounts keep
+ * their cents (`formatMoney`). Null when the quote names no card the page has.
+ */
+export function reactivationQuoteModal(
+  page: ModulePage,
+  quote: ReactivationQuote,
+): ChangeModal | null {
+  const cards = quote.codes
+    .map((code) => page.cards.find((c) => c.code === code))
+    .filter((c): c is ModuleCard => c !== undefined);
+  if (cards.length === 0) return null;
+  const day = (value: string | null) => {
+    const d = zonedDay(value, page.timezone);
+    return d ? longDate(d) : null;
+  };
+  const money = (amount: string) => formatMoney(amount, quote.currency);
+  const paragraphs: ResultPart[][] = quote.lines.map((line) => {
+    const start = day(line.period_start);
+    const end = day(line.period_end);
+    const span = start && end ? `${start} to ${end}` : null;
+    return [
+      strong(`${QUOTE_LINE[line.kind]}:`),
+      plain(
+        span ? ` ${span} - ${money(line.amount_formatted)}` : ` ${money(line.amount_formatted)}`,
+      ),
+    ];
+  });
+  paragraphs.push([strong("Total today:"), plain(` ${money(quote.total_formatted)}`)]);
+  const next = day(quote.next_billing_date);
+  if (next) paragraphs.push([plain(`Your next billing date stays ${next}.`)]);
+  const only = cards.length === 1 ? cards[0] : null;
+  return {
+    kind: "reactivate_quote",
+    title: only
+      ? { lead: "Reactivate", module: ref(only), tail: "" }
+      : { lead: "Reactivate Subscription", module: null, tail: "" },
+    image: "surprised",
+    paragraphs,
+    confirmLabel: CONFIRM,
+    confirmTone: "teal",
+  };
 }

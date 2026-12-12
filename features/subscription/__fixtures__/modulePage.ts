@@ -144,6 +144,11 @@ function cancelling(code: ModuleCard["code"], daysLeft: number): ModuleCard {
   };
 }
 
+/** A paid module ended - a past-due termination - with its unpaid days owed (2026-12-12). */
+function terminated(code: ModuleCard["code"]): ModuleCard {
+  return { ...trialExpired(code), trial_expired: false, terminated: true, arrears_owed: 13548 };
+}
+
 function suspended(code: ModuleCard["code"]): ModuleCard {
   const end = daysFromToday(9);
   return {
@@ -225,7 +230,7 @@ function page(cards: ModuleCard[], extra: Partial<ModulePage> = {}): ModulePage 
   };
 }
 
-export type FixtureFrame = "A" | "B" | "C" | "D" | "E" | "F";
+export type FixtureFrame = "A" | "B" | "C" | "D" | "E" | "F" | "T";
 
 /** 03-A … 03-F, keyed by the frame's letter. */
 export const FIXTURES: Record<FixtureFrame, ModulePage> = {
@@ -241,6 +246,8 @@ export const FIXTURES: Record<FixtureFrame, ModulePage> = {
   E: page([cancelling("PETTY_CASH", 15), active("PAYMENT_REQUEST")]),
   /** Both modules suspended - a payment failed. */
   F: page([suspended("PETTY_CASH"), suspended("PAYMENT_REQUEST")]),
+  /** A paid module that has ended (its past-due window ran out), one never started. */
+  T: page([terminated("PETTY_CASH"), neverStarted("PAYMENT_REQUEST")]),
 };
 
 /** 03-A seen by an admin who is not the payer: no buttons, the payer named. */
@@ -305,6 +312,7 @@ export type ResultFrame =
   | "RV41"
   | "RV51"
   | "RV61"
+  | "RT71"
   | "RNX21a"
   | "RN21a";
 
@@ -378,6 +386,12 @@ export const RESULT_FIXTURES: Record<
     asked: { kind: "ticks", codes: ["PETTY_CASH"] },
     after: page([active("PETTY_CASH"), neverStarted("PAYMENT_REQUEST")]),
   },
+  /** An ended paid module reactivated: its quote, then one invoice - restored. */
+  RT71: {
+    before: page([terminated("PETTY_CASH"), neverStarted("PAYMENT_REQUEST")]),
+    asked: { kind: "ticks", codes: ["PETTY_CASH"] },
+    after: page([active("PETTY_CASH"), neverStarted("PAYMENT_REQUEST")]),
+  },
   /** A confirmed trial unticked (NX): the trial stops converting; nothing else bills. */
   RNX21a: {
     before: SUMMARY_FIXTURES.N21a,
@@ -445,6 +459,7 @@ export function isFixtureFrame(value: string | null | undefined): value is Fixtu
     value === "C" ||
     value === "D" ||
     value === "E" ||
-    value === "F"
+    value === "F" ||
+    value === "T"
   );
 }

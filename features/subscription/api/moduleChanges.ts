@@ -15,6 +15,9 @@
  *   reactivate      a suspended module, ticked - `retry-payment` (the outstanding invoice)
  *   subscribe       an expired trial, ticked - `restart-billing` (THIS CHARGES); a 402 "Choose
  *                   a card …" means no card is nominated, so the billing account is asked for
+ *   reactivate_ended an ENDED paid module, ticked - `reactivate` (THIS CHARGES one invoice: the
+ *                   unpaid past-due days and the new period, quoted first; 2026-12-12); its
+ *                   402s read as `subscribe`'s
  *
  * Before any of it, for a change that bills (`billsAnything`), Manage Subscriptions has already
  * put the company on the billing account the payer picked (`POST /billing/accounts/move`), so
@@ -37,6 +40,7 @@ import { ApiError } from "@/lib/apiClient";
 import {
   authorizeBilling,
   cancelModule,
+  reactivateModules,
   renewModule,
   restartBilling,
   retryPayment,
@@ -170,6 +174,21 @@ export async function applyChange(
       await restartBilling(
         entityId,
         expired.map((c) => c.code),
+      );
+    } catch (err) {
+      if (noCardNominated(err)) return { ...NONE, needsCard: (err as ApiError).message };
+      if (declinedBy(err))
+        return { ...NONE, declined: { message: (err as ApiError).message, autoRetry: false } };
+      throw err;
+    }
+  }
+
+  const ended = by.reactivate_ended ?? [];
+  if (ended.length > 0) {
+    try {
+      await reactivateModules(
+        entityId,
+        ended.map((c) => c.code),
       );
     } catch (err) {
       if (noCardNominated(err)) return { ...NONE, needsCard: (err as ApiError).message };

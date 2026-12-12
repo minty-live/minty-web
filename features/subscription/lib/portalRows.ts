@@ -19,11 +19,21 @@ import type {
 import { daysUntil, daysLabel } from "@/features/subscription/lib/moduleState";
 
 /**
- * The cell a module gets. `start_trial` and `subscribe` are buttons; the rest are words.
+ * The cell a module gets. `start_trial`, `subscribe` and `reactivate` are buttons; the rest are
+ * words. `reactivate` is a paid module that has ended (owner, 2026-12-12): Suspended over
+ * Reactivate, which opens the row ticked for Reactivate Subscription - never Subscribe, whose
+ * activate path is a trial's.
  * `inactive` is what a button becomes on a row the viewer may not change (`can_manage` false).
  */
 export type ModuleCellKind =
-  "start_trial" | "subscribe" | "trial" | "active" | "cancels" | "suspended" | "ended" | "inactive";
+  | "start_trial"
+  | "subscribe"
+  | "reactivate"
+  | "trial"
+  | "active"
+  | "cancels"
+  | "suspended"
+  | "inactive";
 
 export type ModuleCell = {
   code: ModuleCode;
@@ -64,9 +74,9 @@ function cellFor(m: PortalModule, today: Date): Omit<ModuleCell, "code" | "name"
       };
     case "ended":
       return {
-        kind: "subscribe",
-        eyebrow: "Ended",
-        text: "Subscribe",
+        kind: "reactivate",
+        eyebrow: "Suspended",
+        text: "Reactivate",
         tone: "teal",
         daysRemaining: null,
       };
@@ -106,12 +116,12 @@ export function moduleCell(m: PortalModule, today: Date): ModuleCell {
 
 /**
  * The bottom section holds the companies with nothing to offer at all: EVERY module suspended
- * (frame 04-A's Halcyon Labs). A company with one suspended module and anything else on the
+ * (frame 04-A's Halcyon Labs) - past due, or paid for and ended (owner, 2026-12-12). A company with one suspended module and anything else on the
  * other - live, or even a trial still on offer - stays in the main list (Willow Court, Barley
  * & Co … are drawn there).
  */
 export function rowSection(modules: PortalModule[]): RowSection {
-  return modules.length > 0 && modules.every((m) => m.status === "past_due")
+  return modules.length > 0 && modules.every((m) => m.status === "past_due" || m.status === "ended")
     ? "suspended"
     : "active";
 }
@@ -138,14 +148,14 @@ export function canManage(entity: PortalEntity): boolean {
 
 /**
  * A button cell, as words, for a row the viewer may not change (owner, 2026-11-12: only the
- * subscriber manages): Start Trial reads "Not subscribed"; Subscribe keeps its eyebrow ("Trial
- * Expired", "Ended") over "Not active".
+ * subscriber manages): Start Trial reads "Not subscribed"; Subscribe and Reactivate keep their
+ * eyebrow ("Trial Expired", "Suspended") over "Not active".
  */
 export function readOnlyCell(cell: ModuleCell): ModuleCell {
   if (cell.kind === "start_trial") {
     return { ...cell, kind: "inactive", text: "Not subscribed", tone: "quiet" };
   }
-  if (cell.kind === "subscribe") {
+  if (cell.kind === "subscribe" || cell.kind === "reactivate") {
     return { ...cell, kind: "inactive", text: "Not active", tone: "muted" };
   }
   return cell;
