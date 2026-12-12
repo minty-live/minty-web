@@ -3,7 +3,8 @@
  * — handing the subscription over"), both sides of it:
  *
  * - the payer's side (07-A/B/C/K/L): `/api/me/subscriptions/subscriber-options` - the company,
- *   who is billed today, the admins it could be handed to (each with ITS OWN quote, priced
+ *   who is billed today, the members it could be handed to (any role - one below admin becomes
+ *   admin on accepting, the owner 2026-12-12; each with ITS OWN quote, priced
  *   against the recipient's billing anchor), why it cannot go ahead (`blockers`, the API's
  *   words), and the offer already waiting (`pending_transfer`), if any;
  * - the recipient's side (07-D/E/F/M): `/api/me/subscriptions/transfers` - the offers made to
@@ -25,17 +26,26 @@ import { MULTI_BILLING_ACCOUNTS } from "@/features/subscription/lib/billingAccou
 import { longDate, shortDate, utcDay } from "@/features/subscription/lib/subscriptionSummary";
 import { formatPrice } from "@minty/shared/money";
 
-export const PICK_HEADING = "SELECT NEW SUBSCRIBER FOR THIS ENTITY (Admin Role Only)";
+/** Any member may be picked (the owner, 2026-12-12): one below admin becomes admin on accepting. */
+export const PICK_HEADING = "SELECT NEW SUBSCRIBER FOR THIS ENTITY";
 export const INVITE_HEADING = "Invite someone new";
 export const INVITE_PLACEHOLDER = "name@company.com";
-/** Under Send invite: it acts at once, and the screen's Cancel does not undo it (2026-11-20). */
-export const INVITE_SENT_AT_ONCE =
-  "The invite goes out as soon as you send it. Cancel won't take it back.";
+/**
+ * The invite box SENDS THE TRANSFER REQUEST (the owner, 2026-12-12): one email, and accepting it
+ * brings the person in as an admin and the subscriber. Said under the box.
+ */
+export const INVITE_TRANSFER_NOTE =
+  "They'll get one email to accept the transfer and join this entity as an admin.";
+export const SEND_REQUEST = "Send request";
+/** Beside a member below admin: what accepting does to their role. */
+export const BECOMES_ADMIN = "becomes admin on accepting";
+/** 07-D, to a recipient who is not an admin of the entity yet. */
+export const JOINS_AS_ADMIN_NOTE = "Accepting also makes you an admin of this entity.";
 export const REQUEST_TRANSFER = "Request transfer";
 export const WITHDRAW_REQUEST = "Withdraw request";
 export const REQUEST_WAITING = "A request is already waiting.";
-export const NO_ADMINS =
-  "Nobody on this entity is an admin. Someone has to be an admin here before the bill can sit with them.";
+export const NO_MEMBERS =
+  "Nobody else is in this entity yet. Invite someone below to send them the request.";
 export const NO_COMPANY = "No entity was picked. Open this from a row on Manage Subscriptions.";
 export const NO_REQUESTS = "No requests waiting";
 export const NO_REQUESTS_BODY =
@@ -106,17 +116,44 @@ export function responsibilityNote(entityName: string, paidUntil: Date | null): 
   return `Send request to take over the subscription. You are still responsible for ${entityName} until the transfer is successfully completed.${until}`;
 }
 
-/** The person an offer is waiting on, from the candidates (the API names them by id). */
+/**
+ * The person an offer is waiting on, from the candidates (the API names them by id). Someone
+ * invited with the request (invite + transfer) is on no list until they join: the API names
+ * them in `to_name` - their address.
+ */
 export function pendingRecipient(
   options: SubscriberOptions,
 ): (SubscriberCandidate & { since: Date | null }) | null {
   const pending: PendingTransfer | null | undefined = options.pending_transfer;
   if (!pending) return null;
-  const person = options.candidates.find((c) => c.id === pending.to_user_id);
+  const person = pending.to_user_id
+    ? options.candidates.find((c) => c.id === pending.to_user_id)
+    : undefined;
   const since = utcDay(pending.since);
-  return person
-    ? { ...person, since }
-    : { id: pending.to_user_id, name: "", email: "", is_current: false, since };
+  if (person) return { ...person, since };
+  const named = pending.to_name ?? "";
+  return {
+    id: pending.to_user_id ?? "",
+    name: "",
+    email: named.includes("@") ? named : "",
+    is_current: false,
+    since,
+  };
+}
+
+const ROLE_WORDS: Record<string, string> = {
+  super_admin: "Super Admin",
+  admin: "Admin",
+  accountant: "Accountant",
+  shop_manager: "Shop Manager",
+  cashier: "Cashier",
+};
+
+/** "Cashier · becomes admin on accepting" for a member below admin; null for an admin. */
+export function roleNote(person: SubscriberCandidate): string | null {
+  if (person.is_current || person.is_admin !== false) return null;
+  const role = ROLE_WORDS[person.role ?? ""] ?? "Member";
+  return `${role} · ${BECOMES_ADMIN}`;
 }
 
 /** "Sent 26 Aug 2026 to Jiwon Kim. Nothing has changed and you are still the subscriber. …" */

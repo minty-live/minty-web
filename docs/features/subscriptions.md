@@ -1130,17 +1130,31 @@ payer's money does not cover, and the subscription moves.
   unreadable billing leaves the sentence off rather than failing the screen. **And the payer
   portal writes its datetimes RFC 822** — `"Sun, 18 Oct 2026 12:00:00 GMT"`, not ISO — so
   `utcDay` reads both; reading only the ISO prefix dropped every date on these screens against
-  the real API while the ISO fixtures kept the tests green) — then the picker: "SELECT NEW SUBSCRIBER FOR THIS ENTITY (Admin Role Only)", a
-  radio per admin of the company (`/api/me/subscriptions/subscriber-options?entity=`), the
+  the real API while the ISO fixtures kept the tests green) — then the picker: "SELECT NEW SUBSCRIBER FOR THIS ENTITY" (was "(Admin Role Only)" until the
+  owner, 2026-12-12), a radio per approved MEMBER of the company
+  (`/api/me/subscriptions/subscriber-options?entity=`). A member below admin carries "<Role> ·
+  becomes admin on accepting" (`roleNote`, from the API's `role`/`is_admin`): accepting makes
+  them admin. The
   current payer disabled and tagged _Current_ (the pick's own charge used to print under it —
   "They’ll be charged HKD 88 for <from> to <to> …" — removed 2026-09-24 by decision, along
   with `candidateCharge`; the recipient is still told what accepting costs them, on 07-D, the
   screen where that money is actually owed), the API's `blockers` in amber (they disable _Request transfer_), "Invite someone
-  new" (an address, _Send invite_ → `invite-admin`; the answer or the refusal stays by the box;
-  under it, since 2026-11-20, "The invite goes out as soon as you send it. Cancel won't take it
-  back." - `INVITE_SENT_AT_ONCE`, the button's `aria-describedby`),
-  _Cancel_ / _Request transfer_ (`POST /transfer {entity, to_user}`) — beside Minty handing the
-  papers to Lemon.
+  new" — **invite + transfer** (the owner, 2026-12-12): an address and _Send request_
+  (`POST /transfer/invite {entity, email}`):
+  - A member's address gets the request as if picked.
+  - Anybody else gets it with an admin invitation, in ONE email (the transfer's). Its button
+    signs them in with that address, and accepting the transfer brings them in as an admin and
+    the subscriber.
+  - Success lands on 07-B, like _Request transfer_; a refusal stays by the box.
+  - Under the box: "They'll get one email to accept the transfer and join this entity as an
+    admin." (`INVITE_TRANSFER_NOTE`, the button's `aria-describedby`; it replaced 2026-11-20's
+    "The invite goes out as soon as you send it…").
+  - A recipient whose own payment is being collected is NOT refused here: the request waits, and
+    their accept is held (07-D shows the API's reason and disables Confirm).
+  - 07-D tells a recipient who is not an admin yet "Accepting also makes you an admin of this
+    entity." (`JOINS_AS_ADMIN_NOTE`, from `joins_as_admin`).
+    _Cancel_ / _Request transfer_ (`POST /transfer {entity, to_user}`) — beside Minty handing the
+    papers to Lemon.
 - **07-B "Transfer requested"**: "Request has been sent to <email>." and the responsibility
   sentence again, Lemon stamping the papers, _Back to Manage Subscriptions_ → the list with this
   company's row open (`?entity=`).

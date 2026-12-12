@@ -89,24 +89,60 @@ describe("TransferSubscriptionScreen", () => {
     expect(push).toHaveBeenCalledWith("/subscription/subscriptions?entity=e-company-b");
   });
 
-  // 2026-11-20 (Save buttons that cover what the screen saves, item 8): Send invite acts at once,
-  // beside a Cancel that reads as if it could undo it - so the line under it says it can't.
-  it("07-A: under Send invite, a line says the invite goes at once and Cancel won't take it back", async () => {
+  // The owner, 2026-12-12: the invite box SENDS THE REQUEST (one email; accepting brings them in
+  // as an admin), so the line under it says so - and there is no second step to come back for.
+  it("07-A: under Send request, a line says one email both invites and asks", async () => {
     serve({ "GET /api/me/subscriptions/subscriber-options": SUBSCRIBER_OPTIONS });
     render(<TransferSubscriptionScreen entityId="e-company-b" />);
     await screen.findByRole("heading", { level: 2, name: "Company B Limited" });
 
-    const note = "The invite goes out as soon as you send it. Cancel won't take it back.";
+    const note = "They'll get one email to accept the transfer and join this entity as an admin.";
     expect(screen.getByText(note)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Send invite" })).toHaveAccessibleDescription(note);
+    expect(screen.getByRole("button", { name: "Send request" })).toHaveAccessibleDescription(note);
   });
 
-  it("07-A2: Send invite is a finger's size (44px)", async () => {
+  it("07-A2: Send request is a finger's size (44px)", async () => {
     serve({ "GET /api/me/subscriptions/subscriber-options": SUBSCRIBER_OPTIONS });
     render(<TransferSubscriptionScreen entityId="e-company-b" />);
     await screen.findByRole("heading", { level: 2, name: "Company B Limited" });
-    expect(screen.getByRole("button", { name: "Send invite" }).className).toMatch(
+    expect(screen.getByRole("button", { name: "Send request" }).className).toMatch(
       /(^| )min-h-11( |$)/,
+    );
+  });
+
+  it("07-A: a member below admin is listed and marked as becoming admin on accepting", async () => {
+    serve({
+      "GET /api/me/subscriptions/subscriber-options": {
+        ...SUBSCRIBER_OPTIONS,
+        candidates: SUBSCRIBER_OPTIONS.candidates.map((c) =>
+          c.id === "u-rebecca" ? { ...c, role: "cashier", is_admin: false } : c,
+        ),
+      },
+    });
+    render(<TransferSubscriptionScreen entityId="e-company-b" />);
+    const picker = await screen.findByRole("region", { name: "Select new subscriber" });
+    expect(within(picker).getByText("Cashier · becomes admin on accepting")).toBeInTheDocument();
+    expect(within(picker).getAllByText(/becomes admin/)).toHaveLength(1);
+  });
+
+  it("07-A → 07-B: an address in the invite box sends the request and lands on Transfer requested", async () => {
+    serve({
+      "GET /api/me/subscriptions/subscriber-options": SUBSCRIBER_OPTIONS,
+      "POST /api/me/subscriptions/transfer/invite": {
+        ok: true,
+        message: "The handover request has been sent.",
+      },
+    });
+    render(<TransferSubscriptionScreen entityId="e-company-b" />);
+    const picker = await screen.findByRole("region", { name: "Select new subscriber" });
+    await userEvent.type(
+      within(picker).getByLabelText("Invite someone new"),
+      "new@oliveandvine.com",
+    );
+    await userEvent.click(within(picker).getByRole("button", { name: "Send request" }));
+    const done = await screen.findByRole("region", { name: "Transfer requested" });
+    expect(within(done).getByText(/Request has been sent to/)).toHaveTextContent(
+      "new@oliveandvine.com",
     );
   });
 

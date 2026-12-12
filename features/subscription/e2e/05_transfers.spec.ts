@@ -43,9 +43,11 @@ test.describe("transfers", () => {
     await requireApp();
   });
 
-  // 2026-11-20: Send invite acts at once; the line under it says Cancel won't take it back.
+  // 2026-12-12 (the owner): the invite box sends the request; the line under it says one email.
   for (const width of [360, 1440]) {
-    test(`at ${width}px the line under Send invite says it goes at once`, async ({ page }) => {
+    test(`at ${width}px the line under Send request says one email invites and asks`, async ({
+      page,
+    }) => {
       await page.setViewportSize({ width, height: 900 });
       await page.route(
         `${SUBSCRIPTION_API_URL}/api/me/subscriptions/subscriber-options?*`,
@@ -56,7 +58,7 @@ test.describe("transfers", () => {
       });
 
       const note = body(page).getByText(
-        "The invite goes out as soon as you send it. Cancel won't take it back.",
+        "They'll get one email to accept the transfer and join this entity as an admin.",
       );
       await expect(note).toBeVisible();
       const box = (await note.boundingBox())!;

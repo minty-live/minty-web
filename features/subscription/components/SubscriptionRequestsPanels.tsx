@@ -33,6 +33,7 @@ import {
   undatedDecline,
   NO_REQUESTS,
   NO_REQUESTS_BODY,
+  JOINS_AS_ADMIN_NOTE,
   TRANSFER_CHARGE_NOTE,
   UNCONFIRMED_NOTE,
   expiresLabel,
@@ -389,6 +390,7 @@ export function IncomingRequestReview({
       </div>
 
       <p className="text-[15px] leading-relaxed text-text-secondary">
+        {row.joins_as_admin && <>{JOINS_AS_ADMIN_NOTE} </>}
         {unconfirmed ? UNCONFIRMED_NOTE : TRANSFER_CHARGE_NOTE}
       </p>
     </section>

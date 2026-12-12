@@ -8,7 +8,8 @@
  * bodies, query names and response types, so the portal screens port mechanically (Part 2
  * step 4). What changed: the base URL is minty-subscription-api (lib/apiClient.ts), and the token
  * refresh is gone - a 401 goes back through Flask's re-handoff instead (lib/handoff.ts).
- * `invite-admin` is the one route the API forwards to Flask; the caller cannot tell.
+ * `transfer/invite` is the one route whose invitation the API asks accounts-api for; the caller
+ * cannot tell.
  *
  * Person-scoped: no `X-Entity-Id` on any of these. Where a route names a company it does so in
  * the query string or the body (`entity`), as Flask's routes/portal.py did.
@@ -219,13 +220,20 @@ export type SubscriberCandidate = {
   name: string;
   email: string;
   is_current: boolean;
+  /** Their role on the entity; any member may be picked (the owner, 2026-12-12). */
+  role?: string;
+  /** False for a member below admin: accepting makes them admin. Absent on an older answer. */
+  is_admin?: boolean;
   quote?: TransferQuote | null;
   trials?: InheritedTrial[];
 };
 
 export type PendingTransfer = {
   id: string;
-  to_user_id: string;
+  /** Null while the request waits on someone invited with it, who has no account here yet. */
+  to_user_id: string | null;
+  /** Who it went to: their name, or the invited address. */
+  to_name?: string;
   status: string;
   since: string;
 };
@@ -266,6 +274,8 @@ export type IncomingTransfer = {
   quote: TransferQuote | null;
   trials: InheritedTrial[];
   blockers: string[];
+  /** True when accepting also makes them an admin of the entity (the owner, 2026-12-12). */
+  joins_as_admin?: boolean;
 };
 
 /** The only portal read that names a company, so the only one that can 404 (not your payer). */
@@ -281,17 +291,21 @@ export async function fetchSubscriberOptions(
   return data;
 }
 
-/** Forwarded by the API to Flask, which owns the invitation. Resolves to the message to show. */
-export async function inviteAdminToEntity(entityId: string, email: string): Promise<string> {
+/**
+ * "Invite someone new" SENDS THE TRANSFER REQUEST (the owner, 2026-12-12): to a member of the
+ * entity as if picked, or - with an admin invitation the API asks accounts-api for - to anybody
+ * else, in one email. Resolves to the message to show.
+ */
+export async function inviteAndTransfer(entityId: string, email: string): Promise<string> {
   const body = await apiFetch<{ ok?: boolean; message?: string }>(
-    "/api/me/subscriptions/invite-admin",
+    "/api/me/subscriptions/transfer/invite",
     {
       method: "POST",
       json: { entity: entityId, email },
     },
   );
-  if (!body?.ok) throw new ApiError(502, "I couldn't send that invitation. Mind trying again?");
-  return body.message ?? "Invitation sent.";
+  if (!body?.ok) throw new ApiError(502, "That request didn’t send. Mind trying again?");
+  return body.message ?? "The handover request has been sent.";
 }
 
 export async function initiateTransfer(entityId: string, toUserId: string): Promise<string> {

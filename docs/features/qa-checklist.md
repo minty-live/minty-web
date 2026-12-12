@@ -326,9 +326,17 @@ pettycashv3.entity_module_subscription WHERE entity_id = '<id>';` — a confirme
       "Current" — it cannot be selected.
 - [ ] A candidate the API flags with a blocker is shown in amber and disables _Request transfer_
       for that pick.
-- [ ] Under _Send invite_ the line "The invite goes out as soon as you send it. Cancel won't take
-      it back." shows at 360 and 1440 without clipping; the answer still shows by the box, and
-      _Cancel_ afterwards does not withdraw the invitation (2026-11-20).
+- [ ] Under _Send request_ (Invite someone new) the line "They'll get one email to accept the
+      transfer and join this entity as an admin." shows at 360 and 1440 without clipping; an
+      address lands on "Transfer requested"; the invitee gets ONE email, whose button signs them
+      in with that address and lands on Subscription requests; accepting makes them admin and
+      subscriber (the owner, 2026-12-12).
+- [ ] Every member is in the picker; a member below admin reads "<Role> · becomes admin on
+      accepting", and is admin after accepting (unchanged after declining).
+- [ ] A recipient whose own payment is being collected can still be sent the request (no red
+      line on the payer's side); on their 07-D the reason shows and Confirm is disabled until
+      it is settled; the request stays pending.
+- [ ] A request waiting on an invitee shows their address once (07-C), at 360 too.
 - [ ] With a request already pending, _Withdraw request_ fires with **no confirmation dialog**
       (there's nothing to lose), shows "Transfer request has been withdrawn", then returns to the
       picker.

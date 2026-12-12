@@ -146,11 +146,11 @@ describe("useTransferSubscription", () => {
     expect(result.current.sendError).toMatch(/needs a saved payment method/);
   });
 
-  it("an invitation posts the address; a refusal keeps it in the box", async () => {
+  it("the invite box sends the request to the address (invite + transfer) and lands on 07-B; a refusal keeps it in the box", async () => {
     serve(SUBSCRIBER_OPTIONS, {
-      "/api/me/subscriptions/invite-admin": {
-        status: 200,
-        body: { ok: true, message: "Invitation sent to new@oliveandvine.com." },
+      "/api/me/subscriptions/transfer/invite": {
+        status: 422,
+        body: { error: "There's already a handover waiting on this entity." },
       },
     });
     const { result } = renderHook(() => useTransferSubscription({ entityId: "e-company-b" }));
@@ -158,22 +158,39 @@ describe("useTransferSubscription", () => {
     act(() => result.current.setInvite("new@oliveandvine.com"));
     await act(() => result.current.sendInvite());
     expect(posts.at(-1)).toEqual({
-      path: "/api/me/subscriptions/invite-admin",
+      path: "/api/me/subscriptions/transfer/invite",
       body: { entity: "e-company-b", email: "new@oliveandvine.com" },
     });
-    expect(result.current.invited).toBe("Invitation sent to new@oliveandvine.com.");
-    expect(result.current.invite).toBe("");
+    expect(result.current.inviteError).toBe("There's already a handover waiting on this entity.");
+    expect(result.current.invite).toBe("new@oliveandvine.com");
+    expect(result.current.requested).toBeNull();
 
     serve(SUBSCRIBER_OPTIONS, {
-      "/api/me/subscriptions/invite-admin": {
-        status: 422,
-        body: { error: "That person is already a member of this entity." },
+      "/api/me/subscriptions/transfer/invite": {
+        status: 200,
+        body: { ok: true, message: "The handover request has been sent." },
       },
     });
-    act(() => result.current.setInvite("harry.kim@oliveandvine.com"));
     await act(() => result.current.sendInvite());
-    expect(result.current.inviteError).toBe("That person is already a member of this entity.");
-    expect(result.current.invite).toBe("harry.kim@oliveandvine.com");
+    expect(result.current.requested).toEqual({ email: "new@oliveandvine.com" });
+    expect(result.current.invite).toBe("");
+    expect(result.current.inviteError).toBeNull();
+  });
+
+  it("an offer waiting on someone invited with it names their address", async () => {
+    serve({
+      ...SUBSCRIBER_OPTIONS,
+      pending_transfer: {
+        id: "t-9",
+        to_user_id: null,
+        to_name: "new@oliveandvine.com",
+        status: "pending",
+        since: "2026-12-12T03:00:00Z",
+      },
+    });
+    const { result } = renderHook(() => useTransferSubscription({ entityId: "e-company-b" }));
+    await waitFor(() => expect(result.current.status).toBe("ready"));
+    expect(result.current.pending?.email).toBe("new@oliveandvine.com");
   });
 
   it("an offer waiting: who, since when; Withdraw posts, tells, and Done reads again", async () => {

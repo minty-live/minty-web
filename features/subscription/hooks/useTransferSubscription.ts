@@ -13,7 +13,10 @@
  * patched: sending creates the pending offer, withdrawing removes it, and the server also
  * recomputes the blockers and quotes.
  *
- * Landings: *Request transfer* → 07-B ("Transfer requested"); *Withdraw request* → 07-K's
+ * *Send request* beside "Invite someone new" offers the handover too (the owner, 2026-12-12): to
+ * a member of the entity as if picked, or - with an admin invitation, one email - to anybody else.
+ *
+ * Landings: *Request transfer* and *Send request* → 07-B ("Transfer requested"); *Withdraw request* → 07-K's
  * modal, whose Done reads the screen again (07-A). *Cancel* / *Back* → the list with this
  * company's row open (the design's M-frame). `fixture`: dev-only, `?fixture=A|C|BLOCKED`.
  */
@@ -28,7 +31,7 @@ import {
   cancelTransfer,
   fetchSubscriberOptions,
   initiateTransfer,
-  inviteAdminToEntity,
+  inviteAndTransfer,
   type SubscriberCandidate,
   type SubscriberOptions,
 } from "@/features/subscription/api/payerPortal";
@@ -44,7 +47,6 @@ export type TransferStatus = "loading" | "ready" | "error";
 
 export const TRANSFER_LOAD_FAILED = "That didn’t come through. Mind trying again?";
 export const TRANSFER_SEND_FAILED = "That request didn’t send. Mind trying again?";
-export const INVITE_FAILED = "That invitation didn’t send. Mind trying again?";
 export const INVITE_INVALID = "That email address doesn’t look right.";
 
 export type UseTransferSubscriptionArgs = {
@@ -67,12 +69,11 @@ export type UseTransferSubscriptionResult = {
   note: string;
   /** An offer already out: the person, and since when. */
   pending: ReturnType<typeof pendingRecipient>;
-  /** The invitation line. */
+  /** The invite box: an address the request goes to (invite + transfer). */
   invite: string;
   setInvite: (value: string) => void;
   inviting: boolean;
   inviteError: string | null;
-  invited: string | null;
   sendInvite: () => Promise<void>;
   /** Request transfer / Withdraw request. */
   busy: boolean;
@@ -119,7 +120,6 @@ export function useTransferSubscription({
   const [invite, setInvite] = useState("");
   const [inviting, setInviting] = useState(false);
   const [inviteError, setInviteError] = useState<string | null>(null);
-  const [invited, setInvited] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [sendError, setSendError] = useState<string | null>(null);
   const [requested, setRequested] = useState<{ email: string } | null>(null);
@@ -166,24 +166,26 @@ export function useTransferSubscription({
   const select = useCallback((id: string) => setSelected(id), []);
 
   const sendInvite = useCallback(async () => {
-    if (!entityId || !invite.trim() || inviting) return;
-    setInvited(null);
+    if (!entityId || !invite.trim() || inviting || pending) return;
     if (!isEmail(invite)) {
       setInviteError(INVITE_INVALID);
       return;
     }
     setInviting(true);
     setInviteError(null);
+    const address = invite.trim();
     try {
-      setInvited(await inviteAdminToEntity(entityId, invite.trim()));
-      // Cleared only on success, so a rejected address stays in the box to be corrected.
+      await inviteAndTransfer(entityId, address);
+      // 07-B, as after Request transfer. A refused address stays in the box to be corrected.
+      setRequested({ email: address });
       setInvite("");
     } catch (err) {
-      setInviteError(sentence(err, INVITE_FAILED));
+      // A 422 is a stated reason, already worded for the person who clicked.
+      setInviteError(sentence(err, TRANSFER_SEND_FAILED));
     } finally {
       setInviting(false);
     }
-  }, [entityId, invite, inviting]);
+  }, [entityId, invite, inviting, pending]);
 
   const request = useCallback(async () => {
     if (!entityId || !chosen || !canRequest) return;
@@ -240,7 +242,6 @@ export function useTransferSubscription({
     setInvite,
     inviting,
     inviteError,
-    invited,
     sendInvite,
     busy,
     sendError,

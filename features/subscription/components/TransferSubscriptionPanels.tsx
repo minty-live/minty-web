@@ -2,8 +2,9 @@
 
 /**
  * The payer's side of a handover, drawn (Figma 07-A/B/C): the picker card - "SELECT NEW
- * SUBSCRIBER FOR THIS ENTITY (Admin Role Only)", a row per admin with the current payer tagged,
- * "Invite someone new", Cancel / Request transfer - beside Minty handing the papers to Lemon;
+ * SUBSCRIBER FOR THIS ENTITY", a row per member with the current payer tagged and a member below
+ * admin marked "becomes admin on accepting", "Invite someone new" (sends the request with an
+ * invitation - the owner, 2026-12-12), Cancel / Request transfer - beside Minty handing the papers to Lemon;
  * the pending state - the amber notice, the person with a Pending tag, Back / Withdraw request
  * - beside Minty with a clock; and "Transfer requested", Lemon stamping the papers. Everything
  * shown is the hook's (`useTransferSubscription`).
@@ -15,13 +16,15 @@ import type { SubscriberCandidate } from "@/features/subscription/api/payerPorta
 import {
   INVITE_HEADING,
   INVITE_PLACEHOLDER,
-  INVITE_SENT_AT_ONCE,
-  NO_ADMINS,
+  INVITE_TRANSFER_NOTE,
+  NO_MEMBERS,
   PICK_HEADING,
   REQUEST_TRANSFER,
   REQUEST_WAITING,
+  SEND_REQUEST,
   WITHDRAW_REQUEST,
   pendingSentence,
+  roleNote,
 } from "@/features/subscription/lib/transfer";
 import { EMAIL_ASCII_HINT, useEmailInput } from "@minty/shared/emailInput";
 
@@ -59,6 +62,7 @@ function CandidateRow({
   onSelect: () => void;
 }) {
   const current = person.is_current;
+  const role = roleNote(person);
   return (
     <label
       className={`flex cursor-pointer items-center gap-3 rounded-lg border px-4 py-3 ${
@@ -85,6 +89,7 @@ function CandidateRow({
         <span className="block truncate text-[13px] text-text-secondary">
           {person.email || "No email on file"}
         </span>
+        {role && <span className="block text-[13px] text-text-muted">{role}</span>}
       </span>
       {current && (
         <span className="shrink-0 rounded-md bg-status-neutral-bg px-2.5 py-1 text-xs font-semibold text-status-neutral-ink">
@@ -110,7 +115,6 @@ export function SubscriberPicker({
   invite,
   inviting,
   inviteError,
-  invited,
   busy,
   canRequest,
   sendError,
@@ -123,7 +127,6 @@ export function SubscriberPicker({
   invite: string;
   inviting: boolean;
   inviteError: string | null;
-  invited: string | null;
   busy: boolean;
   canRequest: boolean;
   sendError: string | null;
@@ -161,7 +164,7 @@ export function SubscriberPicker({
           ))
         ) : candidates.length === 0 ? (
           <p className="rounded-lg border border-dashed border-border-default px-5 py-8 text-center text-sm text-text-secondary">
-            {NO_ADMINS}
+            {NO_MEMBERS}
           </p>
         ) : (
           candidates.map((person) => (
@@ -193,15 +196,15 @@ export function SubscriberPicker({
           <button
             type="button"
             onClick={on.onSendInvite}
-            disabled={inviting || !invite.trim()}
+            disabled={inviting || busy || !invite.trim() || blockers.length > 0}
             aria-describedby="inviteEmail-note"
             className="inline-flex min-h-11 shrink-0 items-center rounded-lg px-3 text-[15px] font-semibold text-text-link hover:opacity-80 disabled:cursor-not-allowed disabled:text-text-disabled"
           >
-            {inviting ? "Sending…" : "Send invite"}
+            {inviting ? "Sending…" : SEND_REQUEST}
           </button>
         </div>
         <p id="inviteEmail-note" className="text-xs text-text-secondary">
-          {INVITE_SENT_AT_ONCE}
+          {INVITE_TRANSFER_NOTE}
         </p>
         {inviteEmail.rejected && (
           <p id="inviteEmail-hint" className="text-sm text-status-danger-ink" role="status">
@@ -211,11 +214,6 @@ export function SubscriberPicker({
         {inviteError && (
           <p className="text-sm text-status-danger-ink" role="alert">
             {inviteError}
-          </p>
-        )}
-        {invited && (
-          <p className="text-sm text-status-success-ink" role="status">
-            {invited}
           </p>
         )}
       </div>
@@ -270,10 +268,19 @@ export function PendingRequestPanel({
       </div>
       <div className="flex items-center justify-between gap-4 rounded-lg border border-border-default bg-surface-card px-8 py-5">
         <div className="min-w-0">
-          <p className="truncate text-[17px] font-semibold text-text-primary">
-            {recipient.name || recipient.email}
-          </p>
-          <p className="truncate text-[15px] text-text-secondary">{recipient.email}</p>
+          {recipient.name ? (
+            <>
+              <p className="truncate text-[17px] font-semibold text-text-primary">
+                {recipient.name}
+              </p>
+              <p className="truncate text-[15px] text-text-secondary">{recipient.email}</p>
+            </>
+          ) : (
+            // Someone invited with the request has only their address: shown once, whole.
+            <p className="break-all text-[17px] font-semibold text-text-primary">
+              {recipient.email}
+            </p>
+          )}
         </div>
         <span className="shrink-0 rounded-md bg-status-neutral-bg px-5 py-2 text-sm font-semibold text-status-neutral-ink">
           Pending

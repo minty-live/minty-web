@@ -70,7 +70,6 @@ export function TransferSubscriptionScreen(args: UseTransferSubscriptionArgs) {
                   invite={t.invite}
                   inviting={t.inviting}
                   inviteError={t.inviteError}
-                  invited={t.invited}
                   busy={t.busy}
                   canRequest={t.canRequest}
                   sendError={t.sendError}
