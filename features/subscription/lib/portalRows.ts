@@ -20,9 +20,10 @@ import { daysUntil, daysLabel } from "@/features/subscription/lib/moduleState";
 
 /**
  * The cell a module gets. `start_trial`, `subscribe` and `reactivate` are buttons; the rest are
- * words. `reactivate` is a paid module that has ended (owner, 2026-12-12): Suspended over
- * Reactivate, which opens the row ticked for Reactivate Subscription - never Subscribe, whose
- * activate path is a trial's.
+ * words. `subscribe` (a trial that expired) and `reactivate` (a paid module that has ended) both
+ * draw an Activate button (the user, 2026-12-12): under "Trial Expired" or "Ended" - "Suspended"
+ * is only a past-due module's. `reactivate` opens the row ticked for Reactivate Subscription,
+ * never the trial's activate path.
  * `inactive` is what a button becomes on a row the viewer may not change (`can_manage` false).
  */
 export type ModuleCellKind =
@@ -68,15 +69,15 @@ function cellFor(m: PortalModule, today: Date): Omit<ModuleCell, "code" | "name"
       return {
         kind: "subscribe",
         eyebrow: "Trial Expired",
-        text: "Subscribe",
+        text: "Activate",
         tone: "teal",
         daysRemaining: null,
       };
     case "ended":
       return {
         kind: "reactivate",
-        eyebrow: "Suspended",
-        text: "Reactivate",
+        eyebrow: "Ended",
+        text: "Activate",
         tone: "teal",
         daysRemaining: null,
       };
@@ -115,13 +116,13 @@ export function moduleCell(m: PortalModule, today: Date): ModuleCell {
 }
 
 /**
- * The bottom section holds the companies with nothing to offer at all: EVERY module suspended
- * (frame 04-A's Halcyon Labs) - past due, or paid for and ended (owner, 2026-12-12). A company with one suspended module and anything else on the
- * other - live, or even a trial still on offer - stays in the main list (Willow Court, Barley
- * & Co … are drawn there).
+ * The bottom section holds the suspended companies: EVERY module past due (frame 04-A's Halcyon
+ * Labs). A company with one suspended module and anything else on the other - live, or even a
+ * trial still on offer - stays in the main list (Willow Court, Barley & Co … are drawn there), and
+ * so does one whose paid modules have ended: "Ended", never "Suspended" (the user, 2026-12-12).
  */
 export function rowSection(modules: PortalModule[]): RowSection {
-  return modules.length > 0 && modules.every((m) => m.status === "past_due" || m.status === "ended")
+  return modules.length > 0 && modules.every((m) => m.status === "past_due")
     ? "suspended"
     : "active";
 }

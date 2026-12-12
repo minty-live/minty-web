@@ -1,7 +1,8 @@
 /**
  * One module's cell on a list row (Figma 04-A): the module's badge in a soft circle, then either
- * a button (Start Trial as a teal pill; Subscribe as a teal word under "Trial Expired"; Reactivate
- * the same under "Suspended", a paid module that has ended) or the state in words ("Trial / 3 days remaining", "Active", "Cancels 20 Aug", "Suspended").
+ * a button (Start Trial as a teal pill; Activate as a smaller teal pill under "Trial Expired", or
+ * under "Ended" for a paid module that has ended - the user, 2026-12-12) or the state in words
+ * ("Trial / 3 days remaining", "Active", "Cancels 20 Aug", "Suspended").
  */
 
 import Image from "next/image";
@@ -89,7 +90,7 @@ export function ModuleCellView({
           Start Trial
         </button>
       ) : cell.kind === "subscribe" || cell.kind === "reactivate" ? (
-        <div className="font-bold leading-tight">
+        <div className="flex flex-col items-start gap-1 font-bold leading-tight">
           <p className="text-sm text-text-primary">{cell.eyebrow}</p>
           <button
             type="button"
@@ -97,7 +98,7 @@ export function ModuleCellView({
               cell.kind === "reactivate" ? onReactivate(cell.code) : onSubscribe(cell.code)
             }
             aria-label={`${cell.text} · ${label}`}
-            className={`text-xl ${TONE.teal} hover:underline`}
+            className="h-9 rounded-full bg-brand-primary px-4 text-sm font-bold text-action-on-primary hover:opacity-90 lg:h-10 lg:px-5 lg:text-base"
           >
             {cell.text}
           </button>

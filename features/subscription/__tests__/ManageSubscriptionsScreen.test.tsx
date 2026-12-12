@@ -15,6 +15,7 @@ import { SUMMARY_FIXTURES, TODAY, WALLET } from "@/features/subscription/__fixtu
 import {
   ENTITIES,
   INCOMING_TRANSFERS,
+  LIST_FIXTURES,
   subscriptionsPage,
 } from "@/features/subscription/__fixtures__/subscriptions";
 import type { PayerSubscriptions } from "@/features/subscription/api/payerPortal";
@@ -259,7 +260,7 @@ describe("ManageSubscriptionsScreen", { timeout: 30_000 }, () => {
     );
 
     const closed = rowOf(viewed.entity_name);
-    expect(closed.queryByRole("button", { name: /^(Start Trial|Subscribe) ·/ })).toBeNull();
+    expect(closed.queryByRole("button", { name: /^(Start Trial|Activate) ·/ })).toBeNull();
     expect(closed.queryByRole("button", { name: `Actions for ${viewed.entity_name}` })).toBeNull();
 
     await userEvent.click(screen.getByRole("button", { name: `Open ${viewed.entity_name}` }));
@@ -326,12 +327,28 @@ describe("ManageSubscriptionsScreen", { timeout: 30_000 }, () => {
     expect(rowOf("Kestrel Foods Limited").getByText("3 days remaining")).toBeInTheDocument();
     expect(
       rowOf("Mino Market Limited").getByRole("button", {
-        name: "Subscribe · Payment Request · Mino Market Limited",
+        name: "Activate · Payment Request · Mino Market Limited",
       }),
     ).toBeInTheDocument();
     expect(rowOf("Lantern Bay Limited").getByText("Active")).toBeInTheDocument();
     expect(rowOf("Orchid Lane Limited").getByText(/^Cancels \d+ \w+$/)).toBeInTheDocument();
     expect(rowOf("Willow Court Limited").getByText("Suspended")).toBeInTheDocument();
+  });
+
+  // A paid module that has ended (the user, 2026-12-12): Ended over an Activate button, and the
+  // company stays in the main list - "Suspended" is for past-due modules only.
+  it("an ended paid module reads Ended over an Activate button, in the main list", async () => {
+    await show(LIST_FIXTURES.T.page);
+    const ember = rowOf("Ember Row Limited");
+    expect(ember.getByText("Ended")).toBeInTheDocument();
+    expect(
+      ember.getByRole("button", { name: "Activate · Petty Cash · Ember Row Limited" }),
+    ).toBeInTheDocument();
+    expect(ember.queryByText("Suspended")).toBeNull();
+    expect(
+      screen.getByRole("heading", { name: "Active Subscriptions (2 entities)" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: /^Suspended Subscriptions/ })).toBeNull();
   });
 
   it("the ⋮ menu has the shape the row's states call for", async () => {

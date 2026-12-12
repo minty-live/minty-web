@@ -343,7 +343,7 @@ test.describe("manage subscriptions", () => {
 
       const row = body(page).locator(`li[data-entity='${viewed.entity_id}']`);
       await expect(row).toBeVisible();
-      await expect(row.getByRole("button", { name: /^(Start Trial|Subscribe) ·/ })).toHaveCount(0);
+      await expect(row.getByRole("button", { name: /^(Start Trial|Activate) ·/ })).toHaveCount(0);
       await expect(
         row.getByRole("button", { name: `Actions for ${viewed.entity_name}` }),
       ).toHaveCount(0);
@@ -391,7 +391,7 @@ test.describe("manage subscriptions", () => {
 
       const row = body(page).locator(`li[data-entity='${unassigned.entity_id}']`);
       await expect(row).toBeVisible();
-      await expect(row.getByRole("button", { name: /^(Start Trial|Subscribe) ·/ })).toHaveCount(0);
+      await expect(row.getByRole("button", { name: /^(Start Trial|Activate) ·/ })).toHaveCount(0);
       await row.getByRole("button", { name: `Open ${unassigned.entity_name}` }).click();
       const open = body(page).locator(`li[data-entity='${unassigned.entity_id}'][data-open]`);
       await expect(

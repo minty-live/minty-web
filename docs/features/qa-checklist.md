@@ -263,10 +263,11 @@ pettycashv3.entity_module_subscription WHERE entity_id = '<id>';` — a confirme
 
 ## Manage Subscriptions list (`subscriptions.md` §10-§13)
 
-- [ ] A company with every module suspended (past due, or paid for and ended) appears under
-      "Suspended Subscriptions"; a company with one suspended module and one active/trialing
-      module stays in the main list. An ended paid module's cell reads "Suspended" over
-      _Reactivate_, which opens its row with that module ticked ("Restoring").
+- [ ] A company with every module past due appears under "Suspended Subscriptions"; a company
+      with one suspended module and one active/trialing module, or whose paid modules have ended,
+      stays in the main list. An ended paid module's cell reads "Ended" over an _Activate_ button,
+      which opens its row with that module ticked ("Restoring"); an expired trial's reads "Trial
+      Expired" over the same button. No cell says "Subscribe" (the user, 2026-12-12).
 - [ ] The ⋮ menu shows exactly: _Request transfer_ unless a module is cancelling; _Cancel
       subscription_ only when a module is ACTIVE; _Revert cancellation_ only while a module is
       cancelling. Never _Reactivate_, in any state (the user, 2026-12-11).

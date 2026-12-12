@@ -38,7 +38,7 @@ describe("moduleCell", () => {
     expect(moduleCell(byName("Mino Market Limited").modules[1], TODAY)).toMatchObject({
       kind: "subscribe",
       eyebrow: "Trial Expired",
-      text: "Subscribe",
+      text: "Activate",
     });
     expect(moduleCell(byName("Lantern Bay Limited").modules[1], TODAY)).toMatchObject({
       kind: "active",
@@ -58,27 +58,27 @@ describe("moduleCell", () => {
   });
 });
 
-// A module that was paid for and has ended (owner, 2026-12-12): "Subscription Suspended" on every
-// page. The list's cell reads Suspended over a Reactivate link - never Subscribe, whose activate
-// path is a trial's.
+// A module that was paid for and has ended (the user, 2026-12-12): Ended over an Activate button,
+// which reactivates. "Suspended" is only for past-due modules and their entities: an entity whose
+// modules have ended stays in the main list.
 const endedModule = (code: "PETTY_CASH" | "PAYMENT_REQUEST" = "PETTY_CASH") => ({
   ...byName("Willow Court Limited").modules[1],
   code,
   status: "ended" as const,
-  status_label: "suspended",
-  date_label: "Suspended",
+  status_label: "ended",
+  date_label: "Ended",
 });
 
 describe("an ended paid module", () => {
-  it("reads Suspended over Reactivate, not Ended over Subscribe", () => {
+  it("reads Ended over Activate", () => {
     expect(moduleCell(endedModule(), TODAY)).toMatchObject({
       kind: "reactivate",
-      eyebrow: "Suspended",
-      text: "Reactivate",
+      eyebrow: "Ended",
+      text: "Activate",
     });
   });
 
-  it("a viewer who may not manage sees the word, no link", () => {
+  it("a viewer who may not manage sees the word, no button", () => {
     const willow = byName("Willow Court Limited");
     const row = toRow(
       { ...willow, can_manage: false, modules: [endedModule(), willow.modules[1]] },
@@ -86,15 +86,17 @@ describe("an ended paid module", () => {
     );
     expect(row.cells[0]).toMatchObject({
       kind: "inactive",
-      eyebrow: "Suspended",
+      eyebrow: "Ended",
       text: "Not active",
     });
   });
 
-  it("a company with every module suspended or ended sits in the Suspended section", () => {
+  it("only an entity with every module past due sits in the Suspended section", () => {
     const willow = byName("Willow Court Limited");
-    expect(rowSection([endedModule(), willow.modules[1]])).toBe("suspended");
-    expect(rowSection([endedModule(), endedModule("PAYMENT_REQUEST")])).toBe("suspended");
+    const pastDue = willow.modules[1];
+    expect(rowSection([pastDue, { ...pastDue, code: "PETTY_CASH" as const }])).toBe("suspended");
+    expect(rowSection([endedModule(), willow.modules[1]])).toBe("active");
+    expect(rowSection([endedModule(), endedModule("PAYMENT_REQUEST")])).toBe("active");
     expect(rowSection([endedModule(), willow.modules[0]])).toBe("active");
   });
 });
@@ -216,7 +218,7 @@ describe("toRow", () => {
 // Owner, 2026-11-12: a company the viewer only views (an admin or accountant of it; someone else
 // pays) is listed with no button and no ⋮ - the subscriber alone changes it.
 describe("a read-only row (can_manage false)", () => {
-  it("has no ⋮ and no Start Trial or Subscribe, only words", () => {
+  it("has no ⋮ and no Start Trial or Activate, only words", () => {
     const kestrel = { ...byName("Kestrel Foods Limited"), can_manage: false };
     const row = toRow(kestrel, TODAY);
     expect(row.menu).toEqual([]);
