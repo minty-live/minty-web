@@ -377,6 +377,10 @@ docs/features/company-settings.md). What is on it:
   (owner, 2026-12-12); before it, such a card fell through to "Trial Expired"
   and its _Activate Subscription_ got a 409. Its tick's seam is `reactivate_ended`, chipped
   "Restoring", and the shared Reactivate is drawn once for two ended cards (company-wide).
+  A `pending_cancel` card that still owes unpaid past-due days (`arrears_owed` > 0, 2026-12-12)
+  keeps its "Cancellation pending" look and _Resume Subscription_, but its tick's seam is
+  `reactivate_ended` too: keeping it shows the quote (the unpaid days and the rest of the
+  period) and charges one `reactivate` - the API refuses a plain `renew` for it (409).
 
   When both cards carry the same _Manage Subscription_ (frames B and C), _Activate Subscription_
   (an unconfirmed trial) or _Reactivate Subscription_ (frame F, the user 2026-12-11), it is drawn

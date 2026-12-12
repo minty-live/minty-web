@@ -313,6 +313,7 @@ export type ResultFrame =
   | "RV51"
   | "RV61"
   | "RT71"
+  | "RT51"
   | "RNX21a"
   | "RN21a";
 
@@ -389,6 +390,18 @@ export const RESULT_FIXTURES: Record<
   /** An ended paid module reactivated: its quote, then one invoice - restored. */
   RT71: {
     before: page([terminated("PETTY_CASH"), neverStarted("PAYMENT_REQUEST")]),
+    asked: { kind: "ticks", codes: ["PETTY_CASH"] },
+    after: page([active("PETTY_CASH"), neverStarted("PAYMENT_REQUEST")]),
+  },
+  /**
+   * A cancellation that still owes unpaid past-due days, kept: Resume goes the quoted reactivate
+   * way (the API refuses a plain renew for it) - the unpaid days and the rest of the period.
+   */
+  RT51: {
+    before: page([
+      { ...cancelling("PETTY_CASH", 21), arrears_owed: 13548 },
+      neverStarted("PAYMENT_REQUEST"),
+    ]),
     asked: { kind: "ticks", codes: ["PETTY_CASH"] },
     after: page([active("PETTY_CASH"), neverStarted("PAYMENT_REQUEST")]),
   },

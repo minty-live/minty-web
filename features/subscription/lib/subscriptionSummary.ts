@@ -272,6 +272,10 @@ export function trialConfirmed(card: ModuleCard): boolean {
 /** The tick the API's state gives a card, and the change a press would make. */
 export function tickOf(card: ModuleCard): { tick: TickState; seam: TickSeam | null } {
   if (card.subscription_status === "past_due") return { tick: "unticked", seam: "reactivate" };
+  // A cancellation that still owes unpaid past-due days: keeping it pays them, so it goes the
+  // quoted reactivate way (the API refuses a plain `renew` for it with a 409).
+  if (winding(card) && (card.arrears_owed ?? 0) > 0)
+    return { tick: "unticked", seam: "reactivate_ended" };
   if (winding(card)) return { tick: "unticked", seam: "resume" };
   if (billable(card)) return { tick: "ticked", seam: "cancel" };
   // A confirmed trial unticked: still a trial, and ticking it again RESUMES it (`renew` puts the

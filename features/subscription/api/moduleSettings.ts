@@ -87,7 +87,11 @@ export type ModuleCard = {
    * Reactivate Subscription (`reactivateModules`). Absent from an older API.
    */
   terminated?: boolean;
-  /** The unpaid past-due days reactivating it will charge, in minor units (0 = none). */
+  /**
+   * The unpaid past-due days reactivating it will charge, in minor units (0 = none). Also set
+   * on a paid module whose cancellation is still pending: Resume then goes the quoted
+   * reactivate way (`tickOf`), paying them.
+   */
   arrears_owed?: number;
 };
 

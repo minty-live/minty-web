@@ -929,6 +929,32 @@ describe("useSubscriptionsList", () => {
     confirmCelebration(result, "reactivate");
   });
 
+  it("a cancellation owing unpaid days: Resume quotes first, then charges ONE reactivate - never renew", async () => {
+    const posts = serveChange(fetchMock, "RT51", {
+      "reactivate-quote": { status: 200, body: QUOTE },
+      reactivate: { status: 200, body: { ok: true, reactivated: ["PETTY_CASH"], charged: QUOTE } },
+    });
+    const e = ENTITIES[0];
+    const { result } = renderHook(
+      () => useSubscriptionsList({ today: TODAY, focusEntityId: e.entity_id }),
+      { wrapper },
+    );
+    await waitFor(() => expect(result.current.summary.status).toBe("ready"));
+    act(() => result.current.summary.toggleTick("PETTY_CASH"));
+    expect(result.current.summary.view?.pendingChange?.seam).toBe("reactivate_ended");
+    await act(async () => {
+      result.current.confirmChange(e, result.current.summary.view!.pendingChange!);
+    });
+    await waitFor(() => expect(result.current.changePrompt?.modal.kind).toBe("reactivate_quote"));
+    expect(posts.map((p) => p.action)).toEqual(["reactivate-quote"]);
+    await act(async () => {
+      await result.current.applyChangePrompt();
+    });
+    await waitFor(() => expect(result.current.accountStep).not.toBeNull());
+    await act(() => result.current.confirmAccount(result.current.accountStep!.picked!));
+    expect(posts.map((p) => p.action)).toEqual(["reactivate-quote", MOVE, "reactivate"]);
+  });
+
   it("an ended paid module: a declined card asks to try again and celebrates nothing", async () => {
     serveChange(fetchMock, "RT71", {
       "reactivate-quote": { status: 200, body: QUOTE },

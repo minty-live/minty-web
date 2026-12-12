@@ -539,6 +539,19 @@ describe("a tick pending (05·B)", () => {
     expect(v.pendingChange?.seam).toBe("reactivate_ended");
   });
 
+  it("a cancellation that owes unpaid past-due days - Restoring, confirm = reactivate_ended (quoted first)", () => {
+    const base = SUMMARY_FIXTURES.M51;
+    const owing: ModulePage = {
+      ...base,
+      cards: base.cards.map((c, i) => (i === 0 ? { ...c, arrears_owed: 15416 } : c)),
+    };
+    const own = view("M51", owing);
+    expect(own.modules[0]).toMatchObject({ tick: "unticked", seam: "reactivate_ended" });
+    const v = buildSummaryView(owing, ENTITY, WALLET, TODAY, { PETTY_CASH: true });
+    expect(v.modules[0]).toMatchObject({ tick: "ticked", chip: "Restoring" });
+    expect(v.pendingChange?.seam).toBe("reactivate_ended");
+  });
+
   it("NX21a: unticking a confirmed trial - no chip, the trial now, no future to draw", () => {
     const v = withTicks("N21a", { PETTY_CASH: false });
     expect(v.modules[0]).toMatchObject({ tick: "unticked", chip: null, changed: true });
