@@ -13,7 +13,7 @@ import {
   ChangeResultPage,
   ChangeResultRow,
 } from "@/features/subscription/components/ChangeResultView";
-import { TRIAL_TERMS } from "@/features/subscription/components/RowFooter";
+import { AUTO_RENEW, TRIAL_PRORATED } from "@/features/subscription/components/RowFooter";
 import { BACK_TO_LIST, buildChangeResult } from "@/features/subscription/lib/changeResult";
 import type { MenuItem } from "@/features/subscription/lib/portalRows";
 
@@ -44,29 +44,25 @@ describe("ChangeResultRow", () => {
   it("the standing terms are under every result row, with or without a renewal date", () => {
     // RU22 bills nothing yet (two confirmed trials), so the date is the soonest trial's end.
     const confirmed = row("RU22");
-    expect(within(confirmed).getByText(/Your next subscription renewal date is/)).toHaveTextContent(
-      `Your next subscription renewal date is ${result("RU22").footer.renewalOn} and each month after.`,
+    const day = Number(result("RU22").footer.renewalOn?.split(" ")[0]);
+    expect(within(confirmed).getByText(/Your subscription renews on the/)).toHaveTextContent(
+      new RegExp(`Your subscription renews on the ${day}(st|nd|rd|th) of each month\\.`),
     );
-    // Trials only (owner, 2026-11-10): the trial terms, never "cancellation".
-    expect(within(confirmed).getByText(new RegExp(TRIAL_TERMS.slice(0, 30)))).toBeInTheDocument();
-    expect(confirmed.textContent).not.toMatch(/cancel/i);
+    // Trials only: the prorated trial, then the terms (the user, 2026-12-12).
+    expect(within(confirmed).getByText(new RegExp(TRIAL_PRORATED))).toBeInTheDocument();
+    expect(within(confirmed).getByText(new RegExp(AUTO_RENEW))).toBeInTheDocument();
 
     // RNX21a's trial will not continue: nothing renews, so there is no date - the terms remain.
     screen.getAllByRole("listitem").forEach((li) => li.remove());
     const stopped = row("RNX21a");
-    expect(within(stopped).queryByText(/Your next subscription renewal date is/)).toBeNull();
-    expect(within(stopped).getByText(new RegExp(TRIAL_TERMS.slice(0, 30)))).toBeInTheDocument();
-    expect(stopped.textContent).not.toMatch(/cancel/i);
+    expect(within(stopped).queryByText(/Your subscription renews on/)).toBeNull();
+    expect(within(stopped).getByText(new RegExp(AUTO_RENEW))).toBeInTheDocument();
 
     // A company with a paid module keeps the standing terms.
     screen.getAllByRole("listitem").forEach((li) => li.remove());
     const paid = row("RV44");
-    expect(
-      within(paid).getByText(/auto-renew monthly until cancellation is initiated/),
-    ).toBeInTheDocument();
-    expect(
-      within(paid).getByText(/1 month notice period required for your cancellation/),
-    ).toBeInTheDocument();
+    expect(within(paid).getByText(new RegExp(AUTO_RENEW))).toBeInTheDocument();
+    expect(within(paid).queryByText(new RegExp(TRIAL_PRORATED))).toBeNull();
   });
 
   it("RU22: Congratulations, a line per module in its colour, the money, the footer, the way back", async () => {

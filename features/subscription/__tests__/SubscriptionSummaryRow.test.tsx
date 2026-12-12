@@ -20,7 +20,7 @@ import {
 } from "@/features/subscription/components/SubscriptionSummaryRow";
 import { UNASSIGNED, contactSubscriber } from "@/features/subscription/components/ManagedByNotice";
 import { whole } from "@/features/subscription/__tests__/whole";
-import { AUTO_RENEW, TRIAL_TERMS } from "@/features/subscription/components/RowFooter";
+import { AUTO_RENEW, TRIAL_PRORATED } from "@/features/subscription/components/RowFooter";
 import {
   CONFIRM_CHANGE,
   TRIAL_NOTICE,
@@ -127,8 +127,8 @@ describe("SubscriptionSummaryRow", () => {
     expect(footer[0]).toHaveTextContent(
       `Minty for Nexora Health Limited was originally created ${view.footer.createdOn}.`,
     );
-    expect(screen.getByText(/Your next subscription renewal date is/)).toBeInTheDocument();
-    expect(screen.getByText(new RegExp(AUTO_RENEW.slice(0, 40)))).toBeInTheDocument();
+    expect(screen.getByText(/Your subscription renews on the/)).toBeInTheDocument();
+    expect(screen.getByText(new RegExp(AUTO_RENEW))).toBeInTheDocument();
   });
 
   it("the standing terms are under every row, even one that bills nothing", () => {
@@ -136,34 +136,34 @@ describe("SubscriptionSummaryRow", () => {
     // status, though, and the sentence names the day the trial ends.
     const { view } = show("M21");
     expect(SUMMARY_FIXTURES.M21.panel?.next_invoice).toBeNull();
-    const terms = screen.getByText(new RegExp(TRIAL_TERMS.slice(0, 30)));
+    const terms = screen.getByText(new RegExp(AUTO_RENEW));
+    const day = Number(view.footer.renewalOn?.split(" ")[0]);
     expect(terms).toHaveTextContent(
-      `Your next subscription renewal date is ${view.footer.renewalOn} and each month after.`,
+      new RegExp(`Your subscription renews on the ${day}(st|nd|rd|th) of each month\\.`),
     );
   });
 
-  // Owner, 2026-11-10: a company on trials only pays for nothing, so its terms say how a trial
-  // ends and continues - never "cancellation" - whether the trial is confirmed or unticked.
-  it("a company on trials only: the trial terms, with no cancellation in them", () => {
+  // The user, 2026-12-12: a company on trials only reads that its trial is prorated, then the
+  // same terms as every company (replacing 2026-11-10's separate trial terms).
+  it("a company on trials only: the prorated trial, then the terms", () => {
     for (const frame of ["M21", "N21a", "NX21a"] as const) {
       show(frame);
-      expect(screen.getByText(new RegExp(TRIAL_TERMS.slice(0, 30)))).toHaveTextContent(TRIAL_TERMS);
-      expect(screen.queryByText(new RegExp(AUTO_RENEW.slice(0, 40)))).toBeNull();
-      expect(document.body.textContent).not.toMatch(/cancel/i);
+      expect(screen.getByText(new RegExp(TRIAL_PRORATED))).toBeInTheDocument();
+      expect(screen.getByText(new RegExp(AUTO_RENEW))).toBeInTheDocument();
       cleanup();
     }
   });
 
   it("a company with a paid module keeps the standing terms, a trial beside it or not", () => {
     show("M24");
-    expect(screen.getByText(new RegExp(AUTO_RENEW.slice(0, 40)))).toHaveTextContent(AUTO_RENEW);
-    expect(screen.queryByText(new RegExp(TRIAL_TERMS.slice(0, 30)))).toBeNull();
+    expect(screen.getByText(new RegExp(AUTO_RENEW))).toBeInTheDocument();
+    expect(screen.queryByText(new RegExp(TRIAL_PRORATED))).toBeNull();
   });
 
   it("with nothing started there is no renewal sentence, but the terms stay", () => {
     show("M11");
-    expect(screen.queryByText(/Your next subscription renewal date is/)).toBeNull();
-    expect(screen.getByText(new RegExp(AUTO_RENEW.slice(0, 40)))).toBeInTheDocument();
+    expect(screen.queryByText(/Your subscription renews on/)).toBeNull();
+    expect(screen.getByText(new RegExp(AUTO_RENEW))).toBeInTheDocument();
   });
 
   it("the whole card toggles the tick, not only the box under it", async () => {

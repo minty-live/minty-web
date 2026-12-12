@@ -332,7 +332,7 @@ describe("07-M in the list", () => {
     expect(within(row).getByText(/You are now the owner of the/)).toHaveTextContent(
       `You are now the owner of the ${mine.entity_name} subscription and have full control of this Minty.`,
     );
-    expect(within(row).getByText(/Your next subscription renewal date/)).toBeInTheDocument();
+    expect(within(row).getByText(/Your subscription renews on the/)).toBeInTheDocument();
     // The handover's row shares the result screens' button: it stays on the list too (owner,
     // 2026-11-16), the company's row open on its new state.
     await userEvent.click(

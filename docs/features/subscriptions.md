@@ -737,23 +737,25 @@ design's rules live (`buildSummaryView(page, entity, wallet, today, pending)`, `
   file), and it is hidden from screen readers because the line under it already names the
   card. A 403 (not the payer) or a Stripe failure there simply leaves the column out.
 - **The footer** (`components/RowFooter.tsx`, the same one under a result row): "Minty for
-  <company> was originally created <created_at>. Your next subscription renewal date is <date>
-  and each month after. Minty subscriptions auto-renew monthly until cancellation is initiated.
-  There is a 1 month notice period required for your cancellation." Three parts, guarded
+  <company> was originally created <created_at>. Your subscription renews on the <6th> of each
+  month. The trial period will be prorated accordingly. Minty subscriptions automatically renew
+  monthly until cancellation takes effect in accordance with our [Terms and Conditions]." (the
+  user, 2026-12-12; it replaces "Your next subscription renewal date is <date> and each month
+  after", 2026-12-11's two-date "Billing starts on …, then renews on …", the 1-month-notice
+  sentences and 2026-11-10's separate trial terms "Free trials cost nothing…"). The day is the
+  renewal date's, as an ordinal (`ordinal`: 1st, 2nd, 3rd, 11th, 21st …). "The trial period will
+  be prorated accordingly." reads only on a company on free trials only (a trial running,
+  nothing paid or suspended - `RowFooterFacts.trial`). "Terms and Conditions" links to the Legal
+  centre on www (`LEGAL_PATHS.terms`) in a new tab, as the sign-up box's links do. Parts guarded
   SEPARATELY (2026-09-23): the created sentence needs `created_at`, the renewal sentence needs a
-  date, and the two standing sentences are terms — they carry no date and read under every
-  company. A company on free trials only (a trial running, nothing paid or suspended -
-  `RowFooterFacts.trial`) reads the trial's terms in their place (owner, 2026-11-10): "Free
-  trials cost nothing. When a trial ends, only the modules you've confirmed continue on a
-  monthly plan, and renew each month after that." — no cancellation wording while nothing is
-  paid for; the standing terms return with the first paid module. Hanging all three off the date made them vanish for any company whose only module was
-  a trial, which is most of the design's own frames. The date is `panel.next_invoice.date`, or —
+  date, and the terms sentence carries no date and reads under every company - hanging it off
+  the date made it vanish for any company whose only module was a trial, which is most of the
+  design's own frames. The date is `panel.next_invoice.date`, or —
   since the API withholds that until a company has a billing cycle ("Absent while the entity has
   only trials") — the end of the soonest running, not-cancelled trial, which is the day billing
   would begin. A trial-only company whose subscriber already bills on another day (the API's
-  `trial_billing`, 2026-12-11) gets two dates: "Billing starts on <trial end>, then renews on
-  <the subscriber's billing day> and each month after." — the first charge covers the part
-  month up to that day. One date when the two coincide. Every date on a company's row - the
+  `trial_billing`, 2026-12-11) names the subscriber's billing day; the first charge, at the
+  trial's end, covers the part month up to it - "prorated". Every date on a company's row - the
   panel, this footer, the change modal and the result row - is on the COMPANY's calendar (the
   user, 2026-12-11): the page model names its zone (`timezone`) and `zonedDay` reads the ISO
   instants on it; a page naming none reads UTC, as before. The payer screens (billing, the

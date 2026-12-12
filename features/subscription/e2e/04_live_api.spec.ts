@@ -280,10 +280,12 @@ test.describe("over the live API", () => {
       await expect(panel.getByText("Payment method")).toHaveCount(0);
       await expect(open.getByText(/was originally created/)).toBeVisible();
       // The footer's terms are not status, so they read under a company that bills nothing -
-      // a trial's terms, on trials only (owner, 2026-11-10) - and the renewal sentence names a
-      // real date (the trial's end), not a blank.
-      await expect(open.getByText(/Your next subscription renewal date is \d/)).toBeVisible();
-      await expect(open.getByText(/Free trials cost nothing\./)).toBeVisible();
+      // the prorated trial first, on trials only (the user, 2026-12-12) - and the renewal
+      // sentence names a real day (the trial's end), not a blank.
+      await expect(
+        open.getByText(/Your subscription renews on the \d+(st|nd|rd|th) /),
+      ).toBeVisible();
+      await expect(open.getByText(/The trial period will be prorated accordingly\./)).toBeVisible();
     } else {
       await expect(body(page).getByText("You're not paying for anything yet.")).toBeVisible();
     }

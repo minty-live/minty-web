@@ -9,39 +9,51 @@
  * or not. Hanging them off the renewal date (as they were until 2026-09-23) made them vanish
  * for any company whose only module is a free trial, which is exactly RV11's company.
  *
- * A company on free trials only (`trial`) reads the trial's terms instead (owner, 2026-11-10):
- * nothing is paid for, so there is nothing to cancel, and a trial's tick only says whether it
- * continues on a paid plan. The standing terms come back once a module is paid for.
+ * The renewal sentence and the terms (the user, 2026-12-12, replacing 2026-11-10's separate trial
+ * terms and 2026-12-11's two-date sentence): "Your subscription renews on the 6th of each month.
+ * The trial period will be prorated accordingly. Minty subscriptions automatically renew monthly
+ * until cancellation takes effect in accordance with our Terms and Conditions." The day is the
+ * renewal date's; the trial sentence reads only while the company is on free trials (`trial`);
+ * the Terms and Conditions open in the Legal centre on www, in a new tab, as the sign-up box's do.
  */
 
-export const AUTO_RENEW =
-  "Minty subscriptions auto-renew monthly until cancellation is initiated. There is a 1 month notice period required for your cancellation.";
+import { CONSENT_COPY } from "@/components/ui/legal/consent";
+import { LEGAL_PATHS } from "@/lib/legal/paths";
 
-export const TRIAL_TERMS =
-  "Free trials cost nothing. When a trial ends, only the modules you've confirmed continue on a monthly plan, and renew each month after that.";
+export const TRIAL_PRORATED = "The trial period will be prorated accordingly.";
+
+/** The terms sentence up to its link, which reads "Terms and Conditions". */
+export const AUTO_RENEW =
+  "Minty subscriptions automatically renew monthly until cancellation takes effect in accordance with our";
+
+/** 1st, 2nd, 3rd, 4th ... 11th, 12th, 13th ... 21st, 22nd, 23rd ... 31st. */
+export function ordinal(day: number): string {
+  const tens = day % 100;
+  if (tens >= 11 && tens <= 13) return `${day}th`;
+  const suffix = { 1: "st", 2: "nd", 3: "rd" }[day % 10] ?? "th";
+  return `${day}${suffix}`;
+}
 
 /**
- * The renewal sentence. One date when billing starts on the renewal day; two when a subscriber who
- * already has a billing day is charged at the trial's end and then renews on THEIR day (the user,
- * 2026-12-11).
+ * "Your subscription renews on the 6th of each month." `renewalOn` is `shortDate`'s "6 Jan 2027",
+ * so the day is its first number; anything else is a bug, and says so.
  */
-export function renewalSentence(firstChargeOn: string | null, renewalOn: string | null): string {
+export function renewalSentence(renewalOn: string | null): string {
   if (!renewalOn) return "";
-  if (firstChargeOn) {
-    return `Billing starts on ${firstChargeOn}, then renews on ${renewalOn} and each month after. `;
-  }
-  return `Your next subscription renewal date is ${renewalOn} and each month after. `;
+  const day = /^(\d{1,2}) /.exec(renewalOn)?.[1];
+  if (!day) throw new Error(`renewalSentence: not a "D Mon YYYY" date: ${renewalOn}`);
+  return `Your subscription renews on the ${ordinal(Number(day))} of each month. `;
 }
 
 export function RowFooter({
   entityName,
   createdOn,
-  firstChargeOn = null,
   renewalOn,
   trial,
 }: {
   entityName: string;
   createdOn: string | null;
+  /** The first charge when it comes before the renewal day; the prorated trial covers it now. */
   firstChargeOn?: string | null;
   renewalOn: string | null;
   trial: boolean;
@@ -55,8 +67,19 @@ export function RowFooter({
         </p>
       )}
       <p>
-        {renewalSentence(firstChargeOn, renewalOn)}
-        {trial ? TRIAL_TERMS : AUTO_RENEW}
+        {renewalSentence(renewalOn)}
+        {trial ? `${TRIAL_PRORATED} ` : ""}
+        {AUTO_RENEW}{" "}
+        <a
+          href={LEGAL_PATHS.terms}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-text-link underline underline-offset-2 hover:no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-border-focus"
+        >
+          Terms and Conditions
+          <span className="sr-only">{CONSENT_COPY.newTab}</span>
+        </a>
+        .
       </p>
     </div>
   );
