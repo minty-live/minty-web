@@ -16,7 +16,11 @@ import { AccountTargetList } from "@/features/subscription/components/BillingAcc
 import { CardBrandChip } from "@/features/subscription/components/CardBrand";
 import { SHEET_ADD, SHEET_ERROR, SHEET_PRIMARY, SHEET_SINGLE } from "@/components/ui/sheetClasses";
 import type { ReviewedRequest } from "@/features/subscription/hooks/useSubscriptionRequests";
-import { BILLING_ACCOUNTS, NEW_BILLING_ACCOUNT } from "@/features/subscription/lib/billingAccounts";
+import {
+  BILLING_ACCOUNTS,
+  MULTI_BILLING_ACCOUNTS,
+  NEW_BILLING_ACCOUNT,
+} from "@/features/subscription/lib/billingAccounts";
 import { utcDay, type SummaryView } from "@/features/subscription/lib/subscriptionSummary";
 import {
   ADD_BILLING_ACCOUNT,
@@ -299,13 +303,17 @@ export function IncomingRequestReview({
                   <CardNumber account={account} card={card} />
                 </div>
 
-                <button
-                  type="button"
-                  onClick={onChangeCard}
-                  className="col-start-2 row-start-4 justify-self-end text-[15px] text-quiet hover:underline"
-                >
-                  {needsAccount ? ADD_BILLING_ACCOUNT : "Change"}
-                </button>
+                {/* One account per payer: theirs is the one, so there is nothing to change -
+                    only an account to open when they have none that can take it. */}
+                {(MULTI_BILLING_ACCOUNTS || needsAccount) && (
+                  <button
+                    type="button"
+                    onClick={onChangeCard}
+                    className="col-start-2 row-start-4 justify-self-end text-[15px] text-quiet hover:underline"
+                  >
+                    {needsAccount ? ADD_BILLING_ACCOUNT : "Change"}
+                  </button>
+                )}
               </>
             )}
           </div>
@@ -432,9 +440,12 @@ export function TransferAccountPicker({
       ) : (
         <p className="text-sm text-text-secondary">{NEEDS_ACCOUNT}</p>
       )}
-      <button type="button" onClick={onAdd} disabled={busy} className={SHEET_ADD}>
-        {NEW_BILLING_ACCOUNT}
-      </button>
+      {/* One account per payer: a new one only for a payer who has none. */}
+      {(MULTI_BILLING_ACCOUNTS || targets.length === 0) && (
+        <button type="button" onClick={onAdd} disabled={busy} className={SHEET_ADD}>
+          {NEW_BILLING_ACCOUNT}
+        </button>
+      )}
       {actionError && (
         <p role="alert" className={SHEET_ERROR}>
           {actionError}

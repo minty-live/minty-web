@@ -19,6 +19,13 @@ import {
 import type { BillingAccounts, IncomingTransfer } from "@/features/subscription/api/payerPortal";
 import { useSubscriptionRequests } from "@/features/subscription/hooks/useSubscriptionRequests";
 
+// These pin the multi-account screens, kept for later: the one-account switch is ON here
+// (`lib/billingAccountRule`; the one-account screens are `OneBillingAccount.test.tsx`).
+vi.mock("@/features/subscription/lib/billingAccountRule", () => ({
+  MULTI_BILLING_ACCOUNTS: true,
+  oneAccountOnly: <T,>(data: T) => data,
+}));
+
 const push = vi.fn();
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push, replace: vi.fn(), back: vi.fn() }),

@@ -15,6 +15,7 @@
  */
 
 import { ApiError, apiFetch, apiFetchBlob } from "@/lib/apiClient";
+import { oneAccountOnly } from "@/features/subscription/lib/billingAccountRule";
 
 // --- Subscriptions ------------------------------------------------------------
 
@@ -623,7 +624,8 @@ export type AccountChanges = {
 
 function accountsOrThrow<T extends BillingAccounts>(data: T | null | undefined): T {
   if (!data || !Array.isArray(data.accounts)) throw new ApiError(502, UNEXPECTED_SHAPE);
-  return data;
+  // One account per payer: every answer listing the accounts shows the oldest only.
+  return oneAccountOnly(data);
 }
 
 export async function fetchBillingAccounts(

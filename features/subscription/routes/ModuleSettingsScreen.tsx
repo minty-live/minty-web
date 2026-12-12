@@ -180,7 +180,10 @@ export function ModuleSettingsScreen(args: ModuleSettingsScreenProps) {
           busy={m.activateBusy}
           error={m.accountAsk.error}
           lead={m.accountAsk.lead}
+          renewable={m.accountAsk.renewable}
           onConfirm={(accountId) => void m.confirmActivate(accountId)}
+          // A card added to the account in place is now its card: activate on it.
+          onCardAdded={(accountId) => void m.confirmActivate(accountId)}
           onOpened={(opened) => {
             if (opened.accountId) void m.confirmActivate(opened.accountId);
           }}

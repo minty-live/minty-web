@@ -19,6 +19,7 @@ import { ACCOUNTS } from "../__fixtures__/billing";
 import { RESULT_FIXTURES, SUMMARY_FIXTURES, WALLET } from "../__fixtures__/modulePage";
 import { ENTITIES, INCOMING_TRANSFERS, subscriptionsPage } from "../__fixtures__/subscriptions";
 import type { PayerSubscriptions } from "../api/payerPortal";
+import { MULTI_BILLING_ACCOUNTS } from "../lib/billingAccountRule";
 
 const STUB_CREDS = {
   secret: "stub-the-api-never-sees-this",
@@ -233,13 +234,17 @@ test.describe("manage subscriptions", () => {
     await expect(panel.getByRole("button", { name: "Confirm Subscription Change" })).toHaveCount(0);
     await activate.click();
 
-    // The same Billing Accounts sheet Manage Subscriptions asks a change with - FIRST, with no
-    // modal before it (the owner, 2026-11-11).
-    const sheet = page.getByRole("dialog", { name: "Billing Accounts" });
-    await expect(sheet).toBeVisible();
-    await expect(page.getByRole("dialog")).toHaveCount(1);
-    expect(posts).toEqual([]);
-    await sheet.getByRole("button", { name: "Confirm" }).click();
+    if (MULTI_BILLING_ACCOUNTS) {
+      // The same Billing Accounts sheet Manage Subscriptions asks a change with - FIRST, with no
+      // modal before it (the owner, 2026-11-11).
+      const sheet = page.getByRole("dialog", { name: "Billing Accounts" });
+      await expect(sheet).toBeVisible();
+      await expect(page.getByRole("dialog")).toHaveCount(1);
+      expect(posts).toEqual([]);
+      await sheet.getByRole("button", { name: "Confirm" }).click();
+    }
+    // One account per payer (owner, 2026-12-12): the payer's one account can pay, so there is
+    // nothing to choose - no sheet, and it is the account activated on.
 
     // TWO posts, in order: the activation, then the tick it was asked about (the user,
     // 2026-10-08). M45's Payment Request is cancelling, so restoring it is `renew`.
@@ -251,6 +256,9 @@ test.describe("manage subscriptions", () => {
     // and the apply pass already owns that path. One charging path, charged once.
     expect(posts[0].body).toEqual({ account: "acc-company-a" });
     expect(posts[1].url).toContain(`/api/entities/${unactivated.entity_id}/modules/renew`);
+    if (!MULTI_BILLING_ACCOUNTS) {
+      await expect(page.getByRole("dialog", { name: "Billing Accounts" })).toHaveCount(0);
+    }
 
     // Done: the SAME section-06 modal a change celebrates in, word for word - one button.
     const unlock = page.getByRole("dialog", { name: "You have unlocked Super Minty" });
@@ -292,10 +300,20 @@ test.describe("manage subscriptions", () => {
       ).toBe(true);
 
       // And the sheet it opens is full-width rather than a desktop dialog squeezed onto a phone.
+      // (One account per payer: there is no sheet - the one account is used.)
       await activate.click();
-      const sheet = page.getByRole("dialog", { name: "Billing Accounts" });
-      await expect(sheet).toBeVisible();
-      expect((await sheet.boundingBox())!.width).toBeLessThanOrEqual(width);
+      if (MULTI_BILLING_ACCOUNTS) {
+        const sheet = page.getByRole("dialog", { name: "Billing Accounts" });
+        await expect(sheet).toBeVisible();
+        expect((await sheet.boundingBox())!.width).toBeLessThanOrEqual(width);
+      } else {
+        await expect(
+          page.getByRole("dialog", { name: "You have unlocked Super Minty" }),
+        ).toBeVisible();
+        expect(
+          await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1),
+        ).toBe(true);
+      }
     });
   }
 
@@ -692,10 +710,13 @@ test.describe("manage subscriptions", () => {
     await opened.getByRole("checkbox", { name: "Payment Request subscription" }).click();
     await opened.getByRole("button", { name: "Confirm Subscription Change" }).click();
     // It bills, so it asks which account pays first - Company A, preselected, charges Visa 4121.
-    await page
-      .getByRole("dialog", { name: "Billing Accounts" })
-      .getByRole("button", { name: "Confirm" })
-      .click();
+    // (One account per payer: Company A is the payer's one account, used without asking.)
+    if (MULTI_BILLING_ACCOUNTS) {
+      await page
+        .getByRole("dialog", { name: "Billing Accounts" })
+        .getByRole("button", { name: "Confirm" })
+        .click();
+    }
     const failed = page.getByRole("dialog", { name: "Payment could not be processed" });
     await expect(failed).toBeVisible();
     await expect(failed).toContainText("Visa 4121");

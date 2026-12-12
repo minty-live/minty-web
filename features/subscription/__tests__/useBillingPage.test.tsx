@@ -32,6 +32,13 @@ import { useBillingPage } from "@/features/subscription/hooks/useBillingPage";
 import { BILLING_LOAD_FAILED } from "@/features/subscription/lib/billing";
 import { breakdownCsv } from "@/features/subscription/lib/breakdown";
 
+// These pin the multi-account screens, kept for later: the one-account switch is ON here
+// (`lib/billingAccountRule`; the one-account screens are `OneBillingAccount.test.tsx`).
+vi.mock("@/features/subscription/lib/billingAccountRule", () => ({
+  MULTI_BILLING_ACCOUNTS: true,
+  oneAccountOnly: <T,>(data: T) => data,
+}));
+
 // What would have been handed to the browser to save - the file itself, not the Blob plumbing.
 const saved = vi.hoisted(() => [] as { filename: string; text?: string; blob?: Blob }[]);
 vi.mock("@/features/subscription/lib/download", () => ({

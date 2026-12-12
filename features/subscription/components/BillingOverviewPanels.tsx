@@ -33,7 +33,11 @@ import {
   type Overview,
   type OverviewUpdate,
 } from "@/features/subscription/lib/billing";
-import { ACCOUNTS_LOAD_FAILED, CHOOSE_ACCOUNT } from "@/features/subscription/lib/billingAccounts";
+import {
+  ACCOUNTS_LOAD_FAILED,
+  CHOOSE_ACCOUNT,
+  MULTI_BILLING_ACCOUNTS,
+} from "@/features/subscription/lib/billingAccounts";
 
 const CARD =
   "rounded-xl border border-border-subtle bg-surface-card px-10 py-9 shadow-[0px_2px_8px_0px_rgba(0,0,0,0.06)]";
@@ -69,17 +73,20 @@ export function BillingAccountCard({
   onOpen: () => void;
   onRetry: () => void;
 }) {
+  // One account per payer (`MULTI_BILLING_ACCOUNTS` off): nothing to pick or move between, so
+  // the card is not a control and the name is plain text.
+  const choosing = MULTI_BILLING_ACCOUNTS && !accountsFailed;
   return (
     <section
       aria-label={BILLING_ACCOUNT}
       onClick={(e) => {
-        if (!accountsFailed && !fromControl(e)) onPick();
+        if (choosing && !fromControl(e)) onPick();
       }}
-      className={`${CARD} flex flex-col gap-5 ${accountsFailed ? "" : "cursor-pointer"}`}
+      className={`${CARD} flex flex-col gap-5 ${choosing ? "cursor-pointer" : ""}`}
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <h2 className="text-[19px] font-bold text-text-primary">{MANAGE_BILLING_DETAILS}</h2>
-        {!accountsFailed && (
+        {choosing && (
           // What a click on the card does, for the keyboard - shown only while focused.
           <button
             type="button"
@@ -102,7 +109,7 @@ export function BillingAccountCard({
       <div className="flex flex-wrap gap-x-16 gap-y-5">
         <div className="min-w-0">
           <p className="text-[17px] font-bold text-text-primary">{BILL_TO}</p>
-          {accountsFailed ? (
+          {!choosing ? (
             <p className="mt-2 truncate text-[17px] text-text-primary">{next.billTo || "—"}</p>
           ) : (
             <button

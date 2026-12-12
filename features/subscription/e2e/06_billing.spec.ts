@@ -31,6 +31,7 @@ import {
 import { subscriptionsPage } from "../__fixtures__/subscriptions";
 import type { BillingAccounts, PayerPaymentMethods } from "../api/payerPortal";
 import { ADDRESS_UNAVAILABLE, TOO_LONG } from "../lib/billingAccountWords";
+import { MULTI_BILLING_ACCOUNTS } from "../lib/billingAccountRule";
 
 const STUB_CREDS = {
   secret: "stub-the-api-never-sees-this",
@@ -201,6 +202,7 @@ test.describe("billing", () => {
   test("08-A: clicking the card picks which account it shows; the URL carries it", async ({
     page,
   }) => {
+    test.skip(!MULTI_BILLING_ACCOUNTS, "several billing accounts per payer - off since 2026-12-12");
     const { posts } = await stubBilling(page, WALLET_TWO);
     await handoff(page, creds(), "/subscription", { entity_id: "" });
 
@@ -218,6 +220,7 @@ test.describe("billing", () => {
   });
 
   test("08-A → 08-B: the link opens the shown account's page, not the picker", async ({ page }) => {
+    test.skip(!MULTI_BILLING_ACCOUNTS, "several billing accounts per payer - off since 2026-12-12");
     const { invoiceQueries } = await stubBilling(page, WALLET_TWO);
     await handoff(page, creds(), "/subscription?account=acc-vine", { entity_id: "" });
 
@@ -237,6 +240,7 @@ test.describe("billing", () => {
   test("Change billing account: a company moves in two steps, and the card says where", async ({
     page,
   }) => {
+    test.skip(!MULTI_BILLING_ACCOUNTS, "several billing accounts per payer - off since 2026-12-12");
     const { posts } = await stubBilling(page, WALLET_TWO);
     await handoff(page, creds(), "/subscription", { entity_id: "" });
 
@@ -721,6 +725,7 @@ test.describe("billing", () => {
   test("New billing account turns the picker into onboarding's form, in place", async ({
     page,
   }) => {
+    test.skip(!MULTI_BILLING_ACCOUNTS, "several billing accounts per payer - off since 2026-12-12");
     const { posts } = await stubBilling(page, WALLET_TWO);
     await handoff(page, creds(), "/subscription", { entity_id: "" });
 
@@ -753,6 +758,7 @@ test.describe("billing", () => {
   test("below 900px the form takes 01-L's width and Minty steps aside; the move opens it too", async ({
     page,
   }) => {
+    test.skip(!MULTI_BILLING_ACCOUNTS, "several billing accounts per payer - off since 2026-12-12");
     await page.setViewportSize({ width: 800, height: 900 });
     await stubBilling(page, WALLET_TWO);
     await handoff(page, creds(), "/subscription", { entity_id: "" });

@@ -103,10 +103,10 @@ import {
   ACCOUNTS_LOAD_FAILED,
   MOVE_FAILED,
   accountChangeChoice,
-  expiredOwnAccount,
   movedNotice,
   nominateLead,
   nominationChoice,
+  renewableAccount,
   type MoveTarget,
 } from "@/features/subscription/lib/billingAccounts";
 import type { OpenedAccount } from "@/features/subscription/hooks/useCardForm";
@@ -1045,7 +1045,13 @@ export function useSubscriptionsList({
       key: accountAsk.key,
       // Only where the sheet asks WHO PAYS: the panel's Change marks the company's own account
       // "Billed here now" - a move, not a charge.
-      renewable: prompt || intent === "activate" ? expiredOwnAccount(data, entity.entity_id) : null,
+      // One account per payer: also that account when it has no card it can charge.
+      renewable:
+        prompt || intent === "activate"
+          ? renewableAccount(data, entity.entity_id, {
+              needCard: needCard || intent === "activate",
+            })
+          : null,
     };
   }, [accountAsk]);
   // Try again now: 06·B stays up, busy, while the same change is applied again - its answer

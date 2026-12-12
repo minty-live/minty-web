@@ -21,6 +21,7 @@ import { CardBrandChip } from "@/features/subscription/components/CardBrand";
 import { fromControl } from "@/features/subscription/components/SubscriptionSummaryRow";
 import {
   CHOOSE_ACCOUNT,
+  MULTI_BILLING_ACCOUNTS,
   NO_ACCOUNT_BODY,
   NO_ACCOUNT_TITLE,
   OPEN_BILLING_ACCOUNT,
@@ -156,7 +157,7 @@ export function NextBillingCard({
       aria-label={NEXT_BILLING}
       data-state={next.failed ? "failed" : "ok"}
       onClick={(e) => {
-        if (!fromControl(e)) onPick();
+        if (MULTI_BILLING_ACCOUNTS && !fromControl(e)) onPick();
       }}
       // THREE COLUMNS from a tablet up, as the design draws them: "Bill to", the date and the
       // amount, and Minty - the cat is a column of its own, not an ornament. The date and amount
@@ -165,21 +166,24 @@ export function NextBillingCard({
       // other two leave, with the gaps kept tight to give it room; what still does not fit
       // WRAPS rather than clipping - an email after its "@". Only a phone stacks them, and
       // drops the cat.
-      className={`grid cursor-pointer grid-cols-1 gap-x-6 gap-y-5 rounded-[20px] px-8 py-7 sm:grid-cols-[minmax(0,1fr)_auto_auto] ${
+      className={`grid ${MULTI_BILLING_ACCOUNTS ? "cursor-pointer" : ""} grid-cols-1 gap-x-6 gap-y-5 rounded-[20px] px-8 py-7 sm:grid-cols-[minmax(0,1fr)_auto_auto] ${
         next.failed ? "bg-status-danger-bg" : "bg-state-selected"
       }`}
     >
       <div className="flex flex-wrap items-start justify-between gap-3 sm:col-span-2">
         <h2 className="text-[17px] font-bold text-text-primary">{NEXT_BILLING}</h2>
-        {/* What a click on the card does, for the keyboard - shown only while focused. */}
-        <button
-          type="button"
-          onClick={onPick}
-          aria-haspopup="dialog"
-          className="sr-only shrink-0 rounded-md text-[13px] font-semibold text-text-link underline underline-offset-4 focus-visible:not-sr-only focus-visible:px-2 focus-visible:py-1"
-        >
-          {CHOOSE_ACCOUNT}
-        </button>
+        {/* What a click on the card does, for the keyboard - shown only while focused. One
+            account per payer (`MULTI_BILLING_ACCOUNTS` off): there is nothing to choose. */}
+        {MULTI_BILLING_ACCOUNTS && (
+          <button
+            type="button"
+            onClick={onPick}
+            aria-haspopup="dialog"
+            className="sr-only shrink-0 rounded-md text-[13px] font-semibold text-text-link underline underline-offset-4 focus-visible:not-sr-only focus-visible:px-2 focus-visible:py-1"
+          >
+            {CHOOSE_ACCOUNT}
+          </button>
+        )}
       </div>
       <div className="min-w-0 [overflow-wrap:anywhere] sm:col-start-1 sm:row-start-2">
         <p className="text-[17px] font-bold text-text-primary">{BILL_TO}</p>
@@ -474,21 +478,24 @@ export function PaymentMethodsPanel({
       aria-label={PAYMENT_METHODS}
       aria-busy={busy}
       onClick={(e) => {
-        if (!fromControl(e)) onPick();
+        if (MULTI_BILLING_ACCOUNTS && !fromControl(e)) onPick();
       }}
-      className="flex cursor-pointer flex-col gap-4"
+      className={`flex ${MULTI_BILLING_ACCOUNTS ? "cursor-pointer" : ""} flex-col gap-4`}
     >
       <div className="flex items-center justify-between gap-4">
         <h2 className="text-[15px] font-bold text-text-primary">{PAYMENT_METHODS}</h2>
-        {/* What a click on the card does, for the keyboard - shown only while focused. */}
-        <button
-          type="button"
-          onClick={onPick}
-          aria-haspopup="dialog"
-          className="sr-only shrink-0 rounded-md text-[13px] font-semibold text-text-link underline underline-offset-4 focus-visible:not-sr-only focus-visible:px-2 focus-visible:py-1"
-        >
-          {CHOOSE_ACCOUNT}
-        </button>
+        {/* What a click on the card does, for the keyboard - shown only while focused. One
+            account per payer (`MULTI_BILLING_ACCOUNTS` off): there is nothing to choose. */}
+        {MULTI_BILLING_ACCOUNTS && (
+          <button
+            type="button"
+            onClick={onPick}
+            aria-haspopup="dialog"
+            className="sr-only shrink-0 rounded-md text-[13px] font-semibold text-text-link underline underline-offset-4 focus-visible:not-sr-only focus-visible:px-2 focus-visible:py-1"
+          >
+            {CHOOSE_ACCOUNT}
+          </button>
+        )}
         {rows.length > 0 && (
           <button
             type="button"

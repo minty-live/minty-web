@@ -1285,6 +1285,33 @@ payer's money does not cover, and the subscription moves.
 
 ## 15. Billing — the accounts, the cards and the invoices
 
+**ONE SUBSCRIBER = ONE BILLING ACCOUNT, for now (owner, 2026-12-12).** Everything below that
+speaks of several accounts per payer is KEPT, behind one switch: `MULTI_BILLING_ACCOUNTS` in
+`lib/billingAccountRule.ts` (re-exported by `lib/billingAccounts.ts`), shipped `false`. While it
+is off:
+
+- every read of the accounts (`api/payerPortal`'s `accountsOrThrow`) shows the payer's OLDEST
+  account only (`oneAccountOnly`) - a payer who opened several before the rule sees the first;
+  companies on the others keep renewing there, unseen;
+- 08-A's and 08-B's cards are not controls (no picker, no sr-only "Choose which billing
+  account"), "Bill to" is plain text (no _Change billing account_), and the open row's _Change_
+  beside its card is gone;
+- _New billing account_ is offered only to a payer with none (the sheet's list, the move's step
+  2, 07-E); 07-D's _Change_ shows only when there is no account to bill;
+- "Billing Accounts" before a change that bills / Activate (Manage Subscriptions and module
+  settings): with ONE account that can pay, `AccountPickerDialog` confirms it itself on mount and
+  is never drawn - it appears only on a refusal (its `error`), or when the one account has no
+  card it can charge, offering _Add a card to <account>_ (`renewableAccount`) in place of a new
+  account;
+- `NO_CARD_FOR_TRIAL` says "Add a card to it.".
+
+minty-subscription-api's `store.MULTI_BILLING_ACCOUNTS` makes the server reuse the payer's oldest
+account on every path that could open a second, and minty-onboarding-web's `lib/billing.ts` has
+the same switch for its sheet. Tests: `__tests__/OneBillingAccount.test.tsx` pins the shipped
+behaviour; the other suites `vi.mock` the switch ON to keep the multi-account screens covered.
+Playwright: the multi-account journeys (08-A picker / `?account=`, the move, the new-account
+form, 07-E's Change) `test.skip` while it is off; the activation journeys branch on it.
+
 Figma section "08 · Billing — details and payment methods" (`1410:1806`). Built 2026-09-23 over
 step 3's live routes; **re-cut around BILLING ACCOUNTS 2026-09-25** (the user's brief: a payer
 creates billing accounts, each containing a payment method; 08-A drops the "Payment Method"

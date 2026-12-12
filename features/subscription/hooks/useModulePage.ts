@@ -58,12 +58,14 @@ import {
 } from "@/features/subscription/api/moduleSettings";
 import {
   fetchBillingAccounts,
+  type BillingAccount,
   type BillingAccounts,
 } from "@/features/subscription/api/payerPortal";
 import {
   ACCOUNTS_LOAD_FAILED,
   nominateLead,
   nominationChoice,
+  renewableAccount,
   type MoveTarget,
 } from "@/features/subscription/lib/billingAccounts";
 import {
@@ -108,6 +110,8 @@ export type ModuleAccountAsk = {
   targets: MoveTarget[];
   error: string | null;
   lead: string;
+  /** The account offered "Add a card to …" in place (`renewableAccount`), or null. */
+  renewable: BillingAccount | null;
   key: number;
 };
 
@@ -314,6 +318,7 @@ export function useModulePage({
         targets,
         error,
         lead: nominateLead(page?.entity_name ?? ""),
+        renewable: renewableAccount(data, entityId, { needCard: true }),
         key: (ask?.key ?? 0) + 1,
       }));
     },

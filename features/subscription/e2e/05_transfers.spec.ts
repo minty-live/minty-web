@@ -21,6 +21,7 @@ import {
   SUBSCRIBER_OPTIONS,
   SUBSCRIBER_OPTIONS_PENDING,
 } from "../__fixtures__/transfers";
+import { MULTI_BILLING_ACCOUNTS } from "../lib/billingAccountRule";
 
 const STUB_CREDS = {
   secret: "stub-the-api-never-sees-this",
@@ -185,6 +186,7 @@ test.describe("transfers", () => {
   test("07-D → 07-E → 07-M: the recipient reviews, changes the billing account, accepts, and lands on the row", async ({
     page,
   }) => {
+    test.skip(!MULTI_BILLING_ACCOUNTS, "several billing accounts per payer - off since 2026-12-12");
     const posts: { url: string; body: unknown }[] = [];
     let transfers = [INCOMING_REQUEST];
     await page.route(`${SUBSCRIPTION_API_URL}/api/me/subscriptions/transfers`, (route) =>

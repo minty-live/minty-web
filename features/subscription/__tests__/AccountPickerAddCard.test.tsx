@@ -18,6 +18,13 @@ import type { BillingAccount } from "@/features/subscription/api/payerPortal";
 import { AccountPickerDialog } from "@/features/subscription/components/BillingAccountDialogs";
 import { nominationChoice } from "@/features/subscription/lib/billingAccounts";
 
+// These pin the multi-account screens, kept for later: the one-account switch is ON here
+// (`lib/billingAccountRule`; the one-account screens are `OneBillingAccount.test.tsx`).
+vi.mock("@/features/subscription/lib/billingAccountRule", () => ({
+  MULTI_BILLING_ACCOUNTS: true,
+  oneAccountOnly: <T,>(data: T) => data,
+}));
+
 vi.mock("@/features/subscription/components/CardCaptureForm", () => ({
   CardCaptureForm: () => <div data-testid="card-form" />,
   CardCapturePanel: ({

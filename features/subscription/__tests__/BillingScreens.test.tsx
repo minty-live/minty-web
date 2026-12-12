@@ -35,6 +35,13 @@ import { BillingPageScreen } from "@/features/subscription/routes/BillingPageScr
 import { AddCardScreen, EditCardScreen } from "@/features/subscription/routes/CardScreens";
 import { SubscriptionOverviewScreen } from "@/features/subscription/routes/SubscriptionOverviewScreen";
 
+// These pin the multi-account screens, kept for later: the one-account switch is ON here
+// (`lib/billingAccountRule`; the one-account screens are `OneBillingAccount.test.tsx`).
+vi.mock("@/features/subscription/lib/billingAccountRule", () => ({
+  MULTI_BILLING_ACCOUNTS: true,
+  oneAccountOnly: <T,>(data: T) => data,
+}));
+
 const push = vi.fn();
 const replace = vi.fn();
 // What would have been handed to the browser to save.

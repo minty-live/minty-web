@@ -16,6 +16,7 @@ import { ACCOUNTS } from "../__fixtures__/billing";
 import { FIXTURES, NON_MANAGER, type FixtureFrame } from "../__fixtures__/modulePage";
 
 import type { ModulePage } from "../api/moduleSettings";
+import { MULTI_BILLING_ACCOUNTS } from "../lib/billingAccountRule";
 
 const STUB_CREDS = {
   secret: "stub-the-api-never-sees-this",
@@ -230,11 +231,15 @@ test.describe("module settings page", () => {
 
     // Billing Accounts FIRST (the owner, 2026-11-11), then the section-06 modal celebrates it
     // with one button, and only its Confirm shows the result.
+    // (One account per payer, owner 2026-12-12: the payer's one account can pay, so there is
+    // no sheet - it is activated on.)
     await body(page).getByRole("button", { name: "Activate Subscription" }).click();
-    const sheet = page.getByRole("dialog", { name: "Billing Accounts" });
-    await expect(sheet).toBeVisible();
-    await expect(page.getByRole("dialog")).toHaveCount(1);
-    await sheet.getByRole("button", { name: "Confirm" }).click();
+    if (MULTI_BILLING_ACCOUNTS) {
+      const sheet = page.getByRole("dialog", { name: "Billing Accounts" });
+      await expect(sheet).toBeVisible();
+      await expect(page.getByRole("dialog")).toHaveCount(1);
+      await sheet.getByRole("button", { name: "Confirm" }).click();
+    }
     const modal = page.getByRole("dialog", { name: /^Activate/ });
     await expect(modal.getByRole("button", { name: "Go back" })).toHaveCount(0);
     await expect(body(page).locator("[data-result]")).toHaveCount(0);

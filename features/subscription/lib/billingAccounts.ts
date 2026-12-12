@@ -31,6 +31,9 @@ import type {
 import { cardTitle, type NextBilling } from "@/features/subscription/lib/billing";
 import { formatMinor } from "@/features/subscription/lib/transfer";
 import { EMAIL_RE, isEmail } from "@minty/shared/emailInput";
+import { MULTI_BILLING_ACCOUNTS } from "@/features/subscription/lib/billingAccountRule";
+
+export { MULTI_BILLING_ACCOUNTS };
 
 // --- Copy ---------------------------------------------------------------------------
 
@@ -68,8 +71,9 @@ export const MOVE_FAILED = "That didn't go through. Mind trying again?";
  * company still has no card to bill (the account picked has none). A card is only ever added
  * through a billing account, so the sheet comes back with this rather than Stripe's page.
  */
-export const NO_CARD_FOR_TRIAL =
-  "That billing account has no card to charge yet. Choose one with a card, or open a new billing account.";
+export const NO_CARD_FOR_TRIAL = MULTI_BILLING_ACCOUNTS
+  ? "That billing account has no card to charge yet. Choose one with a card, or open a new billing account."
+  : "That billing account has no card to charge yet. Add a card to it.";
 /** 08-C. */
 // Kept in an import-free module so the e2e specs can name them: this file pulls in
 // `@minty/shared` (TypeScript source), which Playwright cannot load from node_modules.
@@ -342,6 +346,26 @@ export function expiredOwnAccount(
 ): BillingAccount | null {
   const own = data?.accounts.find((a) => a.companies.some((c) => c.entity_id === entityId));
   return own?.card?.expired ? own : null;
+}
+
+/**
+ * The account "Billing Accounts" offers a new card for, in place: the company's own account when
+ * its card has expired (`expiredOwnAccount`) - and, with ONE account per payer
+ * (`MULTI_BILLING_ACCOUNTS` off), that one account whenever it cannot pay for lack of a card
+ * (none, or expired), since opening another is not offered. Never an account shut for a failed
+ * collection or a debt elsewhere: a new card does not lift those.
+ */
+export function renewableAccount(
+  data: BillingAccounts | null,
+  entityId: string,
+  { needCard = false }: { needCard?: boolean } = {},
+): BillingAccount | null {
+  const expired = expiredOwnAccount(data, entityId);
+  if (MULTI_BILLING_ACCOUNTS || expired) return expired;
+  const only = data?.accounts.length === 1 ? data.accounts[0] : null;
+  if (!only) return null;
+  const row = nominationChoice(data, entityId, { needCard }).targets[0];
+  return row?.block === "no_card" || row?.block === "card_expired" ? only : null;
 }
 
 /**

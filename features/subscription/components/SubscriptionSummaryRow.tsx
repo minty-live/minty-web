@@ -47,6 +47,7 @@ import { ManagedByNotice } from "@/features/subscription/components/ManagedByNot
 import { ModuleCardShell, ModuleStatus } from "@/features/subscription/components/ModuleCard";
 import { RowFooter } from "@/features/subscription/components/RowFooter";
 import { RowMenu } from "@/features/subscription/components/RowMenu";
+import { MULTI_BILLING_ACCOUNTS } from "@/features/subscription/lib/billingAccountRule";
 
 export const CALCULATING = "Calculating....";
 
@@ -350,13 +351,17 @@ function SummaryPanel({
                 <p className="text-xl font-bold text-text-primary" data-payment-method>
                   {view.paymentMethod.label}
                 </p>
-                <button
-                  type="button"
-                  onClick={onChangePaymentMethod}
-                  className="text-[15px] text-quiet hover:underline"
-                >
-                  Change
-                </button>
+                {/* "Change" moves the company to another of the payer's accounts - none while
+                    a payer has one (`MULTI_BILLING_ACCOUNTS` off). */}
+                {MULTI_BILLING_ACCOUNTS && (
+                  <button
+                    type="button"
+                    onClick={onChangePaymentMethod}
+                    className="text-[15px] text-quiet hover:underline"
+                  >
+                    Change
+                  </button>
+                )}
               </div>
             )}
           </div>

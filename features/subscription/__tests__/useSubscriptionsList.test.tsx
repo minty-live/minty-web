@@ -29,6 +29,13 @@ import { applyChange } from "@/features/subscription/api/moduleChanges";
 import { NO_CARD_FOR_TRIAL } from "@/features/subscription/lib/billingAccounts";
 import { tickOf } from "@/features/subscription/lib/subscriptionSummary";
 
+// These pin the multi-account screens, kept for later: the one-account switch is ON here
+// (`lib/billingAccountRule`; the one-account screens are `OneBillingAccount.test.tsx`).
+vi.mock("@/features/subscription/lib/billingAccountRule", () => ({
+  MULTI_BILLING_ACCOUNTS: true,
+  oneAccountOnly: <T,>(data: T) => data,
+}));
+
 const APPLIED = { needsCard: null, declined: null, refused: null };
 import {
   LIST_NOT_WIRED_YET,

@@ -20,9 +20,14 @@
  *   01-J; and the handover's 07-E, whose "New billing account" opens one over the offer.
  *
  * Section 08 draws none of these: the look is onboarding's, the pickers' words are ours.
+ *
+ * ONE ACCOUNT PER PAYER (`MULTI_BILLING_ACCOUNTS` off, owner 2026-12-12): *New billing account*
+ * is offered only to a payer with none, and when "which account pays" has ONE answer that can
+ * pay, the sheet confirms it itself and is never drawn - it appears only if that is refused, or
+ * the one account cannot pay ("Add a card to …").
  */
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { ApiError } from "@/lib/apiClient";
 import {
@@ -64,6 +69,7 @@ import {
   MOVE_NO_COMPANIES,
   MOVE_PICK_COMPANY,
   MOVE_PICK_COMPANY_LEAD,
+  MULTI_BILLING_ACCOUNTS,
   NEW_BILLING_ACCOUNT,
   PAYMENT_FAILED_CHIP,
   addCardTo,
@@ -171,6 +177,31 @@ export function AccountPickerDialog({
   const rows = targets ?? data.accounts.map((account) => ({ account, block: null }));
   const pickable = rows.some((r) => r.account.id === picked && r.block === null);
   const renew = renewable && onCardAdded ? { account: renewable, onAdded: onCardAdded } : null;
+  // One account per payer: asked "which account pays" (`targets`) with one account that can,
+  // there is nothing to choose - Confirm is pressed for the payer, once, and the sheet stays
+  // undrawn until an answer needs it (a refusal, said in `error`).
+  const [silent, setSilent] = useState(
+    () =>
+      !MULTI_BILLING_ACCOUNTS &&
+      targets !== undefined &&
+      data.accounts.length === 1 &&
+      pickable &&
+      !error &&
+      !renew,
+  );
+  if (silent && error) setSilent(false);
+  const fired = useRef(false);
+  useEffect(() => {
+    // The ref keeps a development double-mount from confirming twice.
+    if (!silent || fired.current || !picked) return;
+    fired.current = true;
+    onConfirm(picked);
+    // Once, on mount: what was picked then is what is confirmed.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const offerNew = MULTI_BILLING_ACCOUNTS || empty;
+
+  if (silent) return null;
 
   if (carding && renew) {
     const title = addCardTo(renew.account.name);
@@ -229,9 +260,11 @@ export function AccountPickerDialog({
           {addCardTo(renew.account.name)}
         </button>
       )}
-      <button type="button" onClick={() => setAdding(true)} disabled={busy} className={SHEET_ADD}>
-        {NEW_BILLING_ACCOUNT}
-      </button>
+      {offerNew && (
+        <button type="button" onClick={() => setAdding(true)} disabled={busy} className={SHEET_ADD}>
+          {NEW_BILLING_ACCOUNT}
+        </button>
+      )}
       {error && (
         <p role="alert" className={SHEET_ERROR}>
           {error}
@@ -388,9 +421,16 @@ export function MoveCompanyDialog({
             />
           ))}
         </ul>
-        <button type="button" onClick={() => setStep("form")} disabled={busy} className={SHEET_ADD}>
-          {NEW_BILLING_ACCOUNT}
-        </button>
+        {MULTI_BILLING_ACCOUNTS && (
+          <button
+            type="button"
+            onClick={() => setStep("form")}
+            disabled={busy}
+            className={SHEET_ADD}
+          >
+            {NEW_BILLING_ACCOUNT}
+          </button>
+        )}
         {error && (
           <p role="alert" className={SHEET_ERROR}>
             {error}
