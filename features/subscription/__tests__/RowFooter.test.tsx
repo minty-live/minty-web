@@ -9,14 +9,13 @@ const paragraph = () =>
   screen.getByText((_, el) => el?.tagName === "P" && /renew/.test(el.textContent ?? ""));
 
 describe("RowFooter", () => {
-  it("names the renewal day, the prorated trial and the terms, on trials only", () => {
+  it("names the renewal day, the prorated trial and the terms", () => {
     render(
       <RowFooter
         entityName="Acme"
         createdOn={null}
         firstChargeOn="10 Jan 2027"
         renewalOn="6 Feb 2027"
-        trial
       />,
     );
     expect(paragraph()).toHaveTextContent(
@@ -29,17 +28,11 @@ describe("RowFooter", () => {
     expect(link).toHaveAttribute("target", "_blank");
   });
 
-  it("a company that pays for a module reads no trial sentence", () => {
-    render(<RowFooter entityName="Acme" createdOn={null} renewalOn="21 Jan 2027" trial={false} />);
+  it("with no renewal date the trial sentence and the terms still read", () => {
+    render(<RowFooter entityName="Acme" createdOn={null} renewalOn={null} />);
     expect(paragraph()).toHaveTextContent(
-      "Your subscription renews on the 21st of each month. Minty subscriptions automatically renew",
+      /^The trial period will be prorated accordingly\. Minty subscriptions automatically renew monthly/,
     );
-    expect(paragraph()).not.toHaveTextContent(/trial/);
-  });
-
-  it("with no renewal date the terms still read", () => {
-    render(<RowFooter entityName="Acme" createdOn={null} renewalOn={null} trial={false} />);
-    expect(paragraph()).toHaveTextContent(/^Minty subscriptions automatically renew monthly/);
   });
 });
 

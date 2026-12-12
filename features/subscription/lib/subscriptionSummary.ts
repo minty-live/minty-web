@@ -136,16 +136,14 @@ export type SummaryView = {
 };
 
 /**
- * The paragraph under an open row (`components/RowFooter.tsx`): its two dates, and whether the
- * company is on free trials only (`trial`) - nothing paid, nothing suspended, a trial running -
- * which swaps the standing terms for the trial's (owner, 2026-11-10).
+ * The paragraph under an open row (`components/RowFooter.tsx`): its dates. Its words are the same
+ * for every company (the user, 2026-12-12).
  */
 export type RowFooterFacts = {
   createdOn: string | null;
   /** Set when billing starts on a different day from the renewals that follow (2026-12-11). */
   firstChargeOn: string | null;
   renewalOn: string | null;
-  trial: boolean;
 };
 
 export const TRIAL_NOTICE =
@@ -563,17 +561,11 @@ export function rowFooter(
   page: ModulePage | null,
 ): RowFooterFacts {
   const created = zonedDay(entity?.created_at ?? null, page?.timezone);
-  const cards = page?.cards ?? [];
   const { firstChargeOn, renewalOn } = renewalDates(page);
   return {
     createdOn: created ? shortDate(created) : null,
     firstChargeOn,
     renewalOn,
-    // A trial confirmed, unconfirmed or unticked: all trial. A paid module (winding down too) or
-    // a suspended one beside it keeps the standing terms - there is something paid to end.
-    trial:
-      cards.some(trialing) &&
-      !cards.some((c) => billable(c) || c.subscription_status === "past_due"),
   };
 }
 

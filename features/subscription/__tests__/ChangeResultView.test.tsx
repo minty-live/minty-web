@@ -48,7 +48,7 @@ describe("ChangeResultRow", () => {
     expect(within(confirmed).getByText(/Your subscription renews on the/)).toHaveTextContent(
       new RegExp(`Your subscription renews on the ${day}(st|nd|rd|th) of each month\\.`),
     );
-    // Trials only: the prorated trial, then the terms (the user, 2026-12-12).
+    // The prorated trial, then the terms - the same words for every company (the user, 2026-12-12).
     expect(within(confirmed).getByText(new RegExp(TRIAL_PRORATED))).toBeInTheDocument();
     expect(within(confirmed).getByText(new RegExp(AUTO_RENEW))).toBeInTheDocument();
 
@@ -58,11 +58,11 @@ describe("ChangeResultRow", () => {
     expect(within(stopped).queryByText(/Your subscription renews on/)).toBeNull();
     expect(within(stopped).getByText(new RegExp(AUTO_RENEW))).toBeInTheDocument();
 
-    // A company with a paid module keeps the standing terms.
+    // A company with a paid module reads the same words.
     screen.getAllByRole("listitem").forEach((li) => li.remove());
     const paid = row("RV44");
     expect(within(paid).getByText(new RegExp(AUTO_RENEW))).toBeInTheDocument();
-    expect(within(paid).queryByText(new RegExp(TRIAL_PRORATED))).toBeNull();
+    expect(within(paid).getByText(new RegExp(TRIAL_PRORATED))).toBeInTheDocument();
   });
 
   it("RU22: Congratulations, a line per module in its colour, the money, the footer, the way back", async () => {

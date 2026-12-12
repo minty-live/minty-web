@@ -150,21 +150,15 @@ describe("SubscriptionSummaryRow", () => {
     );
   });
 
-  // The user, 2026-12-12: a company on trials only reads that its trial is prorated, then the
-  // same terms as every company (replacing 2026-11-10's separate trial terms).
-  it("a company on trials only: the prorated trial, then the terms", () => {
-    for (const frame of ["M21", "N21a", "NX21a"] as const) {
+  // The user, 2026-12-12: the same words for every company - the prorated trial, then the terms
+  // (replacing 2026-11-10's separate trial terms and the trials-only rule).
+  it("every company reads the prorated trial, then the terms", () => {
+    for (const frame of ["M11", "M21", "N21a", "NX21a", "M24", "M44", "M51", "M61"] as const) {
       show(frame);
       expect(screen.getByText(new RegExp(TRIAL_PRORATED))).toBeInTheDocument();
       expect(screen.getByText(new RegExp(AUTO_RENEW))).toBeInTheDocument();
       cleanup();
     }
-  });
-
-  it("a company with a paid module keeps the standing terms, a trial beside it or not", () => {
-    show("M24");
-    expect(screen.getByText(new RegExp(AUTO_RENEW))).toBeInTheDocument();
-    expect(screen.queryByText(new RegExp(TRIAL_PRORATED))).toBeNull();
   });
 
   it("with nothing started there is no renewal sentence, but the terms stay", () => {

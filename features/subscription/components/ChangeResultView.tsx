@@ -146,7 +146,6 @@ export function ChangeResultRow({
         createdOn={result.footer.createdOn}
         firstChargeOn={result.footer.firstChargeOn}
         renewalOn={result.footer.renewalOn}
-        trial={result.footer.trial}
       />
     </li>
   );

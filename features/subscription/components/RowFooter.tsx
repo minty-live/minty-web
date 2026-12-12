@@ -13,8 +13,9 @@
  * terms and 2026-12-11's two-date sentence): "Your subscription renews on the 6th of each month.
  * The trial period will be prorated accordingly. Minty subscriptions automatically renew monthly
  * until cancellation takes effect in accordance with our Terms and Conditions." The day is the
- * renewal date's; the trial sentence reads only while the company is on free trials (`trial`);
- * the Terms and Conditions open in the Legal centre on www, in a new tab, as the sign-up box's do.
+ * renewal date's; every company reads the same words, paid or on trial (the user, 2026-12-12),
+ * the renewal sentence only left out when nothing will renew; the Terms and Conditions open in
+ * the Legal centre on www, in a new tab, as the sign-up box's do.
  */
 
 import { CONSENT_COPY } from "@/components/ui/legal/consent";
@@ -49,14 +50,12 @@ export function RowFooter({
   entityName,
   createdOn,
   renewalOn,
-  trial,
 }: {
   entityName: string;
   createdOn: string | null;
   /** The first charge when it comes before the renewal day; the prorated trial covers it now. */
   firstChargeOn?: string | null;
   renewalOn: string | null;
-  trial: boolean;
 }) {
   return (
     <div className="flex flex-col gap-3 text-[15px] text-quiet">
@@ -68,8 +67,7 @@ export function RowFooter({
       )}
       <p>
         {renewalSentence(renewalOn)}
-        {trial ? `${TRIAL_PRORATED} ` : ""}
-        {AUTO_RENEW}{" "}
+        {TRIAL_PRORATED} {AUTO_RENEW}{" "}
         <a
           href={LEGAL_PATHS.terms}
           target="_blank"

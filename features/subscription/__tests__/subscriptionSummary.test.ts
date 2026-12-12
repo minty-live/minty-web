@@ -370,20 +370,6 @@ describe("the payment method and the footer", () => {
     expect(footer.renewalOn).toBe(shortDate(utcDay(first)!));
   });
 
-  it("the footer is a trial's while the company is on trials only (owner, 2026-11-10)", () => {
-    const trial = (frame: SummaryFrame) => view(frame).footer.trial;
-    expect(trial("M21")).toBe(true); // a trial nobody has confirmed
-    expect(trial("N21a")).toBe(true); // a confirmed trial
-    expect(trial("NX21a")).toBe(true); // a trial unticked
-    expect(trial("M22")).toBe(true);
-    expect(trial("M24")).toBe(false); // a paid module beside the trial
-    expect(trial("M44")).toBe(false);
-    expect(trial("M51")).toBe(false); // a paid module winding down
-    expect(trial("M61")).toBe(false); // suspended
-    expect(trial("M11")).toBe(false); // nothing started
-    expect(trial("M31")).toBe(false); // a trial already over
-  });
-
   it("the row says the same date while it loads as it does once loaded", () => {
     // The open row draws its footer from `pageFromList` until the page model lands. That model
     // carries no pre-formatted dates, so a date taken from one would change spelling under the

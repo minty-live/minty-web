@@ -759,8 +759,8 @@ design's rules live (`buildSummaryView(page, entity, wallet, today, pending)`, `
   after", 2026-12-11's two-date "Billing starts on …, then renews on …", the 1-month-notice
   sentences and 2026-11-10's separate trial terms "Free trials cost nothing…"). The day is the
   renewal date's, as an ordinal (`ordinal`: 1st, 2nd, 3rd, 11th, 21st …). "The trial period will
-  be prorated accordingly." reads only on a company on free trials only (a trial running,
-  nothing paid or suspended - `RowFooterFacts.trial`). "Terms and Conditions" links to the Legal
+  be prorated accordingly." reads under every company, paid or on trial (the user, 2026-12-12:
+  "use this for everything"; it replaced the same day's trials-only rule). "Terms and Conditions" links to the Legal
   centre on www (`LEGAL_PATHS.terms`) in a new tab, as the sign-up box's links do. Parts guarded
   SEPARATELY (2026-09-23): the created sentence needs `created_at`, the renewal sentence needs a
   date, and the terms sentence carries no date and reads under every company - hanging it off
