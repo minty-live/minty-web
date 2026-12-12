@@ -144,7 +144,9 @@ describe("the sidebar", () => {
 
     const drawer = within(menu()!);
     expect(drawer.getByRole("group", { name: "Payment Request" })).toBeInTheDocument();
-    expect(drawer.queryByRole("group", { name: "Petty Cash" })).toBeNull();
+    // a module that is off is still drawn, greyed, without its pages (@minty/shared v0.67)
+    const petty = within(drawer.getByRole("group", { name: "Petty Cash" }));
+    expect(petty.queryByRole("link", { name: "Dashboard" })).toBeNull();
     expect(drawer.getByRole("link", { name: "Settings" })).toHaveAttribute("aria-current", "page");
   });
 
