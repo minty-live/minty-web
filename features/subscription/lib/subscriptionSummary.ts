@@ -248,9 +248,18 @@ export function trialing(card: ModuleCard): boolean {
   return card.subscription_status === "trialing";
 }
 
-/** A trial with a card and this company's consent converts on its own - the N-frames. */
+/**
+ * A trial that converts on its own - the N-frames: THIS module confirmed (the API's per-module
+ * `trial_confirmed`, the owner 2026-12-11), with a card and this company's consent.
+ */
 export function trialConfirmed(card: ModuleCard): boolean {
-  return trialing(card) && !card.needs_card && !card.trial_cancelled;
+  return (
+    trialing(card) &&
+    !card.needs_card &&
+    !card.trial_cancelled &&
+    // Absent from an older API, which decided per company: read as before.
+    card.trial_confirmed !== false
+  );
 }
 
 /** The tick the API's state gives a card, and the change a press would make. */
@@ -381,7 +390,12 @@ export function forecast(page: ModulePage, today: Date, pending: PendingTicks = 
   const converting = trials.filter(trialConfirmed);
   const shown = cards.map((c) => ({ card: c, ...shownTick(c, pending) }));
   const changed = shown.filter((s) => s.changed).map((s) => s.card);
-  const future = shown.filter((s) => s.tick === "ticked").map((s) => s.card);
+  // With nothing pending, the future is the API's own (`page.future`, worked out from the rule
+  // the trial-end job bills by); pending ticks preview a change on top of the cards' state.
+  const serverFuture = changed.length === 0 ? page.future?.codes : undefined;
+  const future = serverFuture
+    ? cards.filter((c) => serverFuture.includes(c.code))
+    : shown.filter((s) => s.tick === "ticked").map((s) => s.card);
   const day = (value: string | null | undefined) => zonedDay(value, page.timezone);
   // Ends at the period end of whatever changes; the future starts the day after. A module with
   // no period running (expired, suspended - a date already behind it, or none) changes today,

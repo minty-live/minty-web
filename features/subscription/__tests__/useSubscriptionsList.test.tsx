@@ -424,7 +424,7 @@ describe("useSubscriptionsList", () => {
     // lapsed trial bought back - each with the company's id.
     expect(posts.map((p) => [p.action, p.body])).toEqual([
       [MOVE, { entity: e.entity_id, account: "acc-vine" }],
-      ["authorize-billing", {}],
+      ["authorize-billing", { codes: ["PETTY_CASH"] }],
       ["restart-billing", { codes: ["PAYMENT_REQUEST"] }],
     ]);
     expect(posts.filter((p) => p.action !== MOVE).every((p) => p.entity === e.entity_id)).toBe(
@@ -1288,7 +1288,7 @@ describe("useSubscriptionsList", () => {
     await act(() => result.current.confirmAccount(result.current.accountStep!.picked!));
     expect(posts.map((p) => [p.action, p.body])).toEqual([
       [MOVE, { entity: e.entity_id, account: "acc-company-a" }],
-      ["renew", { code: "PAYMENT_REQUEST" }],
+      ["renew", { code: "PAYMENT_REQUEST", confirm: true }],
     ]);
     // Paid: the modal for exactly that change celebrates it, then the row lands.
     confirmCelebration(result, "bundle");
@@ -1395,7 +1395,7 @@ describe("useSubscriptionsList", () => {
     expect(result.current.result).not.toBeNull();
     expect(posts.map((p) => [p.action, p.body])).toEqual([
       [MOVE, { entity: e.entity_id, account: "acc-acme" }],
-      ["authorize-billing", {}],
+      ["authorize-billing", { codes: ["PETTY_CASH"] }],
       ["restart-billing", { codes: ["PAYMENT_REQUEST"] }],
     ]);
     expect(result.current.accountStep).toBeNull();
@@ -1437,7 +1437,7 @@ describe("useSubscriptionsList", () => {
     await waitFor(() => expect(result.current.celebration).not.toBeNull());
     expect(posts.map((p) => [p.action, p.body])).toEqual([
       [MOVE, { entity: e.entity_id, account: "acc-vine" }],
-      ["authorize-billing", {}],
+      ["authorize-billing", { codes: ["PETTY_CASH"] }],
       ["restart-billing", { codes: ["PAYMENT_REQUEST"] }],
     ]);
   });
@@ -1551,7 +1551,7 @@ describe("useSubscriptionsList", () => {
     expect(result.current.summary.view?.pendingChange?.seam).toBe("resume");
     await confirmBilled(result, e);
     expect(posts.map((p) => p.action)).toEqual([MOVE, "renew"]);
-    expect(posts[1].body).toEqual({ code: "PETTY_CASH" });
+    expect(posts[1].body).toEqual({ code: "PETTY_CASH", confirm: true });
     confirmCelebration(result, "continue");
     expect(result.current.result?.result.kind).toBe("celebrate");
     await waitFor(() =>

@@ -74,6 +74,11 @@ export type ModuleCard = {
   access_end_long: string | null;
   needs_card: boolean;
   needs_consent_only: boolean;
+  /** A running trial THIS module was confirmed to continue after (ticked and activated; the
+   *  owner, 2026-12-11) - per module, never the company's consent. Absent from an older API. */
+  trial_confirmed?: boolean;
+  /** What the trial-end job will do: confirmed, consent standing, and a card. */
+  will_convert?: boolean;
 };
 
 export type ModulePage = {
@@ -122,6 +127,9 @@ export type ModulePage = {
     renews: string;
     renews_on: string;
   } | null;
+  /** "Future Subscription" as the API bills it (the owner, 2026-12-11): the modules billed going
+   *  forward - paid ones not cancelling, trials that will convert. Absent from an older API. */
+  future?: { codes: ModuleCode[]; amount: number; currency: string | null; from: string | null };
 };
 
 /**
@@ -195,9 +203,13 @@ export function cancelModule(
   return postModuleAction(entityId, "cancel", reason?.trim() ? { code, reason } : { code });
 }
 
-/** `renew`: a module scheduled to cancel carries on. */
+/**
+ * `renew`: a module scheduled to cancel carries on. `confirm` says the person saw the price and
+ * billing date (the summary's Confirm): a cancelled PAID module is refused 409 without it (the
+ * owner, 2026-12-11), and the API records that module's new consent.
+ */
 export function renewModule(entityId: string, code: ModuleCode): Promise<{ ok: true }> {
-  return postModuleAction(entityId, "renew", { code });
+  return postModuleAction(entityId, "renew", { code, confirm: true });
 }
 
 /** `retry-payment`: collect a suspended company's outstanding invoice now; `ok` says whether it settled. */
@@ -220,11 +232,11 @@ export function restartBilling(
 }
 
 /**
- * `authorize-billing`: this company's consent to bill, so its trials convert at term end.
- * Nothing is charged; consent is once per company, so every trial it runs converts.
+ * `authorize-billing`: confirm the named running trials, ONE MODULE AT A TIME, so those - and
+ * only those - convert at term end (the owner, 2026-12-11). Nothing is charged.
  */
-export function authorizeBilling(entityId: string): Promise<{ ok: true }> {
-  return postModuleAction(entityId, "authorize-billing");
+export function authorizeBilling(entityId: string, codes: ModuleCode[]): Promise<{ ok: true }> {
+  return postModuleAction(entityId, "authorize-billing", { codes });
 }
 
 /**

@@ -326,9 +326,10 @@ export function useModulePage({
     [views],
   );
 
-  // PER COMPANY, not per module, and that is why it takes no code: confirming billing gives
-  // the company its subscriber and stamps every one of its module rows. Nothing is charged -
-  // naming codes is how a LAPSED module is bought back, and a running trial must not.
+  // Confirming billing gives the company its subscriber, and confirms THESE running trials to
+  // continue after their end - per module (the owner, 2026-12-11): the codes sent are the
+  // trials this page lists, all of them running, so nothing is charged and nothing lapsed is
+  // bought back.
   //
   // It opens Billing Accounts FIRST, as Manage Subscriptions does (the owner, 2026-11-11), and
   // once it is done the same section-06 modal celebrates it, built from the modules confirmed -
@@ -356,7 +357,7 @@ export function useModulePage({
       const ask = activateAsk;
       setActivateBusy(true);
       try {
-        await activateSubscription(entityId, accountId);
+        await activateSubscription(entityId, accountId, ask?.codes ?? activateCodes);
         // The page model is read AGAIN rather than reloaded: this answer IS the after-model the
         // result is diffed against, and `reload()` would be a second GET with a "Loading..."
         // flash under the result. `fetchPageModel`, not `getModulePage`, so `?fixture=` stays
@@ -400,7 +401,17 @@ export function useModulePage({
         setActivateBusy(false);
       }
     },
-    [activateBusy, activateAsk, entityId, fixture, day, askAccounts, reload, showToast],
+    [
+      activateBusy,
+      activateAsk,
+      activateCodes,
+      entityId,
+      fixture,
+      day,
+      askAccounts,
+      reload,
+      showToast,
+    ],
   );
 
   const dismissAccountAsk = useCallback(() => {

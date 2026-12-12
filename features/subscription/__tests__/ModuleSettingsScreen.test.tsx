@@ -374,9 +374,12 @@ describe("ModuleSettingsScreen", () => {
       expect(String(url)).toBe(
         `${env.SUBSCRIPTION_API_URL}/api/entities/e1/modules/activate-subscription`,
       );
-      // NO `codes`: naming them is how a lapsed module is bought back, and confirming a
-      // running trial must charge nothing.
-      expect(JSON.parse(String(init?.body))).toEqual({ account: "acc-company-a" });
+      // The running trials this page lists, confirmed one module at a time (the owner,
+      // 2026-12-11) - all running, so nothing is charged and nothing lapsed is bought back.
+      expect(JSON.parse(String(init?.body))).toEqual({
+        account: "acc-company-a",
+        codes: ["PETTY_CASH"],
+      });
 
       // It LANDS ON ITS RESULT, in the cards' place - not a toast (the user, 2026-10-08).
       const landed = await waitFor(() => {

@@ -580,3 +580,25 @@ describe("longDate and shortDate, literally", () => {
     expect(shortDate(new Date(Date.UTC(2026, 4, 9)))).toBe("9 May 2026");
   });
 });
+
+// owner 2026-12-11: "Future Subscription" must be exactly what will be billed. With nothing
+// pending, the future is the API's own (`page.future`, the rule the trial-end job bills by).
+describe("the future, as the API bills it", () => {
+  it("names the API's modules when no tick is pending", () => {
+    const page = SUMMARY_FIXTURES.M44;
+    const billedByApi = {
+      ...page,
+      future: { codes: ["PETTY_CASH" as const], amount: 28000, currency: "HKD", from: null },
+    };
+    expect(forecast(billedByApi, TODAY).future.map((c) => c.code)).toEqual(["PETTY_CASH"]);
+  });
+
+  it("an older API with no `future` keeps the ticks' answer", () => {
+    // M44: both modules active, so the ticks say both.
+    const older = { ...SUMMARY_FIXTURES.M44, future: undefined };
+    expect(forecast(older, TODAY).future.map((c) => c.code)).toEqual([
+      "PETTY_CASH",
+      "PAYMENT_REQUEST",
+    ]);
+  });
+});

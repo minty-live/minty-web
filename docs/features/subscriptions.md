@@ -804,8 +804,10 @@ button in 05·B lands". Built 2026-09-22.
   a cancellation pending, ticked → `renew`; a confirmed trial unticked (`trial_cancelled`), ticked
   again → `renew` too (it puts the row back to converting; `authorize-billing` only writes consent
   the company already has and left the trial to expire - owner, 2026-11-10: the trial tick is
-  reversible without limit until the trial ends); a running trial, ticked → `authorize-billing` (this
-  company's consent; consent is per company, so every trial it runs converts); a suspended
+  reversible without limit until the trial ends); a running trial, ticked → `authorize-billing {codes}`
+  (confirms THOSE trials only - per module, the owner 2026-12-11: only a confirmed module
+  converts, the others end with their trial; the card's `trial_confirmed` drives its tick, and
+  "Future Subscription" is the API's `future` while no tick is pending); a suspended
   module, ticked → `retry-payment` (the outstanding invoice, now); an expired trial, ticked →
   `restart-billing` (**this charges** the nominated card). The calls that cannot need a card go
   first (cancel, renew, consent), the ones that may find none, or a charge refused, last.

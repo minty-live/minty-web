@@ -8,8 +8,8 @@
  *   cancel          an ACTIVE module unticked, or a confirmed trial (NX) - `cancel`
  *   resume          a cancellation pending, ticked - `renew`; and a confirmed trial unticked
  *                   (`trial_cancelled`), ticked again - `renew` puts it back to converting
- *   confirm_trial   a running trial, ticked - `authorize-billing` (consent is per company:
- *                   every trial the company runs converts); with no card at all, or a 402
+ *   confirm_trial   a running trial, ticked - `authorize-billing {codes}` confirms THOSE trials
+ *                   only (per module, the owner 2026-12-11); with no card at all, or a 402
  *                   "Choose a billing account …" (the company is on none), the billing account
  *                   is asked for first (`needsCard`) - the consent is asked again after
  *   reactivate      a suspended module, ticked - `retry-payment` (the outstanding invoice)
@@ -141,7 +141,10 @@ export async function applyChange(
       return { ...NONE, needsCard: NO_CARD_FOR_TRIAL };
     }
     try {
-      await authorizeBilling(entityId);
+      await authorizeBilling(
+        entityId,
+        trials.map((c) => c.code),
+      );
     } catch (err) {
       // The company is on no billing account (the API no longer falls back to the payer's
       // default card): ask "Billing Accounts" again rather than fail.
