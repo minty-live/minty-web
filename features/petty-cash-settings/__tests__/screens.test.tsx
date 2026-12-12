@@ -16,7 +16,10 @@ import { SETTINGS_DANGER_FILL, SETTINGS_PRIMARY } from "@/components/ui/settings
 import { setAuth } from "@/lib/auth";
 import { env } from "@/lib/env";
 
-import { START_DATE_LOCKS } from "@/features/petty-cash-settings/components/OpeningCard";
+import {
+  DRAFT_REMOVE_TITLE,
+  START_DATE_LOCKS,
+} from "@/features/petty-cash-settings/components/OpeningCard";
 import type {
   SalesBody,
   SalesMethod,
@@ -1664,6 +1667,7 @@ describe("PettyCashSettingsScreen - the start date and opening balance", () => {
     decimal_places: 2,
   };
   const SKIPPED = { ...SET, start_date: null, opening_balance: null };
+  const LOCKED = { ...SET, locked: true };
   const EDIT = { ...ALL, edit_opening: true };
   const opening = () => card(TITLE);
   const amount = () => opening().getByRole("textbox", { name: /Opening balance/ });
@@ -1691,22 +1695,52 @@ describe("PettyCashSettingsScreen - the start date and opening balance", () => {
     expect(day()).toHaveAccessibleDescription(START_DATE_LOCKS);
   });
 
-  it("is not drawn once a report exists, nor from an API without it", async () => {
-    for (const read of [settings({ opening: null, permissions: EDIT }), settings()]) {
-      api({
-        "GET /settings": () => json(read),
-        "GET /settings/xero": () => json(xero()),
-      });
-      const view = render(
-        <ToastProvider>
-          <PettyCashSettingsScreen company={COMPANY} />
-        </ToastProvider>,
-      );
-      await drawn();
-      expect(screen.queryByRole("region", { name: TITLE })).toBeNull();
-      expect(screen.getByRole("region", { name: "Electronic" })).toBeVisible();
-      view.unmount();
-    }
+  it("once a report exists: still first, locked - the values shown, nothing to change", async () => {
+    // the API sends edit_opening false once locked (the user, 2026-12-12); `locked` wins anyway
+    api({
+      "GET /settings": () => json(settings({ opening: LOCKED, permissions: EDIT })),
+      "GET /settings/xero": () => json(xero()),
+    });
+    show();
+    await drawn();
+    const order = Array.from(document.querySelectorAll("[data-settings-card]")).map((el) =>
+      el.getAttribute("data-settings-card"),
+    );
+    expect(order[0]).toBe("opening");
+    expect(day()).toHaveTextContent("01 Dec 2026");
+    expect(day()).toBeDisabled();
+    expect(amount()).toHaveValue("1,234.50");
+    expect(amount()).toBeDisabled();
+    // no line under the day once locked (the user, 2026-12-12: unnecessary)
+    expect(day()).not.toHaveAttribute("aria-describedby");
+    expect(opening().queryByText(START_DATE_LOCKS)).toBeNull();
+    expect(opening().queryByText(/carried forward/)).toBeNull();
+    expect(opening().queryByRole("button", { name: "Save changes" })).toBeNull();
+    // other cards stay this person's to change: no view-only notice
+    expect(screen.queryByText(READ_ONLY)).toBeNull();
+  });
+
+  it("locked for a cashier too, with no line under the day", async () => {
+    api({
+      "GET /settings": () => json(settings({ opening: LOCKED, permissions: CASHIER })),
+      "GET /settings/xero": () => json(xero({ edit: false })),
+    });
+    show();
+    await drawn();
+    expect(day()).toBeDisabled();
+    expect(amount()).toBeDisabled();
+    expect(opening().queryByText(/carried forward/)).toBeNull();
+  });
+
+  it("is not drawn from an API without it", async () => {
+    api({
+      "GET /settings": () => json(settings()),
+      "GET /settings/xero": () => json(xero()),
+    });
+    show();
+    await drawn();
+    expect(screen.queryByRole("region", { name: TITLE })).toBeNull();
+    expect(screen.getByRole("region", { name: "Electronic" })).toBeVisible();
   });
 
   it("a changed amount holds until Save changes, then one PUT and the API's sentence", async () => {
@@ -1738,6 +1772,52 @@ describe("PettyCashSettingsScreen - the start date and opening balance", () => {
       { start_date: "2026-12-01", opening_balance: 2000 },
     ]);
     expect(save()).toBeDisabled();
+  });
+
+  // The user, 2026-12-12: only a draft so far - a change removes it, but only once confirmed.
+  it("over a draft, Save asks first; Go back sends nothing, the confirm sends remove_drafts", async () => {
+    const WITH_DRAFT = { ...SET, draft_dates: ["2026-12-01"] };
+    api({
+      "GET /settings": () => json(settings({ opening: WITH_DRAFT, permissions: EDIT })),
+      "GET /settings/xero": () => json(xero()),
+      "PUT /settings/opening": (body) =>
+        json({
+          ...settings({
+            opening: { ...SET, ...(body as object), draft_dates: [] },
+            permissions: EDIT,
+          }),
+          message:
+            "Your start date and opening balance are saved. The draft report for 1 Dec 2026 was removed.",
+        }),
+    });
+    show();
+    await drawn();
+    const user = userEvent.setup();
+    await user.clear(amount());
+    await user.type(amount(), "2000");
+    await user.click(save());
+
+    const ask = await screen.findByRole("dialog", { name: DRAFT_REMOVE_TITLE });
+    expect(ask).toHaveTextContent("Your draft report for 01 Dec 2026 will be removed");
+    expect(writes()).toEqual([]);
+    await user.click(within(ask).getByRole("button", { name: "Go back" }));
+    expect(screen.queryByRole("dialog", { name: DRAFT_REMOVE_TITLE })).toBeNull();
+    expect(writes()).toEqual([]);
+
+    await user.click(save());
+    await user.click(
+      within(await screen.findByRole("dialog", { name: DRAFT_REMOVE_TITLE })).getByRole("button", {
+        name: "Remove draft and save",
+      }),
+    );
+    expect(
+      await screen.findByText(
+        "Your start date and opening balance are saved. The draft report for 1 Dec 2026 was removed.",
+      ),
+    ).toBeInTheDocument();
+    expect(sent("PUT /settings/opening")).toEqual([
+      { start_date: "2026-12-01", opening_balance: 2000, remove_drafts: true },
+    ]);
   });
 
   it("a skipped opening: Save says what is missing under its field and sends nothing", async () => {
@@ -1777,11 +1857,15 @@ describe("PettyCashSettingsScreen - the start date and opening balance", () => {
     expect(screen.getByText(READ_ONLY)).toBeInTheDocument();
   });
 
-  it("a report started meanwhile: the API's 409 sentence, and the card goes on the read again", async () => {
+  it("a report started meanwhile: the API's 409 sentence, and the card locks on the read again", async () => {
     let reads = 0;
     api({
       "GET /settings": () =>
-        json(settings({ opening: reads++ === 0 ? SET : null, permissions: EDIT })),
+        json(
+          reads++ === 0
+            ? settings({ opening: SET, permissions: EDIT })
+            : settings({ opening: LOCKED, permissions: ALL }),
+        ),
       "GET /settings/xero": () => json(xero()),
       "PUT /settings/opening": () =>
         json(
@@ -1804,6 +1888,9 @@ describe("PettyCashSettingsScreen - the start date and opening balance", () => {
         "Your first report has already started, so the starting cash can't be set here.",
       ),
     ).toBeInTheDocument();
-    await waitFor(() => expect(screen.queryByRole("region", { name: TITLE })).toBeNull());
+    await waitFor(() => expect(amount()).toBeDisabled());
+    expect(amount()).toHaveValue("1,234.50");
+    expect(day()).toBeDisabled();
+    expect(opening().queryByRole("button", { name: "Save changes" })).toBeNull();
   });
 });

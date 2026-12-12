@@ -2,12 +2,14 @@
 
 /**
  * The start date and opening balance (the user, 2026-12-11): onboarding's answers - the day the
- * entity's petty cash starts and the cash in the box that day - changed here until its first
- * report. The page draws this card only while the API sends `opening` (no report yet, a draft
- * included); once a report exists the API sends null and there is no card.
+ * entity's petty cash starts and the cash in the box that day - changed here until a report is
+ * submitted. After it the card stays, locked (the user, 2026-12-12): both values shown, controls
+ * off, no Save, no line under the day. While only drafts exist, Save asks
+ * first (`DRAFT_REMOVE_TITLE`, minty-web's ConfirmDialog): the change removes them. The day may be
+ * after today (the first report then opens on it).
  *
  * Both fields are held until Save changes, then one `PUT /settings/opening`. The day is the shared
- * calendar (`@minty/shared/ui` DatePicker, onboarding's), never past Hong Kong's today; the amount
+ * calendar (`@minty/shared/ui` DatePicker, onboarding's), a later day allowed; the amount
  * is the shared amount field (commas as typed, the currency's places) beside the currency's code.
  * Both are required: the red `*` from the start, each problem under its field after a refused Save,
  * with focus on the first. A cashier sees both, read-only.
@@ -16,11 +18,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { useAmountInput } from "@minty/shared/amountInput";
-import { todayIso } from "@minty/shared/dates";
 import { fingerprint } from "@minty/shared/drafts";
+import { formatDay } from "@minty/shared/dates";
 import { formatAmount, toAmountString } from "@minty/shared/money";
 import { DatePicker, DraftRestore } from "@minty/shared/ui";
 
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { RequiredMark } from "@/components/ui/RequiredMark";
 import { SETTINGS_PRIMARY } from "@/components/ui/settingsButtons";
 import {
@@ -44,10 +47,11 @@ import {
 } from "@/features/petty-cash-settings/lib/settings";
 
 export const OPENING_TITLE = "Start date and opening balance";
-/** Under the day, for whoever can change it (the user, 2026-12-11). The card is drawn only before
- * the first report, so this says ahead what locks it. */
+/** Under the day, for whoever can change it (the user, 2026-12-11): says ahead what locks it. */
 export const START_DATE_LOCKS =
-  "The start date can't be changed once your first report is started.";
+  "The start date can't be changed once your first report is submitted.";
+/** Save's question while only drafts exist (the user, 2026-12-12). */
+export const DRAFT_REMOVE_TITLE = "Remove the draft report?";
 
 type OpeningDraft = { day: string; amount: string };
 
@@ -66,6 +70,7 @@ function sameAmount(a: string, b: string, decimals: number): boolean {
 
 export function OpeningCard({
   saved,
+  entityName,
   canEdit,
   busy,
   onSave,
@@ -73,6 +78,9 @@ export function OpeningCard({
   drafts,
 }: {
   saved: Opening;
+  /** The question's name line (ConfirmDialog). */
+  entityName: string;
+  /** The caller passes false once `locked`. */
   canEdit: boolean;
   busy: boolean;
   /** Sends the card in one `PUT /settings/opening`; true when the API took it. */
@@ -91,6 +99,9 @@ export function OpeningCard({
     setHeld(heldFrom(saved, decimals));
   }
   const [refused, setRefused] = useState(false);
+  // Save over a draft asks first (the user, 2026-12-12)
+  const [asking, setAsking] = useState(false);
+  const draftDays = saved.draft_dates ?? [];
   const dayRef = useRef<HTMLDivElement>(null);
   const amountRef = useRef<HTMLInputElement>(null);
 
@@ -98,7 +109,7 @@ export function OpeningCard({
   const changes =
     (held.day !== start.day ? 1 : 0) + (sameAmount(held.amount, start.amount, decimals) ? 0 : 1);
   useEffect(() => onDirty(changes > 0), [changes, onDirty]);
-  // gone from the page (a report was started meanwhile): nothing of it holds the page any more
+  // gone from the page (left, or remounted): nothing of it holds the page any more
   useEffect(() => () => onDirty(false), [onDirty]);
 
   const savedMark = useMemo(() => fingerprint(saved), [saved]);
@@ -118,10 +129,9 @@ export function OpeningCard({
     });
   };
 
-  const today = todayIso();
-  // A day after today is said at once; an empty field only after a refused Save.
-  const all = openingProblems(held.day, held.amount, today);
-  const dayProblem = refused ? all.day : held.day > today ? all.day : undefined;
+  // An empty field is said after a refused Save (a later day is allowed - the user, 2026-12-12).
+  const all = openingProblems(held.day, held.amount);
+  const dayProblem = refused ? all.day : undefined;
   const amountProblem = refused ? all.amount : undefined;
 
   const amountInput = useAmountInput({
@@ -139,7 +149,18 @@ export function OpeningCard({
       else amountRef.current?.focus();
       return;
     }
-    if (await onSave(openingBody(held.day, held.amount, decimals))) {
+    if (draftDays.length) {
+      setAsking(true);
+      return;
+    }
+    await send(false);
+  };
+
+  const send = async (removeDrafts: boolean) => {
+    const body = openingBody(held.day, held.amount, decimals);
+    const ok = await onSave(removeDrafts ? { ...body, remove_drafts: true } : body);
+    setAsking(false);
+    if (ok) {
       setRefused(false);
       draft.clear();
     }
@@ -167,7 +188,6 @@ export function OpeningCard({
             aria-labelledby="opening-day-label opening-day"
             value={held.day}
             onChange={(day) => setHeld((h) => ({ ...h, day }))}
-            maxDate={today}
             todayTag={false}
             clearable={false}
             disabled={!canEdit || busy}
@@ -241,6 +261,24 @@ export function OpeningCard({
             Save changes
           </button>
         </div>
+      ) : null}
+      {asking ? (
+        <ConfirmDialog
+          title={DRAFT_REMOVE_TITLE}
+          image="surprised"
+          entityName={entityName}
+          busy={busy}
+          confirmTone="red"
+          confirmLabel="Remove draft and save"
+          onConfirm={() => void send(true)}
+          onBack={() => setAsking(false)}
+        >
+          <p>
+            Your draft report for {draftDays.map((d) => formatDay(d)).join(", ")} will be removed.
+            It was started from the current start date and opening balance, so your first report
+            starts again from the new ones.
+          </p>
+        </ConfirmDialog>
       ) : null}
     </PettyCashCard>
   );

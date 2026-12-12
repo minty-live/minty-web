@@ -15,9 +15,10 @@
  *   method cards of their own, each change the API's at once, its answer drawn and its sentence
  *   shown.
  * - Start date and opening balance (`OpeningCard.tsx`, the user 2026-12-11): onboarding's answers,
- *   first on the page and only while the API sends `opening` (no report yet, a draft included);
- *   held until its Save changes, then one `PUT /settings/opening`. A refused save reads the page
- *   again, so a report started meanwhile takes the card away.
+ *   first on the page; held until its Save changes, then one `PUT /settings/opening`. Once a
+ *   report is submitted the API sends it `locked` and the card stays, locked (the user,
+ *   2026-12-12); over a draft, Save asks first and removes it. A refused save reads the page
+ *   again, so a report submitted meanwhile locks it.
  * - No Country & currency card: those are the General tab's.
  *
  * What a person may change is the API's `permissions`; a cashier sees it all read-only. Unsaved
@@ -253,7 +254,7 @@ function SettingsBody({
   );
 
   /** The start date and opening balance's save. Refused (a 409 when a report was started
-   * meanwhile), the page is read again: the API then sends no `opening` and the card goes. */
+   * meanwhile), the page is read again: the API then sends `opening` locked and the card locks. */
   const saveOpening = useCallback(
     async (body: OpeningBody): Promise<boolean> => {
       let refusedSave = false;
@@ -385,13 +386,14 @@ function SettingsBody({
       {viewOnly(perms) ? <ReadOnlyNotice>{READ_ONLY}</ReadOnlyNotice> : null}
 
       <div className="flex min-w-0 flex-col gap-4">
-        {/* first, until the first report: the API sends no `opening` after it (2026-12-11) */}
+        {/* first; locked once a report exists (2026-12-12) - none only from an older API */}
         {read.opening ? (
           <OpeningCard
             // its own key: the sales accounts card beside it remounts on resetKey too
             key={`opening-${resetKey}`}
             saved={read.opening}
-            canEdit={!!perms.edit_opening}
+            entityName={company.name}
+            canEdit={!!perms.edit_opening && !read.opening.locked}
             busy={busy !== null}
             onSave={saveOpening}
             onDirty={openingDirty}

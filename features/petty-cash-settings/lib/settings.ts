@@ -36,31 +36,34 @@ export type SettingsPermissions = {
 };
 
 /**
- * Onboarding's start date and opening balance (the user, 2026-12-11): sent only while the entity
- * has NO report - a draft counts - and null after, when the card is not drawn. Each value is null
- * when onboarding skipped it (never 0); the currency is what the amount is typed in.
+ * Onboarding's start date and opening balance (the user, 2026-11/12): changed until a report is
+ * SUBMITTED. After it the API still sends them, `locked` (the card stays, locked - the user,
+ * 2026-12-12; a value never saved is the first report's). Each value is null when onboarding
+ * skipped it (never 0); the currency is what the amount is typed in.
  */
 export type Opening = {
   start_date: string | null;
   opening_balance: number | null;
   currency_code: string | null;
   decimal_places: number | null;
+  /** A report is submitted: shown, never changed. Absent from an older API (which sent null instead). */
+  locked?: boolean;
+  /** The drafts a change removes (the user, 2026-12-12): Save asks first. Absent from an older API. */
+  draft_dates?: string[];
 };
-export type OpeningBody = { start_date: string; opening_balance: number };
+export type OpeningBody = { start_date: string; opening_balance: number; remove_drafts?: boolean };
 
 export const NO_START_DATE = "The start date is still empty. Choose the day to continue.";
 export const NO_OPENING_BALANCE = "The opening balance is still empty. Add the amount to continue.";
-export const FUTURE_START_DATE = "That day hasn't happened yet. Choose today or an earlier day.";
 
-/** What is wrong with the card's two fields, each under its own: empty, or a day after `today`. */
+/** What is wrong with the card's two fields, each under its own: empty. A day after today is
+ * allowed (the user, 2026-12-12): the first report then opens on it. */
 export function openingProblems(
   day: string,
   amountText: string,
-  today: string,
 ): { day?: string; amount?: string } {
   const problems: { day?: string; amount?: string } = {};
   if (!day) problems.day = NO_START_DATE;
-  else if (day > today) problems.day = FUTURE_START_DATE;
   if (parseAmount(amountText) === null) problems.amount = NO_OPENING_BALANCE;
   return problems;
 }
