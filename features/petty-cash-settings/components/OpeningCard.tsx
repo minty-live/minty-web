@@ -4,7 +4,7 @@
  * The start date and opening balance (the user, 2026-12-11): onboarding's answers - the day the
  * entity's petty cash starts and the cash in the box that day - changed here until a report is
  * submitted. After it the card stays, locked (the user, 2026-12-12): both values shown, controls
- * off, no Save, no line under the day. While only drafts exist, Save asks
+ * off, no Save, the same line under the fields (the user, 2026-12-12). While only drafts exist, Save asks
  * first (`DRAFT_REMOVE_TITLE`, minty-web's ConfirmDialog): the change removes them. The day may be
  * after today (the first report then opens on it).
  *
@@ -47,9 +47,9 @@ import {
 } from "@/features/petty-cash-settings/lib/settings";
 
 export const OPENING_TITLE = "Start date and opening balance";
-/** Under the day, for whoever can change it (the user, 2026-12-11): says ahead what locks it. */
+/** Under both fields, for everyone, locked or not (the user, 2026-12-11/12). */
 export const START_DATE_LOCKS =
-  "The start date can't be changed once your first report is submitted.";
+  "The start date and balance can't be changed once your first report is submitted.";
 /** Save's question while only drafts exist (the user, 2026-12-12). */
 export const DRAFT_REMOVE_TITLE = "Remove the draft report?";
 
@@ -176,74 +176,79 @@ export function OpeningCard({
           onDiscard={draft.discard}
         />
       ) : null}
-      <div className="grid min-w-0 gap-4 md:grid-cols-2">
-        <div className="flex min-w-0 flex-col" ref={dayRef}>
-          <span id="opening-day-label" className={SETTINGS_LABEL}>
-            Start date
-            <RequiredMark />
-            <span className="sr-only"> (required)</span>
-          </span>
-          <DatePicker
-            id="opening-day"
-            aria-labelledby="opening-day-label opening-day"
-            value={held.day}
-            onChange={(day) => setHeld((h) => ({ ...h, day }))}
-            todayTag={false}
-            clearable={false}
-            disabled={!canEdit || busy}
-            invalid={Boolean(dayProblem)}
-            aria-describedby={
-              [canEdit ? "opening-day-hint" : "", dayProblem ? "opening-day-problem" : ""]
-                .filter(Boolean)
-                .join(" ") || undefined
-            }
-          />
-          {canEdit ? (
-            <p id="opening-day-hint" className="mt-1.5 text-[12.5px] leading-[1.4] text-set-mute">
-              {START_DATE_LOCKS}
-            </p>
-          ) : null}
-          {dayProblem ? (
-            <p id="opening-day-problem" className={SETTINGS_FIELD_ERROR}>
-              {dayProblem}
-            </p>
-          ) : null}
-        </div>
-        <div className="flex min-w-0 flex-col">
-          <label className={SETTINGS_LABEL} htmlFor="opening-amount">
-            Opening balance
-            <RequiredMark />
-            <span className="sr-only"> (required)</span>
-          </label>
-          <div
-            className={`flex min-h-11 w-full min-w-0 items-stretch overflow-hidden rounded-[12px] border transition-[border-color] duration-150 ${
-              // refused: the red edge stays while typing in it; otherwise teal on focus
-              amountProblem
-                ? SETTINGS_INPUT_BAD
-                : `${SETTINGS_INPUT_OK} focus-within:border-border-focus`
-            } ${canEdit ? "bg-surface-card" : "bg-surface-sunk"}`}
-          >
-            <span className="flex shrink-0 items-center border-r border-set-line px-3.5 text-[14.5px] font-semibold text-set-mute">
-              {code}
+      {/* the line under both fields, as it says both (the user, 2026-12-12) */}
+      <div className="flex min-w-0 flex-col">
+        <div className="grid min-w-0 gap-4 md:grid-cols-2">
+          <div className="flex min-w-0 flex-col" ref={dayRef}>
+            <span id="opening-day-label" className={SETTINGS_LABEL}>
+              Start date
+              <RequiredMark />
+              <span className="sr-only"> (required)</span>
             </span>
-            <input
-              ref={amountRef}
-              id="opening-amount"
-              placeholder={decimals > 0 ? `0.${"0".repeat(decimals)}` : "0"}
-              aria-required="true"
-              aria-invalid={amountProblem ? true : undefined}
-              aria-describedby={amountProblem ? "opening-amount-problem" : undefined}
+            <DatePicker
+              id="opening-day"
+              aria-labelledby="opening-day-label opening-day"
+              value={held.day}
+              onChange={(day) => setHeld((h) => ({ ...h, day }))}
+              todayTag={false}
+              clearable={false}
               disabled={!canEdit || busy}
-              className="min-w-0 flex-1 bg-transparent px-3.5 py-3 text-[14.5px] text-set-ink focus:!outline-none disabled:cursor-not-allowed disabled:text-text-disabled"
-              {...amountInput}
+              invalid={Boolean(dayProblem)}
+              aria-describedby={
+                ["opening-day-hint", dayProblem ? "opening-day-problem" : ""]
+                  .filter(Boolean)
+                  .join(" ") || undefined
+              }
             />
+            {dayProblem ? (
+              <p id="opening-day-problem" className={SETTINGS_FIELD_ERROR}>
+                {dayProblem}
+              </p>
+            ) : null}
           </div>
-          {amountProblem ? (
-            <p id="opening-amount-problem" className={SETTINGS_FIELD_ERROR}>
-              {amountProblem}
-            </p>
-          ) : null}
+          <div className="flex min-w-0 flex-col">
+            <label className={SETTINGS_LABEL} htmlFor="opening-amount">
+              Opening balance
+              <RequiredMark />
+              <span className="sr-only"> (required)</span>
+            </label>
+            <div
+              className={`flex min-h-11 w-full min-w-0 items-stretch overflow-hidden rounded-[12px] border transition-[border-color] duration-150 ${
+                // refused: the red edge stays while typing in it; otherwise teal on focus
+                amountProblem
+                  ? SETTINGS_INPUT_BAD
+                  : `${SETTINGS_INPUT_OK} focus-within:border-border-focus`
+              } ${canEdit ? "bg-surface-card" : "bg-surface-sunk"}`}
+            >
+              <span className="flex shrink-0 items-center border-r border-set-line px-3.5 text-[14.5px] font-semibold text-set-mute">
+                {code}
+              </span>
+              <input
+                ref={amountRef}
+                id="opening-amount"
+                placeholder={decimals > 0 ? `0.${"0".repeat(decimals)}` : "0"}
+                aria-required="true"
+                aria-invalid={amountProblem ? true : undefined}
+                aria-describedby={
+                  ["opening-day-hint", amountProblem ? "opening-amount-problem" : ""]
+                    .filter(Boolean)
+                    .join(" ") || undefined
+                }
+                disabled={!canEdit || busy}
+                className="min-w-0 flex-1 bg-transparent px-3.5 py-3 text-[14.5px] text-set-ink focus:!outline-none disabled:cursor-not-allowed disabled:text-text-disabled"
+                {...amountInput}
+              />
+            </div>
+            {amountProblem ? (
+              <p id="opening-amount-problem" className={SETTINGS_FIELD_ERROR}>
+                {amountProblem}
+              </p>
+            ) : null}
+          </div>
         </div>
+        <p id="opening-day-hint" className="mt-1.5 text-[12.5px] leading-[1.4] text-set-mute">
+          {START_DATE_LOCKS}
+        </p>
       </div>
       {canEdit ? (
         <div className="flex flex-wrap items-center justify-end gap-3">

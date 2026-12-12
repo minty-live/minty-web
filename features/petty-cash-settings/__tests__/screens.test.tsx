@@ -1691,8 +1691,9 @@ describe("PettyCashSettingsScreen - the start date and opening balance", () => {
     expect(amount()).toHaveAttribute("aria-required", "true");
     expect(save()).toBeDisabled();
     expect(opening().getByText("No changes to save yet")).toBeInTheDocument();
-    // under the day: it locks once the first report is started (the user, 2026-12-11)
+    // under both fields: they lock once the first report is submitted (the user, 2026-12-11/12)
     expect(day()).toHaveAccessibleDescription(START_DATE_LOCKS);
+    expect(amount()).toHaveAccessibleDescription(START_DATE_LOCKS);
   });
 
   it("once a report exists: still first, locked - the values shown, nothing to change", async () => {
@@ -1711,16 +1712,16 @@ describe("PettyCashSettingsScreen - the start date and opening balance", () => {
     expect(day()).toBeDisabled();
     expect(amount()).toHaveValue("1,234.50");
     expect(amount()).toBeDisabled();
-    // no line under the day once locked (the user, 2026-12-12: unnecessary)
-    expect(day()).not.toHaveAttribute("aria-describedby");
-    expect(opening().queryByText(START_DATE_LOCKS)).toBeNull();
+    // the same line under both fields once locked too (the user, 2026-12-12)
+    expect(day()).toHaveAccessibleDescription(START_DATE_LOCKS);
+    expect(amount()).toHaveAccessibleDescription(START_DATE_LOCKS);
     expect(opening().queryByText(/carried forward/)).toBeNull();
     expect(opening().queryByRole("button", { name: "Save changes" })).toBeNull();
     // other cards stay this person's to change: no view-only notice
     expect(screen.queryByText(READ_ONLY)).toBeNull();
   });
 
-  it("locked for a cashier too, with no line under the day", async () => {
+  it("locked for a cashier too, with the line under both fields", async () => {
     api({
       "GET /settings": () => json(settings({ opening: LOCKED, permissions: CASHIER })),
       "GET /settings/xero": () => json(xero({ edit: false })),
@@ -1729,6 +1730,7 @@ describe("PettyCashSettingsScreen - the start date and opening balance", () => {
     await drawn();
     expect(day()).toBeDisabled();
     expect(amount()).toBeDisabled();
+    expect(opening().getByText(START_DATE_LOCKS)).toBeInTheDocument();
     expect(opening().queryByText(/carried forward/)).toBeNull();
   });
 
@@ -1852,7 +1854,9 @@ describe("PettyCashSettingsScreen - the start date and opening balance", () => {
     await drawn();
     expect(day()).toBeDisabled();
     expect(amount()).toBeDisabled();
-    expect(opening().queryByText(START_DATE_LOCKS)).toBeNull();
+    // the line under both fields for a cashier too (the user, 2026-12-12)
+    expect(day()).toHaveAccessibleDescription(START_DATE_LOCKS);
+    expect(amount()).toHaveAccessibleDescription(START_DATE_LOCKS);
     expect(opening().queryByRole("button", { name: "Save changes" })).toBeNull();
     expect(screen.getByText(READ_ONLY)).toBeInTheDocument();
   });
