@@ -108,7 +108,9 @@ describe("ModuleSettingsScreen", () => {
       "/entities",
     );
     expect(drawer.getByRole("group", { name: "Petty Cash" })).toBeInTheDocument();
-    expect(drawer.queryByRole("group", { name: "Payment Request" })).toBeNull(); // billing off in A
+    // billing off in A: still drawn, greyed, without Bills (@minty/shared v0.67)
+    const payment = within(drawer.getByRole("group", { name: "Payment Request" }));
+    expect(payment.queryByRole("link", { name: "Bills" })).toBeNull();
     expect(drawer.getByRole("link", { name: "Settings" })).toHaveAttribute("aria-current", "page");
     expect(drawer.getByRole("button", { name: "Logout" })).toBeInTheDocument();
     await userEvent.keyboard("{Escape}");
@@ -156,7 +158,9 @@ describe("ModuleSettingsScreen", () => {
     await userEvent.click(screen.getByRole("button", { name: "Open navigation menu" }));
     const drawer = within(screen.getByRole("navigation", { name: "Main navigation" }));
     expect(drawer.getByRole("group", { name: "Payment Request" })).toBeInTheDocument();
-    expect(drawer.queryByRole("group", { name: "Petty Cash" })).toBeNull();
+    // Petty Cash off: still drawn, greyed, without its pages (@minty/shared v0.67)
+    const petty = within(drawer.getByRole("group", { name: "Petty Cash" }));
+    expect(petty.queryByRole("link", { name: "Dashboard" })).toBeNull();
   });
 
   it("03-A: one in trial, one never started", async () => {
